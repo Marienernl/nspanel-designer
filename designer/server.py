@@ -224,6 +224,11 @@ def serve(designer, port):
                 if url.path == "/":
                     html = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                if url.path == "/bindings":
+                    html = (Path(__file__).parent / "bindings.html").read_bytes()
+                    return self.reply(html, "text/html; charset=utf-8")
+                if url.path == "/component-library.js":
+                    return self.reply((ROOT / "settings/componentLibrary.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/artwork":
                     html = (Path(__file__).parent / "artwork.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
