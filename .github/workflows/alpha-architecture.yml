@@ -1,0 +1,23 @@
+name: Alpha architecture guard
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream-boundaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify protected upstream baseline
+        shell: bash
+        run: |
+          baseline=a47e6ca0bce9a061562b24a1f9f1a01fe28d5c76
+          git merge-base --is-ancestor "$baseline" HEAD
+          git diff --exit-code "$baseline" HEAD -- firmware/ tft/ design/ scripts/upload-tft.ts lib/panel/PanelConnection.ts .homeycompose/ app.json package.json
+          echo "Original firmware, display assets, layout generator, transport, uploader and Homey identity unchanged."
+      - name: Check desktop exclusions
+        run: |
+          python -c "from pathlib import Path; p=set(Path('.homeyignore').read_text().splitlines()); assert {'designer/', '.designer/', '.venv/', 'design/', 'tft/', 'firmware/'} <= p"
