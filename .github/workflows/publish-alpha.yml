@@ -1,0 +1,69 @@
+name: Publish v0.1.0-alpha
+on:
+  push:
+    branches:
+      - release/publish-v0.1.0-alpha
+    paths:
+      - .github/workflows/publish-alpha.yml
+permissions:
+  contents: read
+concurrency:
+  group: publish-v0.1.0-alpha
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eca99752080ae6d86b23bf2a8e711f09e755ab63
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify tested source and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "eca99752080ae6d86b23bf2a8e711f09e755ab63"
+          test "$(git rev-parse HEAD^{tree})" = "fac015263c4507ee54fd75946596a863b1996bfd"
+          test "$(cat designer/VERSION)" = "0.1.0-alpha"
+          mkdir -p .designer/release
+          git archive --format=zip --prefix=nspanel-designer-0.1.0-alpha/ --output=.designer/release/nspanel-designer-0.1.0-alpha.zip HEAD
+          git rev-parse HEAD > .designer/release/SOURCE-COMMIT.txt
+          python - <<'PY'
+          import zipfile
+          from pathlib import PurePosixPath
+          prefix = "nspanel-designer-0.1.0-alpha/"
+          with zipfile.ZipFile(".designer/release/nspanel-designer-0.1.0-alpha.zip") as z:
+              assert z.testzip() is None
+              paths = set()
+              for i in z.infolist():
+                  assert i.filename.startswith(prefix)
+                  rel = i.filename[len(prefix):]
+                  parts = PurePosixPath(rel).parts
+                  assert not set(parts) & {".git", ".designer", ".venv", "node_modules", ".homeybuild", ".esphome", "__pycache__", "env.json", "secrets.yaml", ".env", ".."}
+                  assert not rel.endswith((".key", ".pem"))
+                  assert ((i.external_attr >> 16) & 0o170000) != 0o120000
+                  paths.add(rel)
+              assert {"LICENSE", "README.md", "designer/setup-windows.cmd", "designer/start-windows.cmd", "designer/VERSION", "docs/quickstart-nl.md", "docs/release-notes-alpha.md", "tft/nextion/nspanel_soft_dark.tft", "tft/nextion/nspanel_soft_dark.HMI", "firmware/nspanel.yaml", "app.json"} <= paths
+          PY
+          (cd .designer/release && sha256sum nspanel-designer-0.1.0-alpha.zip SOURCE-COMMIT.txt > SHA256SUMS.txt)
+      - name: Publish new prerelease only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Marienernl/nspanel-designer
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v0.1.0-alpha
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          existing="$(git ls-remote --tags https://github.com/Marienernl/nspanel-designer.git "refs/tags/$tag")"
+          test -z "$existing"
+          cat docs/release-notes-alpha.md > .designer/release-notes.md
+          printf '\n[Open de Nederlandse snelstartgids](https://github.com/Marienernl/nspanel-designer/blob/eca99752080ae6d86b23bf2a8e711f09e755ab63/docs/quickstart-nl.md)\n\n[Automatische tests](https://github.com/Marienernl/nspanel-designer/pull/18/checks)\n' >> .designer/release-notes.md
+          gh release create "$tag" .designer/release/nspanel-designer-0.1.0-alpha.zip .designer/release/SOURCE-COMMIT.txt .designer/release/SHA256SUMS.txt --target eca99752080ae6d86b23bf2a8e711f09e755ab63 --title "NSPanel Designer v0.1.0-alpha" --notes-file .designer/release-notes.md --prerelease --latest=false
+          gh release view "$tag" --json url,isPrerelease,tagName
