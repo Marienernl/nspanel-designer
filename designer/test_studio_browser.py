@@ -25,6 +25,8 @@ CATALOG = {
     ]
 }
 
+subprocess.run([sys.executable, str(Path(__file__).with_name("test_homey_connection.py"))], check=True)
+
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
@@ -85,8 +87,31 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#download-manifest")).to_be_visible()
             if screenshot:
                 page.screenshot(path=str(output.with_name("studio-homey-projects.png")), animations="disabled")
-            runtime.locator("#catalog-file").set_input_files({"name": "homey-catalog.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
+            # Mock the local Homey connection, not the editor's catalog handling.
+            fake = {"panelId": CATALOG["panelId"], "devices": {d["id"]: d for d in CATALOG["devices"]},
+                    "flows": [], "moods": [None] * 8, "screen": {"screensaverMinutes": 0, "screensaverBrightness": 10},
+                    "design": None}
+            def panels(route):
+                assert route.request.post_data_json["address"] == "192.168.1.20"
+                assert route.request.post_data_json["key"] == "test-key"
+                route.fulfill(json={"panels": [{"id": "test-panel", "name": "NSPanel test"}]})
+            def catalog_response(route):
+                assert route.request.post_data_json["panelId"] == "test-panel"
+                route.fulfill(json=fake)
+            page.route("**/api/homey/panels", panels)
+            page.route("**/api/homey/catalog", catalog_response)
+            runtime.locator("#homey-ip").fill("192.168.1.20")
+            runtime.locator("#homey-key").fill("test-key")
+            runtime.locator("#homey-connect-button").click()
+            expect(runtime.locator("#homey-connection-status")).to_contain_text("Verbonden")
+            expect(runtime.locator("#homey-key")).to_have_value("")
+            runtime.locator("#homey-load").click()
+            expect(runtime.locator("#homey-connection-status")).to_contain_text("Homey-gegevens geladen")
             expect(runtime.locator("#catalogInfo")).to_contain_text("1 apparaten")
+            # The same authenticated source can provide the preflight catalog.
+            runtime.locator("#homey-fresh-install").evaluate("el => el.click()")
+            expect(runtime.locator("#homey-install-status")).to_contain_text("Actuele catalogus opgehaald")
+            assert runtime.locator("#install-catalog").evaluate("el => el.files.length") == 1
             page.locator("#open-design").click()
             expect(runtime.locator(".source")).to_be_hidden()
             page.locator("#native").click()
@@ -197,6 +222,17 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator("#export").click()
             manifest = json.loads(runtime.locator("#output").input_value())
             assert manifest["components"][0]["slot"] == 3
+            fake["devices"]["extra"] = {**CATALOG["devices"][0], "id": "extra", "name": "Extra sensor"}
+            runtime.locator("#homey-load").click()
+            expect(runtime.locator("#homey-connection-status")).to_contain_text("Je lokale ontwerp is behouden")
+            expect(runtime.locator("#catalogInfo")).to_contain_text("2 apparaten")
+            runtime.locator("#export").click()
+            assert json.loads(runtime.locator("#output").input_value()) == manifest
+            runtime.locator("#homey-disconnect").click()
+            expect(runtime.locator("#homey-connection-status")).to_contain_text("Niet verbonden")
+            expect(runtime.locator("#homey-key")).to_have_value("")
+            page.unroute("**/api/homey/panels", panels)
+            page.unroute("**/api/homey/catalog", catalog_response)
             page.locator("#open-design").click()
             # Switching editing engines preserves the runtime draft and reloads the same saved source.
             page.locator("#artwork").click()
@@ -268,6 +304,7 @@ with tempfile.TemporaryDirectory() as work:
             stale = page.request.post(url + "/api/project/open", headers={"X-Designer-Token": old_token}, data={"id": "base"})
             assert stale.status == 403
             page.locator("#open-manage").click()
+            runtime.locator("#manual-catalog summary").first.click()
             runtime.locator("#catalog-file").set_input_files({"name": "homey-catalog.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
             expect(runtime.locator("#catalogInfo")).to_contain_text("1 apparaten")
             runtime.locator("#restore-project").click()

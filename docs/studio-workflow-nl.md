@@ -40,6 +40,15 @@ opgeslagen zoals voorheen.
 
 ## Homey en bestanden
 
+### Rechtstreeks ophalen
+
+1. Maak in de Homey Web App onder **Instellingen → API-sleutels** een sleutel met de benodigde toegang tot de NSPanel-app.
+2. Open **Homey en projecten** in Studio. Vul het lokale IPv4-adres (bijvoorbeeld 192.168.1.20) en de API-sleutel in. Klik **Verbinden met Homey**.
+3. Kies je NSPanel en klik **Homey-gegevens ophalen**. Via **Gegevens vernieuwen** haal je een nieuwe momentopname van apparaten en Flows op, zonder het lokale ontwerp te vervangen. Niet-toegepaste formulieren moeten eerst worden verwerkt. Ongeldige koppelingen blokkeren vernieuwing.
+4. De verbinding gebruikt de officiële Homey-HTTPS-hostnaam met het gekozen LAN-adres en controleert het certificaat. De sleutel blijft alleen in de actieve browsersessie en wordt niet opgeslagen in projecten of bestanden. Verbreek de verbinding als je klaar bent. Ook de installatiecontrole kan met **Haal actuele Homey-gegevens op** de benodigde verse catalogus ophalen. Alleen uitlezen is in deze versie rechtstreeks beschikbaar; manifestimport en TFT-upload blijven handmatig. Bij een verbindingsfout blijft het bestandspad beschikbaar.
+
+### Handmatige uitwisseling
+
 1. Open in Homey de NSPanel-instellingen en kies onder Sferen
    **Catalogus downloaden**. Deze bevat metadata en privé-ID's, geen
    live status of API-sleutels.

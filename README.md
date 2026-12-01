@@ -43,7 +43,7 @@ The Studio works with the original dashboard screens, including Home, Moods, Cli
 
 The designer is an optional desktop tool. Homey remains responsible for devices and automation; ESPHome handles communication and the Nextion display runs the compiled TFT. The Studio can be closed after installation.
 
-1. Export a design catalog from the NSPanel app in Homey.
+1. Connect locally to Homey with its IP address and an API key to retrieve the design catalog, or export the catalog manually from the NSPanel app. The direct connection is experimental and read-only; it does not store the API key.
 2. Edit the existing graphics and Homey bindings in Studio.
 3. Export the manifest or build the matching display and installation files.
 4. Follow the hardware guide to install the appropriate TFT (when required), import the manifest in Homey and test the result.
