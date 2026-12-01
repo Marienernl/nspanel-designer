@@ -323,7 +323,7 @@ def serve(designer, port, open_studio=False):
                     raise ValueError("TFT-overdracht bezig. Wacht tot het proces is gestopt.")
                 if self.path == "/api/tft/start":
                     return self.reply(uploader.start(body, designer.source))
-                if self.path == "/api/homey/publish" and uploader.process is not None and uploader.outcome != "display_checked":
+                if self.path == "/api/homey/publish" and (uploader.pending() or (uploader.process is not None and uploader.outcome != "display_checked")):
                     raise ValueError("Controleer eerst het fysieke scherm; publiceer niet na een onzekere TFT-overdracht.")
                 if self.path in ("/api/homey/panels", "/api/homey/catalog", "/api/homey/publish"):
                     from homey_connection import HomeyClient
