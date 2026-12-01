@@ -38,6 +38,11 @@ if(studioMode){
   isBusy:busy,
   hasPendingForm:()=>formPending||screenPending,
   summary:()=>({busy:busy(),pending:formPending||screenPending,draft:studioDraft,demo,loaded:!!catalog}),
+  loadSetupCatalog:raw=>{if(busy())throw Error("Een andere bewerking is bezig.");const ok=load(raw);if(ok)$("catalog").value=JSON.stringify(raw,null,2);return !!ok;},
+  loadSetupDemo:()=>{if(busy())return false;$("demo").click();return demo;},
+  setupProjectName:()=>$("name").value,
+  saveSetupProject:async name=>{if(busy())throw Error("Een andere bewerking is bezig.");if(!catalog||demo)throw Error("Laad een echte Homey-catalogus.");if(typeof name!=="string"||!name.trim()||name.length>80||/[\x00-\x1f\x7f]/.test(name))throw Error("Vul een geldige projectnaam in.");if(formPending||screenPending)throw Error("Pas de gewijzigde instellingen eerst toe.");if(!window.parent.Studio?.beforeExport())throw Error("Sla grafische wijzigingen eerst op.");$("name").value=name.trim();studioDraft=true;return saveProject();},
+  focusInstall:()=>{if(busy())return false;$("install-catalog").scrollIntoView({block:"center"});$("install-catalog").focus();return true;},
   hasDraft:()=>studioDraft||formPending||screenPending
  };
 }
@@ -253,7 +258,7 @@ $("prepare-install").onclick=async()=>{
   download(await response.blob(),"nspanel-install.zip");status("Installatie-ZIP gereed. Bekijk preflight.json. Nog niets geïnstalleerd.");
  }catch(e){status(e.message,true)}finally{installBusy=false;document.querySelector("main").inert=false;reportBusy();}
 };
-$("save-project").onclick=async()=>{
+async function saveProject(){
  if(busy())return;
  try{
   const manifest=currentManifest();
@@ -262,9 +267,10 @@ $("save-project").onclick=async()=>{
   const response=await fetch("/api/project/save",{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":"__LOCAL_TOKEN__"},body:JSON.stringify({manifest})});
   const result=await response.json();if(!response.ok)throw Error(result.error||"Project opslaan mislukt.");
   $("project-path").textContent=result.path;
-  studioDraft=false;status("Projectkopie opgeslagen. Kies het project bovenaan in Studio om het te openen.");if(studioMode)window.parent.Studio?.projectSaved();
- }catch(e){status(e.message,true)}finally{projectBusy=false;document.querySelector("main").inert=false;reportBusy();}
-};
+  studioDraft=false;status("Projectkopie opgeslagen. Kies het project bovenaan in Studio om het te openen.");if(studioMode)window.parent.Studio?.projectSaved();return result;
+ }catch(e){status(e.message,true);return null}finally{projectBusy=false;document.querySelector("main").inert=false;reportBusy();}
+}
+$("save-project").onclick=saveProject;
 $("restore-project").onclick=async()=>{
  if(busy())return;
  try{
