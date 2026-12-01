@@ -13,7 +13,8 @@ catalog_devices = {
     "sensor": {"id":"sensor","name":"Adaptive Thermostat","zoneName":"Living","driverId":"virtual-thermostat",
                "capabilities":["measure_temperature","target_temperature"],"capabilitiesObj":{
                    "measure_temperature":{"title":"Temperature","type":"number","units":"°C"},
-                   "target_temperature":{"title":"Target","type":"number","units":"°C"}}},
+                   "target_temperature":{"title":"Target","type":"number","units":"°C","setable":True,"min":5,"max":30,"step":0.5}}},
+    "bed": {"id":"bed","name":"Sonoff TRV","zoneName":"Bedroom","driverId":"trv","capabilities":["measure_temperature","target_temperature","alarm_heat"],"capabilitiesObj":{"measure_temperature":{"title":"Temperature","type":"number","units":"°C"},"target_temperature":{"title":"Target","type":"number","units":"°C","setable":True,"min":7,"max":25,"step":1},"alarm_heat":{"title":"Heat demand","type":"boolean"}}},
     "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","driverId":"light","capabilities":["onoff","dim"],"capabilitiesObj":{
         "onoff":{"title":"Switch","type":"boolean","units":"","setable":True},"dim":{"title":"Dim","type":"number","units":""}}}
 }
@@ -166,6 +167,45 @@ with sync_playwright() as pw:
     settings.locator("#save").click()
     settings.wait_for_function("window.savedConfig.design === null")
     assert settings.evaluate("window.savedConfig.moods") == saved["moods"]
+    # v2 room catalog and simulated independent temperature control.
+    settings.locator("#design-catalog").click()
+    raw_rooms=settings.locator("#design-data").input_value()
+    designer.locator("#catalog").fill(raw_rooms)
+    designer.locator("#load").click()
+    designer.locator("#add-room").click()
+    designer.locator("#room-label").fill("Woonkamer")
+    designer.get_by_role("button",name="Ruimte opslaan").click()
+    assert "Woonkamer" in designer.locator("#room-preview").inner_text()
+    designer.locator("#room-plus").click()
+    living_target=designer.locator("#room-target").inner_text()
+    designer.locator("#add-room").click()
+    designer.locator("#room-label").fill("Slaapkamer")
+    designer.locator("#heat-device").select_option("bed")
+    designer.locator("#heat-cap").select_option("alarm_heat")
+    designer.get_by_role("button",name="Ruimte opslaan").click()
+    assert "Geen warmtevraag" in designer.locator("#room-preview").inner_text()
+    designer.locator("#room-plus").click()
+    bedroom_target=designer.locator("#room-target").inner_text()
+    designer.locator("#room-next").click()
+    assert designer.locator("#room-target").inner_text()==living_target
+    designer.locator("#room-next").click()
+    assert designer.locator("#room-target").inner_text()==bedroom_target
+    designer.locator("#export").click()
+    v2=designer.locator("#output").input_value()
+    parsed=json.loads(v2)
+    assert parsed["version"]==2
+    assert [r["deviceId"] for r in parsed["climate"]["rooms"]]==["sensor","bed"]
+    assert parsed["climate"]["rooms"][1]["heatDemand"]=={"deviceId":"bed","capability":"alarm_heat"}
+    settings.locator("#design-data").fill(v2)
+    settings.locator("#design-import").click()
+    assert settings.locator("#design-status").inner_text()=="designImported"
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design?.version === 2")
+    assert len(settings.evaluate("window.savedConfig.design.climate.rooms"))==2
+    settings.locator("#design-disable").click()
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design === null")
+    assert settings.evaluate("window.savedConfig.moods")==saved["moods"]
     assert not errors,errors
     browser.close()
     print("Homey settings and designer browser exchange passed: real UI, simulated devices, import, explicit save, protected actions and stale patch refusal.")

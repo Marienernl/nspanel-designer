@@ -78,6 +78,8 @@
     "designOverlap": "Bestaande tegels worden tijdelijk afgedekt:",
     "designImported": "Ontwerp geladen. Controleer de acties en klik Opslaan.",
     "designDisabled": "Originele tegels hersteld. Klik Opslaan.",
-    "designOwned": "Deze tegel wordt door het ontwerp beheerd."
+    "designOwned": "Deze tegel wordt door het ontwerp beheerd.",
+    "designRooms": "kamers",
+    "roomsTftWarning": "Voor kamerselectie is het optionele nspanel_rooms.tft nodig. Zonder deze variant is de temperatuurbediening geblokkeerd. Installeer de bijbehorende Homey-app eerst."
   }
 }

@@ -1,7 +1,7 @@
 name: Homey runtime and component bindings
 on:
   push:
-    branches: ['feature/homey-component-bindings', 'feature/design-runtime']
+    branches: ['feature/homey-component-bindings', 'feature/design-runtime', 'feature/multi-thermostat']
   pull_request:
     paths:
       - 'lib/**'

@@ -1,0 +1,37 @@
+name: Multi thermostat integration
+on:
+  push:
+    branches: ['feature/multi-thermostat']
+  pull_request:
+    paths:
+      - 'designer/build_rooms.py'
+      - 'designer/test_rooms_tft.py'
+      - 'lib/climate/**'
+      - 'drivers/**'
+      - 'settings/**'
+      - '.github/workflows/multi-thermostat.yml'
+permissions:
+  contents: read
+concurrency:
+  group: rooms-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned nxwright
+        run: python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc'
+      - name: Compile real HMI and verify room-aware TFT
+        run: python designer/test_rooms_tft.py -v
+      - name: Build optional room-aware TFT artifact
+        run: python designer/build_rooms.py --output .designer/rooms-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nspanel-rooms-tft
+          path: .designer/rooms-build/
+          if-no-files-found: error

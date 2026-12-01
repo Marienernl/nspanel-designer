@@ -29,6 +29,10 @@ Use the existing eight Moods tiles to show read-only device values alongside flo
 
 The local **Ontwerp-runtime** editor creates a validated JSON manifest for the eight existing Moods positions, with independent display bindings and actions. Homey loads the manifest as an optional overlay; the original dashboard is preserved. No firmware or TFT changes are necessary for v1. See [design runtime and simulator](docs/design-runtime.md) for the contract, activation and performance limits.
 
+### Optional multi-room climate
+
+The runtime editor supports up to eight thermostats in one climate page. Build the separate room-aware TFT without modifying the original design. The Homey app validates room-specific target commands. See the [Dutch guide](docs/multi-thermostat-nl.md). Hardware validation remains outstanding.
+
 ### Start the designer
 
 Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):

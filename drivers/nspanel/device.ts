@@ -9,6 +9,7 @@ import {
   Lang, formatDate, t, timerLabels, toLang,
 } from '../../lib/i18n';
 import homeyIcons from '../../lib/homeyIcons.json';
+import { ClimateRooms, ROOM_KEYS, validRoomInfo } from '../../lib/climate/ClimateRooms';
 import { DesignRuntime } from '../../lib/design/DesignRuntime';
 import { CoverLoader } from '../../lib/media/coverLoader';
 import { CoverSender } from '../../lib/media/coverSender';
@@ -64,6 +65,7 @@ class NSPanelDevice extends Homey.Device {
   private runner!: ActionRunner;
   private config!: DashboardConfig;
   private designRuntime = new DesignRuntime(null);
+  private climateRooms = new ClimateRooms();
   private renderQueued = false;
   private weather: WeatherNow | null = null;
   private events: CalEvent[] | null = null;
@@ -88,6 +90,7 @@ class NSPanelDevice extends Homey.Device {
 
     this.config = this.readConfig();
     this.designRuntime = new DesignRuntime(this.config.design);
+    this.configureClimateRooms();
     this.renderer = new PanelRenderer(
       (keys, values) => this.panel.call('set_props', { keys, values }),
       (fn, ms) => {
@@ -198,6 +201,8 @@ class NSPanelDevice extends Homey.Device {
 
   private connect(): void {
     this.panel?.stop();
+    this.climateRooms.disconnect();
+    this.renderer.remove(['climate.zz_room.val']);
     const s = this.getSettings();
     if (!s.host) {
       this.setUnavailable('No host configured').catch(this.error);
@@ -214,6 +219,8 @@ class NSPanelDevice extends Homey.Device {
       this.onPanelReady().catch(this.error);
     });
     this.panel.on('disconnected', () => {
+      this.climateRooms.disconnect();
+      this.renderer.remove(['climate.zz_room.val']);
       this.setUnavailable('Disconnected from panel').catch(this.error);
     });
     this.panel.on('fatal', (message: string) => {
@@ -296,23 +303,31 @@ class NSPanelDevice extends Homey.Device {
     await this.panel.call('timer_set', { seconds: Math.round(minutes * 60), start: true });
   }
 
+  private configureClimateRooms(): void {
+    const primary = this.config.home.thermostat?.deviceId;
+    this.climateRooms.configure(this.config.design?.climate?.rooms ?? (primary ? [{deviceId:primary,label:'',heatDemand:null}] : []));
+  }
+
   private async loadThermostat(): Promise<void> {
-    const id = this.config.home.thermostat?.deviceId;
-    if (!id || !this.api) {
-      this.thermostat = null;
-      return;
-    }
-    const device = await this.api.devices.getDevice({ id });
-    const zone = device.zone ? await this.api.zones.getZone({ id: device.zone }).catch(() => null) : null;
-    const opts = device.capabilitiesObj?.target_temperature ?? {};
-    this.thermostat = {
-      name: device.name ?? '',
-      zone: zone?.name ?? '',
-      min: num(opts.min, 5),
-      max: num(opts.max, 30),
-      step: num(opts.step, 0.5),
-    };
-    this.render();
+    const config=this.config;
+    const primary=config.home.thermostat?.deviceId;
+    this.thermostat=null;
+    if (!this.api) return;
+    const ids=[...new Set([primary,...(config.design?.climate?.rooms.map(r=>r.deviceId)??[])].filter(Boolean))] as string[];
+    await Promise.all(ids.map(async id=>{
+      try {
+        const device=await this.api.devices.getDevice({id});
+        const zone=device.zone?await this.api.zones.getZone({id:device.zone}).catch(()=>null):null;
+        if(config!==this.config)return;
+        const opts=device.capabilitiesObj?.target_temperature??{};
+        const info={name:device.name??'',zone:zone?.name??'',min:num(opts.min,5),max:num(opts.max,30),step:num(opts.step,0.5)};
+        if(id===primary)this.thermostat=info;
+        // The enhanced protocol refuses uncertain limits or a non-writable target.
+        this.climateRooms.setInfo(id,validRoomInfo({...info,writable:opts.setable===true&&
+          [opts.min,opts.max,opts.step].every(v=>typeof v==='number'&&Number.isFinite(v))}));
+      } catch(err) {this.error('Cannot load thermostat:',id,err);}
+    }));
+    if(config===this.config)this.render();
   }
 
   private lang(): Lang {
@@ -370,6 +385,11 @@ class NSPanelDevice extends Homey.Device {
         thermostat: this.thermostat,
         outside: weather?.temperature ?? null,
       }),
+      ...(this.config.design?.climate && !this.climateRooms.enhanced ? {
+        'climate.status.txt': lang === 'nl' ? 'Update TFT voor kamers' : 'Update TFT for rooms',
+        'climate.tgt_txt.txt': ' ', 'climate.tstep.val': '0',
+      } : {}),
+      ...this.climateRooms.props(values,lang,weather?.temperature??null),
       ...buildCalendarProps(upcoming ?? [], {
         now,
         lang,
@@ -448,9 +468,16 @@ class NSPanelDevice extends Homey.Device {
       this.renderer.setVisiblePage(ev.page);
     }
     const runtime = this.designRuntime;
-    const custom = await runtime.handle(ev, this.homeyActions());
+    const roomResult = await this.climateRooms.handle(ev,this.homeyActions());
+    const blockedLegacy = ev.type==='touch'&&ev.page==='climate'&&ev.action==='target'&&
+      (Boolean(this.config.design?.climate)||this.climateRooms.enhanced);
+    const custom = roomResult ?? (blockedLegacy ? {refreshRooms:true} : await runtime.handle(ev, this.homeyActions()));
     const result = custom ?? await this.runner.handle(ev);
     if (runtime !== this.designRuntime) return;
+    if (result.refreshRooms) {
+      this.renderer.forget(ROOM_KEYS.filter(k=>this.climateRooms.enhanced||!k.endsWith('zz_room.val')));
+      this.render();
+    }
     if (result.momentaryTile !== undefined) {
       const index = result.momentaryTile;
       this.momentary.add(index);
@@ -482,8 +509,10 @@ class NSPanelDevice extends Homey.Device {
   async onConfigUpdated(): Promise<void> {
     this.config = this.readConfig();
     this.designRuntime = new DesignRuntime(this.config.design);
+    this.configureClimateRooms();
     this.momentary.clear();
     this.renderer.reset();
+    this.render();
     this.refreshCalendar().catch(this.error);
     if (!this.panel?.connected) return;
     await this.pushPanelSettings();
