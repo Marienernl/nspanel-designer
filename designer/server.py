@@ -309,16 +309,9 @@ def serve(designer, port, open_studio=False):
                     token = secrets.token_urlsafe(24)
                     return self.reply({"ok": True})
                 if self.path == "/api/install/prepare":
-                    from design_bundle import build_bundle
-                    from install_preflight import preflight
-                    import zipfile
-                    raw = build_bundle(designer, body["manifest"])
-                    report, files = preflight(raw, body["catalog"], FIRMWARE.read_bytes())
-                    out = io.BytesIO()
-                    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
-                        for name, data in files.items():
-                            z.writestr(name, data)
-                    return self.reply(out.getvalue(), "application/zip", filename="nspanel-install.zip")
+                    from install_preflight import build_installation
+                    return self.reply(build_installation(designer, body["manifest"], body["catalog"]),
+                                      "application/zip", filename="nspanel-install.zip")
                 if self.path == "/api/project/save":
                     from projects import save_project
                     return self.reply(save_project(designer, body["manifest"], project_root))
