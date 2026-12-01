@@ -37,7 +37,7 @@
   }catch(e){box.textContent=e.message;}
  });}
  $("open-setup").onclick=()=>{
-  if(runtime()?.isBusy()||$("geometry").contentWindow?.StudioGeometry?.status().busy)return;
+  if(!runtime()||runtime()?.isBusy()||$("geometry").contentWindow?.StudioGeometry?.status().busy)return;
   $("setup-name").value=runtime()?.setupProjectName()||"Mijn dashboard";
   dialog.showModal();refresh();if(!checked)check();
  };
