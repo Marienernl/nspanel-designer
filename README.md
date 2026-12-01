@@ -35,6 +35,8 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The original HMI is extract
 
 **Development status:** HMI import, component editing, native preview and TFT compilation have passed integration and browser tests. The rebuilt TFT is not byte-identical to the original and has not been verified on physical hardware. The artwork editor regenerates Tim's original background layers, not arbitrary bitmap contents. New functional components, live Homey data in the preview and direct Wi-Fi deployment are not yet supported. Keep the original TFT as a backup and verify the unmodified roundtrip on hardware before deploying edited designs.
 
+**Ready to test on a real panel?** Follow the [Dutch Windows hardware test guide](docs/hardware-test-nl.md) for the original TFT, unmodified nxwright roundtrip, first edited TFT and rollback checklist.
+
 ## Original NSPanel for Homey dashboard
 
 A Homey dashboard for the **Sonoff NSPanel (EU)**: a dark, image-based display design, a thin ESPHome firmware and a Homey Pro app that drives everything live.
