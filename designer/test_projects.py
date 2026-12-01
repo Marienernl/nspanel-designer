@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from design_bundle import source_digest
-from projects import fingerprint, load_project_manifest, save_project, MANIFEST
+from projects import fingerprint, load_project_manifest, save_project, MANIFEST, list_projects, project_path
 from server import Designer
 from test_design_bundle import manifest
 
@@ -23,6 +23,12 @@ class ProjectTests(unittest.TestCase):
             first = Path(save_project(d, manifest(2))["path"])
             second = Path(save_project(d, manifest(2))["path"])
             self.assertNotEqual(first, second)
+            root = d.work / 'projects'
+            self.assertEqual({p['id'] for p in list_projects(root)}, {first.name, second.name})
+            self.assertEqual(project_path(root, first.name), first)
+            for invalid in ('../source', '/absolute', 'project-unknown'):
+                with self.assertRaises(ValueError):
+                    project_path(root, invalid)
             self.assertEqual(fingerprint(first), before)
             self.assertEqual(fingerprint(second), before)
             self.assertEqual(fingerprint(d.work), before)
