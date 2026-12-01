@@ -7,7 +7,6 @@ import io
 import json
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -234,17 +233,45 @@ class Artwork:
                 model[plural].append(entry)
         variants = {page: None, **{page+"-"+v["suffix"]: v for v in model.get("variants", [])}}
         result = {}
-        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-            browser = pw.chromium.launch(args=["--allow-file-access-from-files"])
+        # Serve the original font files through Playwright's in-memory routes.
+        # No file-origin restrictions, external server or fallback fonts.
+        origin = "https://artwork.invalid"
+        font_files = {
+            "/design/fonts/" + name: ROOT / "design/fonts" / name
+            for name in ("Inter-ExtraLight.ttf", "Inter-Light.ttf", "Inter-Regular.ttf",
+                         "Inter-Medium.ttf", "materialdesignicons-webfont.ttf")
+        }
+        font_files["/tft/fonts/NSPanelHomeyGlyphs.ttf"] = ROOT / "tft/fonts/NSPanelHomeyGlyphs.ttf"
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
             try:
                 tab = browser.new_page(viewport={"width":480,"height":320}, device_scale_factor=1)
+                html = ""
+                def route_asset(route):
+                    from urllib.parse import urlsplit
+                    path = urlsplit(route.request.url).path
+                    if path == "/page":
+                        route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+                    elif path in font_files:
+                        route.fulfill(status=200, content_type="font/ttf", path=font_files[path])
+                    else:
+                        route.abort()
+                tab.route(origin + "/**", route_asset)
                 for key in names:
-                    file = Path(tmp) / (key + ".html")
-                    file.write_text(bun("render", {"page": model, "variant": variants[key]}), encoding="utf-8")
-                    tab.goto(file.as_uri(), wait_until="load")
-                    tab.evaluate("document.fonts.ready")
-                    if not tab.evaluate("document.fonts.check('16px MDI') && document.fonts.check('16px InterR')"):
-                        raise ValueError("Original artwork fonts did not load")
+                    html = bun("render", {"page": model, "variant": variants[key],
+                                          "fontBase": origin + "/design/fonts"})
+                    tab.goto(origin + "/page", wait_until="load")
+                    # An unused font is not necessarily loaded by fonts.ready.
+                    # Explicitly load every declared face and fail with its name
+                    # if the real font file cannot be decoded.
+                    tab.evaluate("""async () => {
+                        await Promise.all([...document.fonts].map(async face => {
+                            try { await face.load(); }
+                            catch (error) { throw new Error('Font ' + face.family + ': ' + error); }
+                            if (face.status !== 'loaded') throw new Error('Font not loaded: ' + face.family);
+                        }));
+                        await document.fonts.ready;
+                    }""")
                     png = tab.locator(".pg").screenshot(animations="disabled")
                     if Image.open(io.BytesIO(png)).size != (480,320):
                         raise ValueError("Unexpected artwork dimensions")
