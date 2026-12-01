@@ -8,6 +8,7 @@
   <script type="text/javascript" src="capabilities.js"></script>
   <script type="text/javascript" src="preview.js"></script>
   <script type="text/javascript" src="componentLibrary.js"></script>
+  <script type="text/javascript" src="designManifest.js"></script>
   <style>
     @font-face { font-family: 'MDI'; src: url('mdi.woff2') format('woff2'); }
     @font-face { font-family: 'HomeyIcons'; src: url('homey-icons.woff2') format('woff2'); }
@@ -108,6 +109,18 @@
         </div>
         <textarea id="binding-data" class="homey-form-input" rows="5" style="width:100%;font-family:monospace;font-size:12px" aria-label="Homey catalog / bindings JSON"></textarea>
         <p id="binding-status" role="status" class="hint"></p>
+      </fieldset>
+      <fieldset class="homey-form-fieldset">
+        <legend class="homey-form-legend" data-i18n="settings.designTitle"></legend>
+        <p class="hint" data-i18n="settings.designHint"></p>
+        <div id="design-state" class="hint"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <button type="button" class="homey-button-secondary-small" id="design-catalog" data-i18n="settings.designCatalog"></button>
+          <button type="button" class="homey-button-secondary-small" id="design-import" data-i18n="settings.designImport"></button>
+          <button type="button" class="homey-button-secondary-small" id="design-disable" data-i18n="settings.designDisable"></button>
+        </div>
+        <textarea id="design-data" class="homey-form-input" rows="6" style="width:100%;font-family:monospace;font-size:12px" aria-label="Design manifest JSON"></textarea>
+        <p id="design-status" class="hint" role="status"></p>
       </fieldset>
     </section>
 
@@ -345,6 +358,7 @@
       };
       for (let i = 0; i < MOODS; i++) {
         const tile = cfg.moods[i];
+        const owned = cfg.design?.components.some(c=>c.slot===i+1);
         const targetText = tileTargetLabel(tile) || (tile?.type === 'trigger' ? tr('typeTrigger') : tr('target'));
         const row = document.createElement('div');
         row.className = 'row tile';
@@ -400,6 +414,7 @@
         label.value = tile?.label ?? '';
         label.maxLength = tile?.type === 'value' ? 10 : 20;
         label.oninput = () => { if (cfg.moods[i]) { cfg.moods[i].label = label.value; renderPreview('moods'); } };
+        if (owned) { row.style.opacity = '.55'; row.title = tr('designOwned'); row.querySelectorAll('button,select,input').forEach(el=>el.disabled=true); }
         box.appendChild(row);
       }
     }
@@ -467,6 +482,8 @@
     }
 
     function renderAll() {
+      $('design-state').textContent = cfg.design ? cfg.design.name + ' · ' + cfg.design.components.length + ' ' + tr('designSlots') : tr('designLegacy');
+      $('design-disable').disabled = !cfg.design;
       renderThermostat();
       renderChips();
       renderTiles();
@@ -479,6 +496,7 @@
     async function loadPanel(id) {
       cfg = await api('GET', `/config/${encodeURIComponent(id)}`);
       $('binding-data').value = ''; $('binding-status').textContent = '';
+      $('design-data').value = ''; $('design-status').textContent = '';
       $('cal-url').value = cfg.calendar?.url ?? '';
       $('cal-days').value = cfg.calendar?.daysAhead ?? 7;
       $('ss-min').value = cfg.screen?.screensaverMinutes ?? 0;
@@ -511,6 +529,7 @@
       const body = {
         home: { thermostat: cfg.home.thermostat, values: cfg.home.values, chips: cfg.home.chips.map((c) => (c && c.deviceId && c.capability ? c : null)) },
         moods: cfg.moods,
+        ...(cfg.design !== undefined ? { design: cfg.design } : {}),
         calendar: url ? { url, daysAhead: Number($('cal-days').value) } : null,
         screen: { screensaverMinutes: Number($('ss-min').value), screensaverBrightness: Number($('ss-dim').value) },
         buttons: { left: $('btn-left').value, right: $('btn-right').value },
@@ -570,6 +589,30 @@
           renderAll();
           $('binding-status').textContent = tr('bindingsImported');
         } catch(e) { $('binding-status').textContent = e.message || String(e); }
+      };
+      $('design-catalog').onclick = () => {
+        try {
+          const base = ComponentLibrary.catalog($('panel').value,devices,cfg.moods);
+          const catalog = {format:'nspanel-design-catalog',version:1,panelId:base.panelId,
+            devices:base.devices.map(d=>({...d,capabilitiesObj:Object.fromEntries(Object.entries(d.capabilitiesObj).map(([id,c])=>[id,{...c,setable:devices[d.id]?.capabilitiesObj?.[id]?.setable===true}]))})),
+            flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,design:cfg.design??null};
+          $('design-data').value = JSON.stringify(catalog,null,2);
+          $('design-data').focus(); $('design-data').select();
+          $('design-status').textContent = tr('designCatalogReady');
+        } catch(e) { $('design-status').textContent = e.message || String(e); }
+      };
+      $('design-import').onclick = () => {
+        try {
+          const manifest = DesignManifest.parse(JSON.parse($('design-data').value),$('panel').value);
+          DesignManifest.validateTargets(manifest,devices,flows);
+          const occupied = manifest.components.filter(c=>cfg.moods[c.slot-1]).map(c=>c.slot);
+          if (!window.confirm(tr('designConfirm')+(occupied.length?' '+tr('designOverlap')+' '+occupied.join(', '):''))) return;
+          cfg.design=manifest; renderAll();
+          $('design-status').textContent = tr('designImported');
+        } catch(e) { $('design-status').textContent = e.message || String(e); }
+      };
+      $('design-disable').onclick = () => {
+        cfg.design=null; renderAll(); $('design-status').textContent = tr('designDisabled');
       };
       $('cal-test').onclick = testCalendar;
       window.addEventListener('resize', () => { if (cfg) { renderPreview('home'); renderPreview('moods'); } });
