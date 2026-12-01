@@ -90,9 +90,9 @@ function parseTile(item: Obj): MoodTile | null {
     case 'value': {
       const deviceId = str(item.deviceId).trim();
       const capability = str(item.capability).trim();
-      if (!deviceId || !capability) return null;
+      if (!deviceId || !capability || deviceId.length > 200 || capability.length > 160) return null;
       return { type: 'value', deviceId, capability, ...base,
-        label: base.label.slice(0, 10), unit: str(item.unit).slice(0, 8),
+        icon: base.icon.slice(0, 2), label: base.label.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 10), unit: str(item.unit).replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 8),
         decimals: int(item.decimals, 0, 2, 1), scale: item.scale === 100 ? 100 : 1 };
     }
     default: return null;
