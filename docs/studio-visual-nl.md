@@ -1,0 +1,60 @@
+# Studio: visuele afwerking
+
+De Studio heeft een gedeelde donkere desktopstijl, een vaste schermnavigatie
+met iconen, compacte werkbalken en een statusbalk voor grafische wijzigingen,
+Homey-koppelingen en actieve projecten. Bij een smalle browser worden de
+panelen onder elkaar geplaatst. De originele zelfstandige editors blijven
+beschikbaar.
+
+## Ontwerpen
+
+- Kies links een bestaand scherm. De oorspronkelijke schermnamen en
+  component-ID's blijven ongewijzigd.
+- Wissel tussen Componenten (echte Nextion-objecten) en Ontwerplagen
+  (achtergrondkaarten, knoppen en gekoppelde touchzones).
+- Zoek in de component- of lagenlijst op naam, type of label.
+- Gebruik Koppel geselecteerde tegel om de bestaande Sferen-tegel in de
+  Homey-inspector te openen.
+- De grafische statusbalk toont laden, bezig, opgeslagen of wijzigingen.
+  De Homey-status toont catalogus, demo, niet-toegepaste instellingen of
+  gewijzigde ontwerpgegevens. Opslag van het grafische ontwerp is iets
+  anders dan bewaren van de Homey-configuratie.
+
+## Homey-componentenbibliotheek
+
+Bij Sferen toont de inspector keuzekaarten voor Sensorwaarde, Schakelaar,
+Flow, Capability en Tekst. Dit zijn formulierpresets voor de bestaande
+acht tegels, geen nieuwe Nextion-objecten. Kies vervolgens het echte
+apparaat en de beschikbare capability. De bestaande validatie blijft
+verplicht en pas Component toepassen legt de koppeling in het ontwerp vast.
+
+De icoonkiezer laadt bij openen de bestaande Homey-glyphlijst en het
+meegeleverde Homey-lettertype. Zoek op de oorspronkelijke icoonsleutel.
+Er worden maximaal 32 resultaten tegelijk getoond. De keuze gebruikt
+de oorspronkelijke glyph, niet een nieuw iconenbestand op het NSPanel.
+De previews zijn benaderingen van het bestaande scherm, geen exacte
+weergave van de live Homey-status.
+
+## Voorbeeldmodus
+
+Klik Voorbeeldmodus om de grafische weergave te vergroten. De
+Homey-inspector, lagenlijst, touchzones, selectiehandvatten, raster en
+EU-hulplijn verdwijnen. De getoonde gegevens zijn fictief. Het canvas
+is niet interactief en de voorbeeldmodus slaat niets op, ook niet
+wanneer een ontwerp nog gewijzigde grafische eigenschappen bevat.
+Klik Terug naar editor of druk Escape in de Studio om verder te werken.
+De selectie en niet-opgeslagen wijzigingen blijven behouden.
+Schermwisselen blijft geblokkeerd zolang er niet-opgeslagen of
+niet-toegepaste wijzigingen zijn. De bestaande Echte preview blijft
+beschikbaar voor het opgeslagen nxwright-renderresultaat.
+
+## Grenzen
+
+Dit is alleen desktop-UI. Geen wijzigingen aan het manifest, Homey-runtime,
+firmware, TFT, timer, netwerkprotocol of installatieprocedure. Er zijn geen
+nieuwe aanraakfuncties, geen willekeurige schermen en geen sleepbare sliders
+toegevoegd. De Studio-browserworkflow controleert de nieuwe navigatie,
+componentkeuze, iconen, niet-muterende preview en smalle vensterbreedte.
+De CI-workflow bewaart screenshots van de echte Studio en voorbeeldmodus.
+Een fysieke test blijft noodzakelijk; de browserpreview bewijst geen
+hardwarecompatibiliteit of paneelprestaties.
