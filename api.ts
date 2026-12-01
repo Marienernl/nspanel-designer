@@ -39,7 +39,7 @@ async function listDevices(homey: any): Promise<Record<string, unknown>> {
         iconUrl: d.iconObj?.url ?? null,
         capabilities: d.capabilities ?? [],
         capabilitiesObj: Object.fromEntries(Object.entries(d.capabilitiesObj ?? {})
-          .map(([c, o]: [string, any]) => [c, { title: o?.title ?? c, units: o?.units ?? '', type: o?.type ?? '', setable: o?.setable === true, min: o?.min, max: o?.max, step: o?.step }])),
+          .map(([c, o]: [string, any]) => [c, { title: o?.title ?? c, units: o?.units ?? '', type: o?.type ?? '', getable: typeof o?.getable === 'boolean' ? o.getable : undefined, setable: o?.setable === true, min: o?.min, max: o?.max, step: o?.step }])),
       };
     }
     return result;
