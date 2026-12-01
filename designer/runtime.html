@@ -416,12 +416,13 @@ async function tftRequest(endpoint,body={}){
 }
 function showUploadStatus(data,force=false){
  const dialog=$("upload-dialog"),pending=["verify_display","recovery_required"].includes(data.state);
- uploadBusy=Boolean(data.active);
- if((force||uploadBusy||pending)&&!dialog.open)dialog.showModal();
+ if((data.active||pending)&&studioMode)window.parent.Studio?.showTransfer();
+ uploadBusy=Boolean(data.active||pending);
+ if((force||uploadBusy)&&!dialog.open)dialog.showModal();
  const messages={idle:"Er loopt geen overdracht.",connecting:"Verbinding maken met het paneel…",command_sent:"Uploadopdracht verstuurd. Wachten op het paneel…",transferring:"Paneel vraagt bestandsdelen op.",verify_display:"Overdrachtsproces gestopt. Controleer het scherm.",recovery_required:"Overdracht niet bevestigd of mislukt. Volg de herstelprocedure.",closed:"Controle door gebruiker vastgelegd. Geen automatische hardwareverificatie."};
- $("upload-progress-text").textContent=messages[data.state]||"Overdrachtstatus onbekend.";
+ $("upload-progress-text").textContent=data.restartUncertain?"Studio is herstart tijdens een openstaande overdracht. Controleer eerst of het vorige uploadproces echt is gestopt en het paneel veilig is.":messages[data.state]||"Overdrachtstatus onbekend.";
  const percent=data.size>0?Math.floor(data.requestedOffset/data.size*100):null;
- $("upload-progress").hidden=!uploadBusy||percent===null;
+ $("upload-progress").hidden=!data.active||percent===null;
  if(percent!==null){$("upload-progress").value=percent;$("upload-progress-text").textContent+=" Laatst opgevraagde positie: "+percent+"%.";}
  $("upload-recovery").hidden=!pending;
  $("upload-display-checked").hidden=data.state!=="verify_display";
@@ -429,7 +430,7 @@ function showUploadStatus(data,force=false){
  $("upload-close").disabled=uploadBusy||pending;
  updateUploadButtons();reportBusy();
  clearTimeout(uploadTimer);
- if(uploadBusy)uploadTimer=setTimeout(()=>pollUpload(),2000);
+ if(data.active)uploadTimer=setTimeout(()=>pollUpload(),2000);
 }
 async function pollUpload(force=false){
  if(uploadStatusBusy)return;
@@ -448,7 +449,7 @@ async function acknowledgeUpload(outcome){
  try{showUploadStatus(await tftRequest("acknowledge",{outcome}),true);}catch(e){$("upload-progress-text").textContent=e.message;}
 }
 $("upload-display-checked").onclick=()=>{if(confirm("Heb je het echte scherm en de werking gecontroleerd en is het juiste TFT geïnstalleerd?"))acknowledgeUpload("display_checked");};
-$("upload-recovery-checked").onclick=()=>{if(confirm("Heb je de herstelprocedure gecontroleerd en het paneel in een veilige toestand gebracht?"))acknowledgeUpload("recovery_checked");};
+$("upload-recovery-checked").onclick=()=>{if(confirm("Heb je gecontroleerd dat het eerdere uploadproces echt is gestopt, de herstelprocedure gevolgd en het paneel in een veilige toestand gebracht?"))acknowledgeUpload("recovery_checked");};
 $("upload-start").onclick=async()=>{
  if(busy()||$("upload-start").disabled)return;
  try{
