@@ -1,0 +1,60 @@
+name: Alpha source package
+on:
+  pull_request:
+    paths:
+      - 'designer/**'
+      - 'docs/**'
+      - 'README.md'
+      - '.github/workflows/alpha-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package exact checked-out source
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(cat designer/VERSION)"
+          test "$version" = "0.1.0-alpha"
+          mkdir -p .designer/release
+          name="nspanel-designer-$version"
+          git archive --format=zip --prefix="$name/" --output=".designer/release/$name.zip" HEAD
+          git rev-parse HEAD > .designer/release/SOURCE-COMMIT.txt
+          python - "$name" <<'PY'
+          import sys, zipfile
+          from pathlib import Path, PurePosixPath
+          name = sys.argv[1]
+          prefix = name + "/"
+          required = {"LICENSE", "README.md", "designer/VERSION",
+                      "designer/setup-windows.cmd", "designer/start-windows.cmd",
+                      "designer/requirements.txt", "designer/requirements-native.txt",
+                      "designer/requirements-browser.txt", "designer/server.py",
+                      "docs/quickstart-nl.md", "docs/release-notes-alpha.md",
+                      "docs/hardware-test-nl.md", "firmware/nspanel.yaml",
+                      "firmware/secrets.example.yaml", "tft/nextion/nspanel_soft_dark.HMI",
+                      "tft/nextion/nspanel_soft_dark.tft", "app.json", "package.json"}
+          with zipfile.ZipFile(Path(".designer/release") / (name + ".zip")) as z:
+              assert z.testzip() is None
+              paths = set()
+              for info in z.infolist():
+                  assert info.filename.startswith(prefix)
+                  rel = info.filename[len(prefix):]
+                  parts = PurePosixPath(rel).parts
+                  assert not set(parts) & {".git", ".designer", ".venv", "node_modules", ".homeybuild", ".esphome", "__pycache__", "env.json", "secrets.yaml", ".env"}
+                  assert not rel.endswith((".key", ".pem"))
+                  assert ".." not in parts
+                  assert ((info.external_attr >> 16) & 0o170000) != 0o120000
+                  paths.add(rel)
+              assert required <= paths, required - paths
+              assert z.read(prefix + "designer/VERSION").decode().strip() == "0.1.0-alpha"
+          PY
+          (cd .designer/release && sha256sum "$name.zip" SOURCE-COMMIT.txt > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nspanel-designer-alpha-source
+          path: .designer/release/
+          if-no-files-found: error
