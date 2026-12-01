@@ -36,6 +36,10 @@ Saving requires confirmation and regenerates the entire page's background varian
 
 Open **Homey-koppelingen** in the local editor or navigate to http://127.0.0.1:8765/bindings. Use a demo catalog or export actual device metadata from the updated Homey app. Apply read-only value tiles to empty or existing value slots, then import the patch into Homey settings and save. No new TFT is needed. See [Homey bindings](../docs/homey-bindings.md) for the full workflow and limitations.
 
+## Design runtime and simulator
+
+Open **Ontwerp-runtime** or http://127.0.0.1:8765/runtime. Use the demo without Homey, or import a design catalog from the updated app. Configure values, toggles and Flows, simulate offline and export the versioned manifest. Import into Homey and explicitly save; disable the overlay to restore the original dashboard. See [design runtime](../docs/design-runtime.md). v1 preserves existing component IDs and events and does not build a new TFT.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
