@@ -116,8 +116,11 @@ class ArtworkTest(unittest.TestCase):
                     self.assertEqual(int(tab.locator("#props input[type=number]").first.input_value()),old)
                     tab.locator("#redo").click()
                     self.assertEqual(int(tab.locator("#props input[type=number]").first.input_value()),old-5)
-                    tab.locator("#save").click()
-                    tab.wait_for_function("document.querySelector('#status').textContent.includes('nxwright check geslaagd')",timeout=120000)
+                    with tab.expect_response(lambda response: response.url.endswith("/api/artwork/save"), timeout=60000) as saving:
+                        tab.locator("#save").click()
+                    response = saving.value
+                    self.assertTrue(response.ok, response.text())
+                    tab.wait_for_function("document.querySelector('#status').textContent.includes('nxwright check geslaagd')",timeout=10000)
                     tab.locator("#preview").click()
                     tab.wait_for_function("document.querySelector('#exact').naturalWidth===480")
                     tab.locator("#preview").click()
