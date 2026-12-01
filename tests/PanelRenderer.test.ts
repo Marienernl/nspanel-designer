@@ -126,6 +126,20 @@ describe('PanelRenderer pressure and ordering', () => {
     expect(calls).toEqual([['moods.i01.picc'],['moods.i01.picc']]);
   });
 
+  test('touch correction arriving during a background batch overtakes remaining background work',async()=>{
+    const calls:string[][]=[];
+    let release!:()=>void;
+    const r=new PanelRenderer(async(k)=>{calls.push(k);if(calls.length===1)await new Promise<void>(resolve=>{release=resolve})},()=>{});
+    r.update(Object.fromEntries(Array.from({length:85},(_,i)=>['calendar.c'+i+'.txt',String(i)])));
+    const first=r.flush();
+    r.setVisiblePage('climate');
+    r.forget(['climate.tgt_txt.txt']);
+    r.update({'climate.tgt_txt.txt':'21.5'});
+    release();await first;
+    expect(calls[1][0]).toBe('climate.tgt_txt.txt');
+    expect(calls.every(k=>k.length<=MAX_BATCH)).toBe(true);
+  });
+
   test('reset during send cannot mark stale transport data as delivered',async()=>{
     const calls:string[][]=[];
     let release!:()=>void;
