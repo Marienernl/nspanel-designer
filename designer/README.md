@@ -40,6 +40,10 @@ Open **Homey-koppelingen** in the local editor or navigate to http://127.0.0.1:8
 
 Open **Ontwerp-runtime** or http://127.0.0.1:8765/runtime. Use the demo without Homey, or import a design catalog from the updated app. Configure values, toggles and Flows, simulate offline and export the versioned manifest. Import into Homey and explicitly save; disable the overlay to restore the original dashboard. See [design runtime](../docs/design-runtime.md). v1 preserves existing component IDs and events and does not build a new TFT.
 
+## Multiple thermostats (optional)
+
+Use the Klimaat section of the runtime editor to configure up to eight rooms and simulate their independent target temperatures. Version 2 requires the separate room-aware TFT built by `designer/build_rooms.py`. See [Dutch setup and hardware test guide](../docs/multi-thermostat-nl.md).
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
