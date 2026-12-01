@@ -20,8 +20,8 @@ function reportBusy(){if(studioMode)window.parent.Studio?.runtimeState();}
 function discardPending(){if(!studioMode||!formPending)return true;if(!confirm("Niet-toegepaste instellingen verwerpen?"))return false;formPending=false;return true;}
 if(studioMode){
  document.body.classList.add("studio");
- document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form"))formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;$("download-manifest").disabled=true;}});
- document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form"))formPending=true;});
+ document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;$("download-manifest").disabled=true;}});
+ document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;});
  window.StudioRuntime={
   showPage(page){document.body.dataset.page=page;$("studio-page").textContent=page==="moods"?"Sferen · kies een tegel":page==="climate"?"Klimaat · kies een ruimte":"Voor dit scherm blijven de oorspronkelijke Homey-instellingen actief.";},
   selectSlot(slot){if(!Number.isInteger(slot)||slot<1||slot>8)return false;if(slot===selected)return true;if(!discardPending())return false;selected=slot;render();return true;},
