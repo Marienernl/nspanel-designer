@@ -395,12 +395,13 @@ with tempfile.TemporaryDirectory() as work:
                 body = route.request.post_data_json
                 assert body["stageId"] and body["panelIp"] == "192.168.1.152"
                 assert all(body["checks"].values())
+                simulated["transferId"]=body["stageId"]
                 route.fulfill(json=simulated)
             def upload_status(route):
                 route.fulfill(json=simulated)
             def acknowledge(route):
                 assert route.request.post_data_json["outcome"] == "display_checked"
-                route.fulfill(json={"state": "closed", "active": False, "hardwareVerified": False, "requestedOffset": 0})
+                route.fulfill(json={"state": "closed", "active": False, "hardwareVerified": False, "requestedOffset": 0, "transferId": simulated["transferId"], "outcome": "display_checked"})
             page.route("**/api/tft/start", start_upload)
             page.route("**/api/tft/status", upload_status)
             page.route("**/api/tft/acknowledge", acknowledge)
