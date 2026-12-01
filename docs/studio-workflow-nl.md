@@ -99,7 +99,7 @@ Klik **Controleer en download installatie-ZIP**. De bestaande compiler
 bouwt een verse bundel; de preflight controleert het paneel-ID, targets,
 manifest, bestandschecksums en originele TFT-referentie. Het resultaat
 bevat de bestanden uit [de installatiehandleiding](install-preflight-nl.md).
-De desktopserver bewaart geen catalogus in een project.
+De desktopserver bewaart geen catalogus in een project. Onder **Controleren of een schermupdate nodig is** kun je de werkelijk geïnstalleerde TFT-back-up selecteren. Het installatiepakket en de Studio tonen vervolgens of alleen de instellingen, alleen het schermbestand, beide of niets verschillen. Zonder bekende back-up blijft de schermstatus onbekend. Zie [de gecontroleerde uploader](install-preflight-nl.md) voor de volgende handmatige stap.
 
 Dit is een grafische voorbereiding, geen automatische installatie.
 De catalogusactualiteit, fysieke identiteit, geïnstalleerde firmware
