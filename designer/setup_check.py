@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = (Path(__file__).with_name("VERSION")).read_text(encoding="utf-8").strip()
 
 
 def package_version(name):
@@ -65,7 +66,7 @@ def report():
     add("original_assets", all((ROOT / "tft/nextion" / name).is_file()
         for name in ("nspanel_soft_dark.HMI", "nspanel_soft_dark.tft")),
         "Oorspronkelijke HMI en TFT aanwezig indien groen")
-    return {"checks": checks, "studioPrerequisitesPresent": all(c["ok"] for c in checks if c["required"]),
+    return {"designerVersion": VERSION, "checks": checks, "studioPrerequisitesPresent": all(c["ok"] for c in checks if c["required"]),
             "hardwareVerified": False, "homeyConnected": False,
             "note": "Lokale aanwezigheid, geen compatibiliteitsbewijs. Geen hardware of Homey benaderd."}
 
@@ -73,11 +74,13 @@ def report():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args()
     result = report()
     if args.json:
         print(json.dumps(result, ensure_ascii=True, indent=2))
     else:
+        print("NSPanel Designer " + VERSION)
         for c in result["checks"]:
             status = "OK" if c["ok"] else "ONTBREEKT" if c["required"] else "OPTIONEEL"
             print(f"{status:10} {c['id']}: {c['detail']}")
