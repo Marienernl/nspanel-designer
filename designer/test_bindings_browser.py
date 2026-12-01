@@ -15,7 +15,7 @@ catalog_devices = {
                    "measure_temperature":{"title":"Temperature","type":"number","units":"°C"},
                    "target_temperature":{"title":"Target","type":"number","units":"°C"}}},
     "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","driverId":"light","capabilities":["onoff","dim"],"capabilitiesObj":{
-        "onoff":{"title":"Switch","type":"boolean","units":""},"dim":{"title":"Dim","type":"number","units":""}}}
+        "onoff":{"title":"Switch","type":"boolean","units":"","setable":True},"dim":{"title":"Dim","type":"number","units":""}}}
 }
 config = {"version":1,"home":{"thermostat":{"deviceId":"sensor"},"chips":[None]*7,"values":[None]*4},
           "moods":[None,{"type":"flow","flowId":"f1","advanced":False,"icon":"","label":"Lights"},None,None,None,None,None,None],
@@ -49,6 +49,10 @@ def route_asset(route):
         return route.fulfill(status=200,content_type="text/javascript",body=stub)
     if path == "/bindings":
         return route.fulfill(status=200,content_type="text/html; charset=utf-8",path=ROOT/"designer/bindings.html")
+    if path == "/runtime":
+        return route.fulfill(status=200,content_type="text/html; charset=utf-8",path=ROOT/"designer/runtime.html")
+    if path == "/design-manifest.js":
+        return route.fulfill(status=200,content_type="text/javascript",path=ROOT/"settings/designManifest.js")
     if path == "/component-library.js":
         return route.fulfill(status=200,content_type="text/javascript",path=ROOT/"settings/componentLibrary.js")
     if path == "/settings/":
@@ -112,6 +116,56 @@ with sync_playwright() as pw:
     # Reapplying a stale patch must not overwrite the current values.
     settings.locator("#import-bindings").click()
     assert "changed since export" in settings.locator("#binding-status").inner_text()
+    # New optional manifest, including actual Homey settings import and rollback.
+    settings.locator("#design-catalog").click()
+    raw_design=settings.locator("#design-data").input_value()
+    designer.goto(origin+"/runtime")
+    designer.locator("#demo").click()
+    assert designer.locator("#export").is_disabled()
+    designer.locator("#catalog").fill(raw_design)
+    designer.locator("#load").click()
+    designer.locator("#display-device").select_option("sensor")
+    designer.locator("#capability").select_option("measure_temperature")
+    designer.locator("#label").fill("Woonkamer")
+    designer.locator("#action").select_option("none")
+    designer.get_by_role("button",name="Component toepassen").click()
+    assert "21,5°C" in designer.locator("#tiles button").first.inner_text()
+    designer.locator("#change-value").click()
+    assert "22,0°C" in designer.locator("#tiles button").first.inner_text()
+    designer.locator("#tiles button").nth(1).click()
+    designer.locator("#display").select_option("value")
+    designer.locator("#display-device").select_option("lamp")
+    designer.locator("#capability").select_option("onoff")
+    designer.locator("#label").fill("Licht")
+    designer.locator("#action").select_option("toggle")
+    designer.locator("#action-device").select_option("lamp")
+    designer.get_by_role("button",name="Component toepassen").click()
+    designer.locator("#simulate").click()
+    assert "Aan" in designer.locator("#tiles button").nth(1).inner_text()
+    designer.locator("#tiles button").nth(3).click()
+    designer.locator("#display").select_option("label")
+    designer.locator("#label").fill("Avond")
+    designer.locator("#action").select_option("flow")
+    designer.locator("#flow").select_option("0")
+    designer.get_by_role("button",name="Component toepassen").click()
+    designer.locator("#simulate").click()
+    assert "Flow Lights gestart" in designer.locator("#simulation").inner_text()
+    designer.locator("#export").click()
+    manifest=designer.locator("#output").input_value()
+    assert [c["slot"] for c in json.loads(manifest)["components"]]==[1,2,4]
+    settings.on("dialog",lambda d:d.accept())
+    settings.locator("#design-data").fill(manifest)
+    settings.locator("#design-import").click()
+    assert settings.locator("#design-status").inner_text()=="designImported"
+    assert settings.evaluate("window.savedConfig.design") is None
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design?.components.length === 3")
+    assert settings.evaluate("window.savedConfig.moods") == saved["moods"]
+    assert settings.locator("#tiles .row").nth(1).locator("select").is_disabled()
+    settings.locator("#design-disable").click()
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design === null")
+    assert settings.evaluate("window.savedConfig.moods") == saved["moods"]
     assert not errors,errors
     browser.close()
     print("Homey settings and designer browser exchange passed: real UI, simulated devices, import, explicit save, protected actions and stale patch refusal.")
