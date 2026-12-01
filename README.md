@@ -33,6 +33,10 @@ The local **Ontwerp-runtime** editor creates a validated JSON manifest for the e
 
 The runtime editor supports up to eight thermostats in one climate page. Build the separate room-aware TFT without modifying the original design. The Homey app validates room-specific target commands. See the [Dutch guide](docs/multi-thermostat-nl.md). Hardware validation remains outstanding.
 
+### Studio and saved projects
+
+The integrated Studio shares graphics and Homey bindings. Save an editable local project copy and re-open with a fresh Homey catalog. See [Homey-first design principles](docs/homey-first-nl.md), [Studio](docs/studio-nl.md) and [project snapshots](docs/projects-nl.md). The designer never replaces Homey's device logic or automation engine.
+
 ### Start the designer
 
 Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):
