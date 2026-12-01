@@ -57,7 +57,14 @@ describe('Homey component library', () => {
       {slot:1,before:null,binding:{...value,type:'toggle'}},
       {slot:9,before:null,binding:value},
       {slot:1,before:null,binding:null},
-    ]) expect(()=>L.applyPatch({...valid,changes:[...valid.changes,invalid]},'panel',devices,tiles)).toThrow();
+    ]) {
+      if (invalid.slot === 1 && invalid.binding === null) {
+        expect(()=>L.applyPatch({...valid,changes:[...valid.changes,invalid]},'panel',devices,tiles)).toThrow();
+      } else {
+        expect(()=>L.applyPatch({...valid,changes:[invalid]},'panel',devices,tiles)).toThrow();
+      }
+    }
+    expect(()=>L.applyPatch({...valid,changes:[valid.changes[0],{slot:2,before:null,binding:value}]},'panel',devices,tiles)).toThrow();
     expect(tiles[0]).toBeNull();
     expect(tiles[1]).toBe(action);
   });
