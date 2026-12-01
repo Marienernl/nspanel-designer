@@ -46,6 +46,17 @@ class BundleContractTest(unittest.TestCase):
             self.assertEqual(result["metadata"]["variant"], "standard" if v == 1 else "rooms")
             self.assertEqual(result["metadata"]["files"]["display.tft"]["sha256"], sha(b"test display"))
 
+    def test_v3_variant_depends_on_climate_not_version(self):
+        for v in (1, 2):
+            m = manifest(v)
+            m["version"] = 3
+            m["components"] = [{"slot": 1, "label": "Dim", "icon": "", "display": {"kind": "label"},
+                                "action": {"kind": "capability", "deviceId": "lamp",
+                                           "capability": "dim", "mode": "set", "value": 0.5}}]
+            result = inspect_bundle(_pack(m, b"display", "a" * 64, "b" * 64))
+            self.assertEqual(result["manifest"], m)
+            self.assertEqual(result["metadata"]["variant"], "rooms" if v == 2 else "standard")
+
     def test_invalid_manifest(self):
         for override in ({"template": "unknown"}, {"version": 3}, {"script": "malicious"}, {"panelId": "demo"}):
             with self.subTest(override=override), self.assertRaises(ValueError):
