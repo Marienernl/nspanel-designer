@@ -12,9 +12,11 @@
   $("screen").value=page;
   function refresh(){
     const g=geometry(), state=g?.status();
-    const blocked=switching||loading||!state?.page||state.busy;
+    const runtimeBusy=!!runtime()?.isBusy();
+    const blocked=switching||runtimeBusy||loading||!state?.page||state.busy;
+    $("geometry-box").inert=switching||runtimeBusy;
     $("graphics-status").textContent=state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
-    $("open-project").disabled=blocked||!!runtime()?.isBusy()||$("project-list").value===activeProject;
+    $("open-project").disabled=blocked||$("project-list").value===activeProject;
     $("project-list").disabled=switching;
     $("screen").disabled=blocked;
     $("native").disabled=blocked&&!(failed&&mode==="artwork");
