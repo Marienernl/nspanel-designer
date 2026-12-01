@@ -52,6 +52,14 @@ class StudioUploadTests(unittest.TestCase):
                 self.assertTrue(manager.start(payload, source)["active"])
                 launch.assert_called_once()
                 self.assertEqual((manager.folder / "display.tft").read_bytes(), display)
+                restarted = StudioUpload(root)
+                self.assertTrue(restarted.pending())
+                self.assertTrue(restarted.status()["restartUncertain"])
+                self.assertEqual(restarted.status()["state"], "recovery_required")
+                with self.assertRaises(ValueError):
+                    restarted.start(payload, source)
+                with self.assertRaises(ValueError):
+                    restarted.acknowledge("display_checked")
                 self.assertFalse(manager.status()["hardwareVerified"])
                 with self.assertRaises(ValueError):
                     manager.start(payload, source)
@@ -66,6 +74,7 @@ class StudioUploadTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     manager.acknowledge("display_checked")
                 self.assertEqual(manager.acknowledge("recovery_checked")["state"], "closed")
+                self.assertFalse(restarted.pending())
                 self.assertFalse(manager.status()["hardwareVerified"])
                 with self.assertRaises(ValueError):
                     manager.start(payload, source)
