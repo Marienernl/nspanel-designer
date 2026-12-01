@@ -109,3 +109,26 @@ het display is bijgewerkt. Verifieer het fysieke scherm en ESPHome-logs,
 schakel de Homey-app daarna opnieuw in en activeer pas dan het passende
 manifest. Geen automatische retry bij een mislukte upload. De helper
 is nog niet op fysiek hardware getest.
+
+
+## TFT-overdracht vanuit Studio (experimenteel)
+
+Na een gecontroleerde installatie-ZIP met een afwijkende TFT en een bevestigde
+back-up verschijnt **Schermbestand installeren**. Vul het lokale IP-adres van
+het NSPanel en de computer in. Bevestig de fysieke tests, de back-ups, het
+uitschakelen van de NSPanel-app in Homey en de vereiste uptime. Herhaal het
+paneeladres en start de overdracht.
+
+Studio gebruikt de bestaande ESPHome-service en API-encryptiesleutel uit
+`firmware/secrets.yaml`. Het bestand wordt via HTTP aangeboden op poort 8000,
+gebonden aan het gekozen computeradres en alleen bereikbaar voor het
+gekozen paneel. Sta lokale toegang toe in de firewall; gebruik geen
+portforwarding. Houd Studio, de computer en het paneel ingeschakeld.
+
+De voortgang toont de laatst opgevraagde bestandspositie, niet hoeveel bytes
+fysiek op het scherm zijn geschreven. Een beëindigd uploadproces betekent
+dat je het scherm en de ESPHome-logs moet controleren. Bevestig pas daarna
+de fysieke schermcontrole. Bij een fout volg je de herstelhandleiding en
+start je niet automatisch opnieuw. Het installeren van Homey-instellingen
+blijft een aparte actie; de Homey-app moet eerst opnieuw worden ingeschakeld.
+De experimentele Studio-uploader is nog niet fysiek getest.
