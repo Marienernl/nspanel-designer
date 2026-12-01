@@ -73,6 +73,10 @@ Use the existing design ZIP and a fresh Homey catalog to validate and prepare lo
 
 After the initial setup, double-click `designer/start-windows.cmd` or run `python designer/server.py --studio` in the configured environment. See [the Dutch Studio workflow](../docs/studio-workflow-nl.md) for projects, catalog files and installation preparation.
 
+## Visual workflow
+
+See [Studio visual workflow (Dutch)](../docs/studio-visual-nl.md) for screen navigation, component presets, original Homey icons and the non-saving preview mode.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
