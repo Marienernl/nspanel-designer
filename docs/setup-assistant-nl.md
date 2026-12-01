@@ -30,20 +30,19 @@ compilercompatibiliteit of verbonden hardware. De versies uit de bestaande
 requirements blijven leidend. De Windows-starter moet nog op een echte
 Windows-installatie worden getest.
 
-## 2. Installatiehulp in Studio
+## 2. Aan de slag in Studio
 
-Klik bovenin op **Installatiehulp**. Er zijn vijf stappen.
+Klik bovenin op **Aan de slag**. Deze route helpt alleen om met ontwerpen te
+beginnen.
 
 | Stap | Wat gebeurt er |
 | --- | --- |
 | Computer | Lokale vereisten controleren; ontbrekende onderdelen benoemen |
-| Homey | Uitleg om de catalogus van het gewenste paneel te exporteren en in de Studio te laden, of een demo te proberen |
-| Project | De bestaande projectkopiefunctie met een eigen naam gebruiken |
-| Fysieke tests | Handmatige A/B/C-controles en download van een leeg fysiek testverslag |
-| Back-up en installatie | Eigen herstelbestanden controleren en naar de bestaande installatievoorbereiding navigeren |
+| Homey of demo | De demo proberen of **Homey en projecten** openen om een catalogus te laden |
+| Ontwerpen | De visuele editor openen en een scherm kiezen |
 
 Een demo is geen echte Homey-catalogus en kan niet als installeerbaar project
-worden bewaard. Een echt project kopieert de huidige opgeslagen grafische
+worden bewaard. Via **Homey en projecten** maak je een projectkopie van de opgeslagen grafische
 werkruimte en het gevalideerde manifest; het maakt niet automatisch een lege
 of originele werkruimte aan. Sla grafische wijzigingen op en pas de
 Homey-instellingen toe voordat je het project bewaart. Open de kopie via de
@@ -53,7 +52,12 @@ De assistent gebruikt dezelfde lokale editor en manifestvalidatie.
 Catalogusgegevens worden niet naar een externe dienst verzonden. Er worden
 geen extra bestanden met API-sleutels of wachtwoorden aangemaakt.
 
-## 3. Fysieke installatie en herstel
+## 3. Installeren en herstel
+
+**Installeren** opent eerst de handmatige fysieke tests en back-upcontrole.
+Pas daarna verschijnt de voorbereiding met de actuele Homey-catalogus. De
+checklist is een eigen verklaring; de preflight blijft de bestanden apart
+valideren.
 
 Volg [de hardwarehandleiding](hardware-test-nl.md) om Tims originele
 implementatie te testen (A), de ongewijzigde nxwright-compilatie te testen (B)

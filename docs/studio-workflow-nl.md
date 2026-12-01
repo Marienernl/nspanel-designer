@@ -8,8 +8,9 @@ De starter installeert niets en heeft geen verbinding met Homey nodig.
 
 ## Projecten en ontwerpen
 
-De projectbalk toont de basiswerkruimte en lokaal opgeslagen projectkopieën.
-Gebruik **Bewaar projectkopie** om een nieuwe, onafhankelijke kopie te maken.
+Open **Homey en projecten**. De projectbalk toont het standaardontwerp en
+lokaal opgeslagen projectkopieën. Gebruik **Opslaan als nieuw project** om
+een nieuwe, onafhankelijke kopie te maken.
 Grafische wijzigingen moeten eerst zijn opgeslagen en bindingsformulieren
 moeten zijn toegepast. Kies daarna de kopie in de projectbalk en klik
 **Open project**. Je hoeft de server niet opnieuw te starten.
@@ -28,12 +29,13 @@ direct in de bron opgeslagen zoals voorheen.
 1. Open in Homey de NSPanel-instellingen en kies onder Sferen
    **Catalogus downloaden**. Deze bevat metadata en privé-ID's, geen
    live status of API-sleutels.
-2. Open dit JSON-bestand in Studio met **Open Homey-catalogusbestand**.
-   Bij een geopend project kies je vervolgens **Laad projectkoppelingen**.
+2. Open **Homey en projecten** en laad dit JSON-bestand met
+   **Open Homey-catalogusbestand**. Bij een geopend project kies je vervolgens
+   **Opgeslagen koppelingen laden**.
    De opgeslagen koppelingen worden opnieuw gevalideerd tegen die catalogus.
-3. Zoek een apparaat op naam of ruimte. Selecteer een beschikbare capability.
+3. Zoek een apparaat op naam of ruimte. Selecteer een beschikbare apparaatfunctie.
    De bestaande manifestregels bepalen welke bediening mogelijk is.
-4. Bewaar een projectkopie, of exporteer en download het manifest als JSON.
+4. Bewaar een nieuwe projectkopie, of kies **Homey-instellingen downloaden**.
    Kies dat bestand in Homey, klik **Ontwerp importeren** en controleer
    de acties. Klik daarna expliciet op Opslaan in Homey.
 
@@ -42,7 +44,9 @@ kan niet worden geëxporteerd of geïnstalleerd.
 
 ## Eerste configuratie
 
-Gebruik Installatiehulp voor de lokale vereisten, catalogusimport, projectkopie, fysieke checklist en herstelvoorbereiding. Zie [installatiehulp](setup-assistant-nl.md).
+Gebruik **Aan de slag** voor de lokale controle, de keuze tussen Homey en demo,
+en het starten met ontwerpen. **Installeren** opent de fysieke checklist en
+back-upcontrole. Zie [de installatiehulp](setup-assistant-nl.md).
 
 ## Schermbeveiliging
 
@@ -50,12 +54,16 @@ Selecteer Screensaver om klok, donker scherm, wachttijd en helderheid in het ont
 
 ## Visueel ontwerpen
 
-De Studio heeft een vaste schermnavigatie, zoekbare lagen, componentkeuzekaarten en een voorbeeldmodus die niets opslaat. Zie [visuele workflow](studio-visual-nl.md).
+De Studio opent waar mogelijk in **Visueel ontwerpen**; als die editor niet kan
+laden, opent de geavanceerde editor. De vaste schermnavigatie, zoekbare lagen
+en **Voorbeeld** blijven beschikbaar. Rechts staan alleen instellingen voor
+het gekozen scherm of de gekozen tegel. Zie [visuele workflow](studio-visual-nl.md).
 
 ## Installatie voorbereiden vanuit Studio
 
 Sla de grafische wijzigingen op en pas de koppelingen toe. Download een
-nieuwe catalogus in Homey en kies die onder **Installatie voorbereiden**.
+nieuwe catalogus in Homey en kies die na **Installeren** onder
+**Installatie voorbereiden**.
 Klik **Controleer en download installatie-ZIP**. De bestaande compiler
 bouwt een verse bundel; de preflight controleert het paneel-ID, targets,
 manifest, bestandschecksums en originele TFT-referentie. Het resultaat
