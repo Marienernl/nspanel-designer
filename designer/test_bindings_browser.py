@@ -129,6 +129,9 @@ with sync_playwright() as pw:
     # New optional manifest, including actual Homey settings import and rollback.
     settings.locator("#design-catalog").click()
     raw_design=settings.locator("#design-data").input_value()
+    with settings.expect_download() as downloaded_catalog:
+        settings.locator("#design-download-catalog").click()
+    assert json.loads(Path(downloaded_catalog.value.path()).read_text(encoding="utf-8")) == json.loads(raw_design)
     designer.goto(origin+"/runtime")
     designer.locator("#demo").click()
     assert designer.locator("#export").is_disabled()
@@ -165,7 +168,9 @@ with sync_playwright() as pw:
     manifest=designer.locator("#output").input_value()
     assert [c["slot"] for c in json.loads(manifest)["components"]]==[1,2,4]
     settings.on("dialog",lambda d:d.accept())
-    settings.locator("#design-data").fill(manifest)
+    settings.locator("#design-file").set_input_files({"name":"manifest.json","mimeType":"application/json","buffer":manifest.encode()})
+    settings.wait_for_function("document.getElementById('design-status').textContent === 'designFileReady'")
+    assert settings.evaluate("window.savedConfig.design") is None
     settings.locator("#design-import").click()
     assert settings.locator("#design-status").inner_text()=="designImported"
     assert settings.evaluate("window.savedConfig.design") is None
