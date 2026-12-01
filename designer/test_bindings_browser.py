@@ -63,6 +63,12 @@ def route_asset(route):
         return route.fulfill(status=200,content_type="text/html; charset=utf-8",path=ROOT/"designer/runtime.html")
     if path == "/design-manifest.js":
         return route.fulfill(status=200,content_type="text/javascript",path=ROOT/"settings/designManifest.js")
+    if path == "/studio-theme.css":
+        return route.fulfill(status=200,content_type="text/css",path=ROOT/"designer/studio-theme.css")
+    if path == "/studio-icons.json":
+        return route.fulfill(status=200,content_type="application/json",path=ROOT/"lib/homeyIcons.json")
+    if path == "/studio-icons.woff2":
+        return route.fulfill(status=200,content_type="font/woff2",path=ROOT/"settings/homey-icons.woff2")
     if path == "/component-library.js":
         return route.fulfill(status=200,content_type="text/javascript",path=ROOT/"settings/componentLibrary.js")
     if path == "/settings/":
