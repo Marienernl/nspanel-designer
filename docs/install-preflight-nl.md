@@ -59,3 +59,53 @@ vorige TFT en de vorige Homey-configuratie.
 Geen automatische flash, geen netwerkverkeer, geen API-sleutel of wachtwoord
 nodig voor deze preflight. De [installatiehulp](setup-assistant-nl.md) begeleidt deze voorbereiding, maar verifieert geen fysieke resultaten en installeert niets.
 Bewaar de bestanden privé: manifests en rapport bevatten apparaat- en panel-ID's.
+
+## 4. Bepaal of een TFT-update nodig is
+
+Open bij **Installeren** de optie **Controleren of een schermupdate nodig is**.
+Selecteer uitsluitend de TFT-back-up die daadwerkelijk op het gekozen paneel
+is geïnstalleerd en bevestig dat deze bij dat paneel hoort. Studio berekent
+de SHA-256-hash lokaal in de browser; alleen de hash gaat naar de lokale
+server. Dezelfde installatie-ZIP bevat in `preflight.json` het updateplan.
+
+| Resultaat | Vervolg |
+| --- | --- |
+| Geen verschil | Geen update voorgesteld |
+| Alleen instellingen | Publiceer de instellingen als de app en TFT compatibel zijn |
+| Alleen TFT | Installeer het TFT en controleer de werking |
+| TFT en instellingen | Installeer en controleer eerst het TFT, activeer daarna de instellingen |
+| Onbekend | Controleer welke TFT echt is geïnstalleerd; geen automatische beslissing |
+
+De vergelijking is byte-exact. Een opnieuw gecompileerde maar functioneel
+gelijke TFT kan afwijken van de oude TFT. Een gelijke hash is alleen bewijs
+dat het opgegeven bestand gelijk is, niet dat het echt op het fysieke paneel
+staat. Bij een veranderde klimaatvariant blijft de handmatige
+installatieroute gelden. De bestaande fysieke tests en back-ups blijven
+verplicht. Het plan start geen upload.
+
+## 5. Gecontroleerde lokale uploader
+
+De nieuwe helper controleert de installatie-ZIP, het paneel-ID, de SHA-256
+van het TFT-bestand en de eigen TFT-back-up. Hij gebruikt het bestaande
+upstream uploadscript. Hij schrijft geen configuratie naar Homey en
+wijzigt ESPHome niet. Gebruik op Windows vanuit de repository, met de
+werkelijke gegevens van je paneel en pc:
+
+```powershell
+.\.venv\Scripts\python.exe designer/tft_upload.py nspanel-install.zip --panel-id "jouw-panel-id" --panel-ip 192.168.1.152 --host-ip 192.168.1.100 --backup "vorig-scherm.tft"
+```
+
+Standaard is dit uitsluitend een lokale controle. Het paneel-ID vind je
+in `preflight.json`. Voor een daadwerkelijke upload voeg je pas na geslaagde
+fysieke basistests, bevestigde back-up, actuele firmware en uitgeschakelde
+NSPanel-app `--execute` toe. De helper vraagt nogmaals om het IP-adres ter
+bevestiging. Bun en de bestaande lokale `firmware/secrets.yaml` zijn nodig.
+Bij een identiek TFT start geen upload.
+
+De bestaande uploader serveert het bestand via HTTP op het lokale netwerk.
+Volg de netwerk- en herstelvoorwaarden in de hardwarehandleiding; geen
+portforwarding. Een gestopt uploadscript of exitcode 0 is geen bewijs dat
+het display is bijgewerkt. Verifieer het fysieke scherm en ESPHome-logs,
+schakel de Homey-app daarna opnieuw in en activeer pas dan het passende
+manifest. Geen automatische retry bij een mislukte upload. De helper
+is nog niet op fysiek hardware getest.
