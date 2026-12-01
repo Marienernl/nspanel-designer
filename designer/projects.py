@@ -1,6 +1,7 @@
 """Local, non-deployable snapshots of a saved editor workspace."""
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 import uuid
@@ -22,11 +23,11 @@ def fingerprint(work):
             "artwork": source_digest(artwork) if artwork.is_dir() else None}
 
 
-def save_project(designer, raw_manifest):
+def save_project(designer, raw_manifest, root=None):
     """Create a new independent workspace, never overwrite the existing one."""
     manifest = validate_manifest(raw_manifest)
     before = fingerprint(designer.work)
-    root = designer.work / "projects"
+    root = Path(root) if root is not None else designer.work / "projects"
     if root.is_symlink():
         raise ValueError("Project directory must not be a symlink")
     root.mkdir(exist_ok=True)
@@ -65,3 +66,41 @@ def load_project_manifest(work):
     if not isinstance(meta, dict) or meta.get("format") != "nspanel-editor-project" or type(meta.get("version")) is not int or meta["version"] != 1 or meta.get("manifestSha256") != sha(data):
         raise ValueError("Invalid project metadata or manifest checksum")
     return validate_manifest(load_json(data))
+
+
+def project_path(root, project_id):
+    """Only direct generated project IDs, never a browser-supplied path."""
+    root = Path(root)
+    if root.is_symlink() or not isinstance(project_id, str) or not re.fullmatch(r"project-[a-f0-9]{32}", project_id):
+        raise ValueError("Invalid project ID")
+    path = root / project_id
+    if path.is_symlink() or not path.is_dir() or not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Project not found")
+    if (path / "source").is_symlink() or not (path / "source" / "app.toml").is_file() or (path / "artwork").is_symlink():
+        raise ValueError("Invalid project source")
+    return path
+
+
+def list_projects(root):
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError("Invalid project directory")
+    if not root.is_dir():
+        return []
+    found = []
+    for path in sorted(root.iterdir(), key=lambda p: p.name):
+        if len(found) >= 500:
+            break
+        try:
+            path = project_path(root, path.name)
+            m = path / MANIFEST
+            if m.is_symlink() or m.stat().st_size > MAX_MANIFEST:
+                continue
+            raw = load_json(m.read_bytes())
+            name = raw.get("name")
+            if not isinstance(name, str) or len(name) > 80:
+                continue
+            found.append({"id": path.name, "name": name, "manifestVersion": raw.get("version")})
+        except (ValueError, OSError, AttributeError):
+            continue
+    return found

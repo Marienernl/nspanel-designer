@@ -116,9 +116,12 @@
         <div id="design-state" class="hint"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <button type="button" class="homey-button-secondary-small" id="design-catalog" data-i18n="settings.designCatalog"></button>
+          <button type="button" class="homey-button-secondary-small" id="design-download-catalog" data-i18n="settings.designDownloadCatalog"></button>
           <button type="button" class="homey-button-secondary-small" id="design-import" data-i18n="settings.designImport"></button>
           <button type="button" class="homey-button-secondary-small" id="design-disable" data-i18n="settings.designDisable"></button>
         </div>
+        <label class="homey-form-label" for="design-file" data-i18n="settings.designOpenFile"></label>
+        <input id="design-file" type="file" accept=".json,application/json" style="max-width:100%;margin-bottom:8px">
         <textarea id="design-data" class="homey-form-input" rows="6" style="width:100%;font-family:monospace;font-size:12px" aria-label="Design manifest JSON"></textarea>
         <p id="design-status" class="hint" role="status"></p>
       </fieldset>
@@ -590,16 +593,37 @@
           $('binding-status').textContent = tr('bindingsImported');
         } catch(e) { $('binding-status').textContent = e.message || String(e); }
       };
-      $('design-catalog').onclick = () => {
-        try {
+      function makeDesignCatalog() {
           const base = ComponentLibrary.catalog($('panel').value,devices,cfg.moods);
           const catalog = {format:'nspanel-design-catalog',version:1,panelId:base.panelId,
             devices:DesignManifest.catalogDevices(devices),
             flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,design:cfg.design??null};
-          $('design-data').value = JSON.stringify(catalog,null,2);
+          return JSON.stringify(catalog,null,2);
+      }
+      $('design-catalog').onclick = () => {
+        try {
+          $('design-data').value = makeDesignCatalog();
           $('design-data').focus(); $('design-data').select();
           $('design-status').textContent = tr('designCatalogReady');
         } catch(e) { $('design-status').textContent = e.message || String(e); }
+      };
+      $('design-download-catalog').onclick = () => {
+        try {
+          const url=URL.createObjectURL(new Blob([makeDesignCatalog()],{type:'application/json'}));
+          const link=document.createElement('a');link.href=url;link.download='homey-catalog.json';document.body.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        } catch(e) { $('design-status').textContent=e.message||String(e); }
+      };
+      $('design-file').onchange = async () => {
+        try {
+          const file=$('design-file').files[0];if(!file)return;
+          if(file.size>128*1024)throw Error(tr('designFileTooLarge'));
+          const raw=await file.text();
+          DesignManifest.parse(JSON.parse(raw),$('panel').value);
+          $('design-data').value=raw;
+          $('design-status').textContent=tr('designFileReady');
+        } catch(e) { $('design-status').textContent=e.message||String(e); }
+        finally { $('design-file').value=''; }
       };
       $('design-import').onclick = () => {
         try {

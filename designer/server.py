@@ -191,9 +191,11 @@ class Designer:
                 "hmi": "/download/" + ORIGINAL.name, "tft": "/download/" + FIRMWARE.name}
 
 
-def serve(designer, port):
+def serve(designer, port, open_studio=False):
     token = secrets.token_urlsafe(24)
     artwork = None
+    base_work = designer.work
+    project_root = base_work / "projects"
 
     def get_artwork():
         nonlocal artwork
@@ -225,7 +227,8 @@ def serve(designer, port):
                 url = urlsplit(self.path)
                 q = parse_qs(url.query)
                 if url.path == "/studio":
-                    return self.reply((Path(__file__).parent / "studio.html").read_bytes(), "text/html; charset=utf-8")
+                    html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
+                    return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
                 if url.path == "/studio.js":
                     return self.reply((Path(__file__).parent / "studio.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/":
@@ -250,6 +253,10 @@ def serve(designer, port):
                     name = url.path.split("/")[-1]
                     if name in ("materialdesignicons-webfont.ttf", "Inter-Regular.ttf", "Inter-ExtraLight.ttf", "Inter-Light.ttf", "Inter-Medium.ttf"):
                         return self.reply((ROOT / "design/fonts" / name).read_bytes(), "font/ttf")
+                if url.path == "/api/projects":
+                    from projects import list_projects
+                    return self.reply({"active": "base" if designer.work == base_work else designer.work.name,
+                                       "projects": list_projects(project_root)})
                 if url.path == "/api/project/manifest":
                     from projects import load_project_manifest
                     return self.reply({"manifest": load_project_manifest(designer.work)})
@@ -272,6 +279,7 @@ def serve(designer, port):
                 self.reply({"error": str(e)}, status=400)
 
         def do_POST(self):
+            nonlocal designer, artwork, token
             try:
                 if self.headers.get("X-Designer-Token") != token:
                     return self.reply({"error": "Invalid local session"}, status=403)
@@ -287,9 +295,33 @@ def serve(designer, port):
                     return self.reply({"ok": True})
                 if self.path == "/api/build":
                     return self.reply(designer.build())
+                if self.path == "/api/project/open":
+                    from projects import project_path, load_project_manifest, fingerprint
+                    project_id = body["id"]
+                    target = base_work if project_id == "base" else project_path(project_root, project_id)
+                    if project_id != "base":
+                        load_project_manifest(target)
+                        fingerprint(target)
+                    next_designer = Designer(target)
+                    next_designer.app()
+                    designer = next_designer
+                    artwork = None
+                    token = secrets.token_urlsafe(24)
+                    return self.reply({"ok": True})
+                if self.path == "/api/install/prepare":
+                    from design_bundle import build_bundle
+                    from install_preflight import preflight
+                    import zipfile
+                    raw = build_bundle(designer, body["manifest"])
+                    report, files = preflight(raw, body["catalog"], FIRMWARE.read_bytes())
+                    out = io.BytesIO()
+                    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                        for name, data in files.items():
+                            z.writestr(name, data)
+                    return self.reply(out.getvalue(), "application/zip", filename="nspanel-install.zip")
                 if self.path == "/api/project/save":
                     from projects import save_project
-                    return self.reply(save_project(designer, body["manifest"]))
+                    return self.reply(save_project(designer, body["manifest"], project_root))
                 if self.path == "/api/design-bundle":
                     from design_bundle import build_bundle
                     return self.reply(build_bundle(designer, body["manifest"]), "application/zip",
@@ -300,6 +332,9 @@ def serve(designer, port):
 
     server = HTTPServer(("127.0.0.1", port), Handler)
     print(f"NSPanel Designer: http://127.0.0.1:{port} | source: {designer.source}", flush=True)
+    if open_studio:
+        import webbrowser
+        webbrowser.open(f"http://127.0.0.1:{port}/studio")
     server.serve_forever()
 
 
@@ -307,5 +342,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", type=Path, default=ROOT / ".designer")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--studio", action="store_true", help="Open Studio in the default browser")
     args = parser.parse_args()
-    serve(Designer(args.work), args.port)
+    serve(Designer(args.work), args.port, args.studio)
