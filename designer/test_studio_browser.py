@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -107,6 +108,34 @@ with tempfile.TemporaryDirectory() as work:
             assert saved_project.is_relative_to(Path(work))
             assert (saved_project / "source" / "app.toml").is_file()
             assert json.loads((saved_project / "project-manifest.json").read_text(encoding="utf-8"))["version"] == 2
+            # The project browser opens an independent saved workspace and revokes old write tokens.
+            expect(page.locator("#project-list option").filter(has_text="Mijn dashboard")).to_have_count(1, timeout=30000)
+            old_token = page.locator('meta[name="designer-token"]').get_attribute("content")
+            page.on("dialog", lambda d: d.accept())
+            page.locator("#project-list").select_option(saved_project.name)
+            with page.expect_navigation():
+                page.locator("#open-project").click()
+            expect(page.locator("#screen")).to_be_enabled(timeout=30000)
+            expect(page.locator("#active-project")).to_contain_text("Mijn dashboard")
+            stale = page.request.post(url + "/api/project/open", headers={"X-Designer-Token": old_token}, data={"id": "base"})
+            assert stale.status == 403
+            runtime.locator("#catalog-file").set_input_files({"name": "homey-catalog.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
+            expect(runtime.locator("#catalogInfo")).to_contain_text("1 apparaten")
+            runtime.locator("#restore-project").click()
+            expect(runtime.locator("#status")).to_contain_text("Projectkoppelingen geladen")
+            runtime.locator("#export").click()
+            with page.expect_download() as downloaded_manifest:
+                runtime.locator("#download-manifest").click()
+            assert json.loads(Path(downloaded_manifest.value.path()).read_text(encoding="utf-8"))["version"] == 2
+            # Actual server compiles a fresh room TFT and validates against a supplied catalog.
+            runtime.locator("#install-catalog").set_input_files({"name": "fresh.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
+            with page.expect_download(timeout=180000) as downloaded_install:
+                runtime.locator("#prepare-install").click()
+            with zipfile.ZipFile(downloaded_install.value.path()) as z:
+                assert set(z.namelist()) == {"display.tft", "manifest.json", "reference-original.tft", "preflight.json"}
+                assert json.loads(z.read("preflight.json"))["variant"] == "rooms"
+                assert json.loads(z.read("preflight.json"))["hardwareVerified"] is False
+            expect(runtime.locator("#status")).to_contain_text("Nog niets geïnstalleerd")
             assert not errors, errors
             browser.close()
         print("Studio: shared navigation, tile selection, sample preview, dirty guards, save, artwork switch and retained room/manifest passed.")
