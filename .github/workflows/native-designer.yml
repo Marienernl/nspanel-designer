@@ -18,12 +18,12 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install pinned nxwright
-        run: python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc'
+        run: python -m pip install -r designer/requirements-native.txt
       - name: Test native editing and compilation
         run: python designer/test_native.py -v
       - name: Install browser test dependencies
         run: |
-          python -m pip install playwright
+          python -m pip install -r designer/requirements-browser.txt
           python -m playwright install --with-deps chromium
       - name: Test browser workflow
         run: python designer/test_browser.py
