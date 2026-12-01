@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from design_bundle import _pack, sha, json_bytes
-from install_preflight import preflight, prepare
+from install_preflight import preflight, prepare, build_installation
 from test_design_bundle import manifest
 from server import FIRMWARE
 
@@ -60,6 +60,12 @@ class InstallPreflightTests(unittest.TestCase):
             preflight(self.bundle, c, self.ref)
         with self.assertRaisesRegex(ValueError, "reference TFT"):
             preflight(self.bundle, catalog(), b"another TFT")
+
+    def test_invalid_targets_do_not_start_compilation(self):
+        with patch("design_bundle.build_bundle") as build:
+            with self.assertRaises(ValueError):
+                build_installation(None, design(), {**catalog(), "panelId": "other"})
+            build.assert_not_called()
 
     def test_prepare_atomic_new_directory_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:

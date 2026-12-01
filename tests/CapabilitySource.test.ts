@@ -58,6 +58,46 @@ describe('CapabilitySource', () => {
     expect(s.values.get('flaky:onoff')).toBe(true);
   });
 
+  test('shares one lookup across capabilities and ignores callbacks from retired subscriptions', async () => {
+    const h = fakeHomey({ d: { onoff: true, dim: 0.5 } });
+    let calls = 0;
+    const s = new CapabilitySource({getDevice: async id => { calls++; return h.provider.getDevice(id); }}, () => {});
+    await s.watch([{deviceId:'d',capability:'onoff'},{deviceId:'d',capability:'dim'}]);
+    expect(calls).toBe(1);
+    const old = h.listeners.get('d:onoff')!;
+    await s.watch([{deviceId:'d',capability:'dim'}]);
+    old(false);
+    expect(s.values.has('d:onoff')).toBe(false);
+    await s.watch([{deviceId:'d',capability:'onoff'}]);
+    old(false);
+    expect(s.values.get('d:onoff')).toBe(true);
+    s.destroy();
+    h.listeners.get('d:onoff')!(false);
+    expect(s.values.size).toBe(0);
+  });
+
+  test('a newer watch or destruction cancels outstanding lookup publication', async () => {
+    const h = fakeHomey({d:{onoff:true}});
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const s = new CapabilitySource({getDevice: async id => { await gate; return h.provider.getDevice(id); }}, () => {});
+    const old = s.watch([{deviceId:'d',capability:'onoff'}]);
+    await s.watch([]);
+    release();
+    await old;
+    expect(s.values.size).toBe(0);
+    expect(h.listeners.size).toBe(0);
+    let release2!: () => void;
+    const gate2 = new Promise<void>(resolve => {release2=resolve;});
+    const second = new CapabilitySource({getDevice:async id=>{await gate2;return h.provider.getDevice(id);}},()=>{});
+    const pending=second.watch([{deviceId:'d',capability:'onoff'}]);
+    second.destroy();
+    release2();
+    await pending;
+    expect(second.values.size).toBe(0);
+    expect(h.listeners.size).toBe(0);
+  });
+
   test('destroy releases all instances', async () => {
     const h = fakeHomey({ d: { onoff: true } });
     const s = new CapabilitySource(h.provider, () => {});

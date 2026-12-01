@@ -1,0 +1,2 @@
+# Pinned compiler used by the integration tests.
+git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc

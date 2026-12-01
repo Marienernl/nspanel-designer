@@ -35,7 +35,7 @@ Los lokale wijzigingen of conflicten op voordat je verdergaat. Installeer [Bun](
 ```powershell
 bun install
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc" playwright
+.\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
 .\.venv\Scripts\python.exe -m playwright install chromium
 ```
 

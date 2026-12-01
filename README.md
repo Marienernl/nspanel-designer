@@ -2,6 +2,8 @@
 
 A community fork of [Tim Broddin's NSPanel for Homey](https://github.com/TimBroddin/be.titansofindustry.nspanel), adding a local visual editor to his existing Homey dashboard, ESPHome firmware and Nextion display project.
 
+**Designer v0.1.0-alpha candidate** · [Scope, quality review and release gates](docs/alpha-readiness.md). Not yet released or verified on physical hardware.
+
 ## Design your NSPanel visually
 
 **NSPanel Designer** is an optional browser-based development tool for the original Sonoff NSPanel EU (480 × 320). It complements Tim's Homey integration: Homey still manages devices, capabilities and Flows, ESPHome still handles communication, and the Nextion display still runs the compiled TFT. The designer runs locally on your computer, not on Homey or the panel.
@@ -51,17 +53,18 @@ Open and save local projects, exchange Homey JSON files, search device names and
 
 ### Start the designer
 
-Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):
+Install Git, Python 3.11 or later and [Bun](https://bun.sh). From the repository directory on Windows (PowerShell):
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc"
-.\.venv\Scripts\python.exe designer/server.py
+.\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe designer/server.py --studio
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The original HMI is extracted into `.designer/source/` on the first run; edited source is reused on subsequent starts. Built files are saved in `.designer/build/`. See the [designer guide](designer/README.md) for setup, source ownership, testing and limitations.
+Open [Studio](http://127.0.0.1:8765/studio) if the browser did not open automatically. The original HMI is extracted into `.designer/source/` on the first run; edited source is reused on subsequent starts. Built files are saved in `.designer/build/`. See the [designer guide](designer/README.md) for setup, source ownership, testing and limitations.
 
-**Development status:** HMI import, component editing, native preview and TFT compilation have passed integration and browser tests. The rebuilt TFT is not byte-identical to the original and has not been verified on physical hardware. The artwork editor regenerates Tim's original background layers, not arbitrary bitmap contents. New functional components, live Homey data in the preview and direct Wi-Fi deployment are not yet supported. Keep the original TFT as a backup and verify the unmodified roundtrip on hardware before deploying edited designs.
+**Development status:** HMI import, component editing, native preview and TFT compilation have passed integration and browser tests. The rebuilt TFT is not byte-identical to the original and has not been verified on physical hardware. The artwork editor regenerates Tim's original background layers, not arbitrary bitmap contents. Existing tile actions and room-aware climate are supported by the software contract; arbitrary new functional components, live preview data and direct Wi-Fi deployment are not yet supported. Keep the original TFT as a backup and verify the unmodified roundtrip on hardware before deploying edited designs.
 
 **Ready to test on a real panel?** Follow the [Dutch Windows hardware test guide](docs/hardware-test-nl.md) for the original TFT, unmodified nxwright roundtrip, first edited TFT and rollback checklist.
 
@@ -84,7 +87,7 @@ It started from [Blackymas' NSPanel HA Blueprint](https://github.com/Blackymas/N
 - **Kitchen timer:** runs on the panel itself, so it also works when Homey is offline.
 - **Notifications and screensaver.**
 
-The two physical buttons can switch their relays or only send flow triggers. The app pushes changes to the panel as they happen (no polling). The panel's language (English or Dutch), time format and screensaver are set in Homey.
+The two physical buttons can switch their relays or only send flow triggers. The app uses capability subscriptions for device state; the original weather, calendar and media refreshes remain. The panel's language (English or Dutch), time format and screensaver are set in Homey.
 
 ## What's in this repo
 

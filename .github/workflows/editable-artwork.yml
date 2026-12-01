@@ -8,6 +8,10 @@ on:
   pull_request:
     paths:
       - 'designer/**'
+      - 'settings/designManifest.js'
+      - 'settings/componentLibrary.js'
+      - 'design/**'
+      - 'tft/**'
       - '.github/workflows/editable-artwork.yml'
 permissions:
   contents: read
@@ -25,7 +29,7 @@ jobs:
           bun-version: latest
       - name: Install editor and browser dependencies
         run: |
-          python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc' playwright
+          python -m pip install -r designer/requirements.txt
           python -m playwright install --with-deps chromium
       - name: Test original HMI artwork, browser and TFT compilation
         run: python designer/test_artwork.py -v
@@ -35,4 +39,12 @@ jobs:
           python designer/test_browser.py
 
       - name: Test integrated Studio with real local editor and simulated Homey catalog
+        env:
+          NSPANEL_STUDIO_SCREENSHOT: .designer/studio-alpha.png
         run: python designer/test_studio_browser.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: studio-alpha-screenshot
+          path: .designer/studio-alpha.png
+          if-no-files-found: error

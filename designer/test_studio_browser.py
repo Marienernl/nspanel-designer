@@ -1,5 +1,6 @@
 """Exercise the actual shared workspace with a synthetic Homey catalog."""
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -62,8 +63,14 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator("#display-device").select_option("sensor")
             runtime.locator("#capability").select_option("measure_temperature")
             runtime.locator("#label").fill("Kamer")
+            page.locator("#screen").select_option("climate")
+            expect(page.locator("#screen")).to_have_value("moods")
+            expect(page.locator("#notice")).to_contain_text("Homey-instellingen eerst toe")
             runtime.get_by_role("button", name="Component toepassen").click()
             expect(geom.locator(".object.selected")).to_contain_text("21,5°C")
+            runtime.locator("#label").fill("Niet bewaren")
+            runtime.locator("#tile-props").get_by_role("button", name="Wijzigingen verwerpen").click()
+            expect(runtime.locator("#label")).to_have_value("Kamer")
             runtime.locator("#change-value").click()
             expect(geom.locator(".object.selected")).to_contain_text("22,0°C")
             # Sample values are never written to the editable source.
@@ -102,6 +109,11 @@ with tempfile.TemporaryDirectory() as work:
             expect(geom.locator("#objects")).to_contain_text("22,0°")
             runtime.locator("#export").click()
             assert json.loads(runtime.locator("#output").input_value())["version"] == 2
+            screenshot = os.getenv("NSPANEL_STUDIO_SCREENSHOT")
+            if screenshot:
+                output = Path(screenshot)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(output), animations="disabled")
             runtime.locator("#save-project").click()
             expect(runtime.locator("#status")).to_contain_text("Projectkopie opgeslagen", timeout=60000)
             saved_project = Path(runtime.locator("#project-path").inner_text())
