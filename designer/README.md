@@ -48,6 +48,10 @@ Use the Klimaat section of the runtime editor to configure up to eight rooms and
 
 In /runtime, choose **Bouw ontwerp-ZIP** to compile the saved graphics and the current manifest into one offline ZIP. The manifest determines the standard or room-aware TFT. This does not install anything; the existing Homey JSON import remains available. See [Dutch bundle guide](../docs/design-bundle-nl.md) for validation, CLI usage and limitations.
 
+## Integrated Studio
+
+Open **Studio** or http://127.0.0.1:8765/studio to edit the saved graphics alongside Homey bindings and simulated values. Screen selection, graphical save guards and export are shared. See [Studio guide (Dutch)](../docs/studio-nl.md). The standalone editors still work.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
