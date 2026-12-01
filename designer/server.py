@@ -205,7 +205,7 @@ def serve(designer, port, open_studio=False):
         return artwork
 
     class Handler(BaseHTTPRequestHandler):
-        def reply(self, body, mime="application/json", status=200, filename=None):
+        def reply(self, body, mime="application/json", status=200, filename=None, update_action=None):
             if mime == "application/json":
                 body = json.dumps(body).encode()
             self.send_response(status)
@@ -217,6 +217,8 @@ def serve(designer, port, open_studio=False):
                         and parse_qs(urlsplit(self.path).query).get("studio") == ["1"])
             self.send_header("X-Frame-Options", "SAMEORIGIN" if embedded else "DENY")
             self.send_header("Content-Security-Policy", "frame-ancestors 'self'" if embedded else "frame-ancestors 'none'")
+            if update_action is not None:
+                self.send_header("X-Designer-Update-Action", update_action)
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
@@ -341,8 +343,11 @@ def serve(designer, port, open_studio=False):
                     return self.reply({"ok": True})
                 if self.path == "/api/install/prepare":
                     from install_preflight import build_installation
-                    return self.reply(build_installation(designer, body["manifest"], body["catalog"]),
-                                      "application/zip", filename="nspanel-install.zip")
+                    import zipfile
+                    raw = build_installation(designer, body["manifest"], body["catalog"], body.get("installedDisplaySha256"))
+                    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                        action = json.loads(archive.read("preflight.json"))["updatePlan"]["action"]
+                    return self.reply(raw, "application/zip", filename="nspanel-install.zip", update_action=action)
                 if self.path == "/api/project/save":
                     from projects import save_project
                     return self.reply(save_project(designer, body["manifest"], project_root))

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -36,7 +37,32 @@ def validate_catalog(manifest, catalog):
     return load_json(check.stdout)
 
 
-def preflight(bundle, catalog, reference):
+def update_plan(manifest, previous, display_sha, installed_sha=None):
+    """Compare actual build bytes against a user-identified installed-file backup.
+    A supplied hash is not hardware evidence; absent backup means unknown.
+    """
+    if installed_sha is not None and (not isinstance(installed_sha, str)
+                                      or not re.fullmatch(r"[a-f0-9]{64}", installed_sha)):
+        raise ValueError("Invalid installed display fingerprint")
+    settings_changed = manifest != previous
+    climate_changed = bool(manifest.get("climate")) != bool((previous or {}).get("climate"))
+    display_changed = None if installed_sha is None else installed_sha != display_sha
+    if display_changed is None:
+        action = "unknown"
+    elif display_changed:
+        action = "display-and-settings" if settings_changed else "display-only"
+    else:
+        action = "settings-only" if settings_changed else "no-change"
+    return {"action": action, "displayChanged": display_changed,
+            "settingsChanged": settings_changed,
+            "climateVariantChanged": climate_changed,
+            "settingsMethod": ("manual" if climate_changed or display_changed is not False
+                               else "direct") if settings_changed else "none",
+            "installedDisplaySha256": installed_sha,
+            "hardwareVerified": False}
+
+
+def preflight(bundle, catalog, reference, installed_display_sha=None):
     result, files = _verified_bundle(bundle)
     if result["metadata"]["baseTftSha256"] != sha(reference):
         raise ValueError("Bundle reference TFT does not match this repository")
@@ -50,9 +76,11 @@ def preflight(bundle, catalog, reference):
         "previousManifestPresent": previous is not None,
         "offlineOnly": True,
         "hardwareVerified": False,
+        "updatePlan": update_plan(result["manifest"], previous, result["metadata"]["files"]["display.tft"]["sha256"], installed_display_sha),
         "warnings": [
             "Catalog freshness and installed app/firmware versions are not verified.",
             "Only use a trusted self-built bundle; hashes do not authenticate TFT content.",
+            "Update plan compares a user-identified backup, not the actual installed display.",
             "Back up the currently installed TFT and full Homey configuration separately.",
             "The reference TFT is not necessarily the currently installed TFT.",
             "Complete hardware baseline tests before flashing; no automatic installation."
@@ -67,7 +95,7 @@ def preflight(bundle, catalog, reference):
     return report, output
 
 
-def build_installation(designer, manifest, catalog):
+def build_installation(designer, manifest, catalog, installed_display_sha=None):
     """Reject invalid targets before the expensive TFT compilation."""
     import io
     import zipfile
@@ -76,7 +104,7 @@ def build_installation(designer, manifest, catalog):
     manifest = validate_manifest(manifest)
     validate_catalog(manifest, catalog)
     raw = build_bundle(designer, manifest)
-    report, files = preflight(raw, catalog, FIRMWARE.read_bytes())
+    report, files = preflight(raw, catalog, FIRMWARE.read_bytes(), installed_display_sha)
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():

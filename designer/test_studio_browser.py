@@ -359,12 +359,22 @@ with tempfile.TemporaryDirectory() as work:
                 box.check()
             page.locator("#setup-install").click()
             runtime.locator("#install-catalog").set_input_files({"name": "fresh.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
+            runtime.locator("#installed-display-options summary").click()
+            runtime.locator("#installed-display").set_input_files({"name": "installed.tft", "mimeType": "application/octet-stream", "buffer": b"synthetic installed TFT"})
+            expect(runtime.locator("#installed-display-confirm")).not_to_be_checked()
+            runtime.locator("#prepare-install").click()
+            expect(runtime.locator("#status")).to_contain_text("Bevestig dat de TFT-back-up")
+            runtime.locator("#installed-display-confirm").check()
             with page.expect_download(timeout=180000) as downloaded_install:
                 runtime.locator("#prepare-install").click()
             with zipfile.ZipFile(downloaded_install.value.path()) as z:
                 assert set(z.namelist()) == {"display.tft", "manifest.json", "reference-original.tft", "preflight.json"}
                 assert json.loads(z.read("preflight.json"))["variant"] == "rooms"
-                assert json.loads(z.read("preflight.json"))["hardwareVerified"] is False
+                report = json.loads(z.read("preflight.json"))
+                assert report["hardwareVerified"] is False
+                assert report["updatePlan"]["action"] == "display-and-settings"
+                assert report["updatePlan"]["hardwareVerified"] is False
+            expect(runtime.locator("#update-plan-status")).to_contain_text("TFT-bestand en de instellingen verschillen")
             expect(runtime.locator("#status")).to_contain_text("Nog niets geïnstalleerd")
             assert not errors, errors
             browser.close()
