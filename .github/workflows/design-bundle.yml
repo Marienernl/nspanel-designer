@@ -27,3 +27,6 @@ jobs:
 
       - name: Test offline installation preflight
         run: python designer/test_install_preflight.py -v
+
+      - name: Test offline physical validation report rules
+        run: python designer/test_hardware_checks.py -v

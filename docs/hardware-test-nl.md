@@ -220,6 +220,109 @@ Schakel Homey na een succesvolle herstart weer in. Als de upload zelf mislukt: o
 
 Herstel voor het oorspronkelijke ontwerp altijd met de originele TFT uit de repository, niet met de nxwright-roundtrip. Stop met nieuwe ontwerpwijzigingen totdat de referentietest betrouwbaar slaagt.
 
-## 8. Volgende ontwikkelstap
+## 8. Test D: bestaande tegels met Homey-manifest v1
 
-Hardwarevalidatie is de eerstvolgende release-gate. Daarna volgt een centrale, versiegebonden component- en actiemapping tussen de editor, Nextion, ESPHome en Homey. Begin met bestaande mogelijkheden (een apparaatwaarde of flow koppelen aan een bestaande tegel). Behoud bestaande IDs en events. Pas daarna meerdere thermostaten, nieuwe schermen en nieuwe acties toe. Synchroniseer ook de Homey-configuratiepreview met de daadwerkelijke lay-out. Voeg automatische wifi-deploy pas toe nadat upload, herstel en compatibiliteit op fysieke hardware betrouwbaar zijn getest.
+Ga alleen verder als A, B en C zijn geslaagd. Gebruik het gecontroleerde
+standaard-TFT uit test C, dezelfde firmware en de bijgewerkte Homey-app.
+Exporteer een nieuwe catalogus en controleer de werkelijke capabilities
+van de testapparaten. Gebruik geen fictieve demo-catalogus voor installatie.
+
+- Maak een manifest met een uitleesbare sensor, een schakelaar en een
+  onschadelijke normale of Advanced Flow. Kies bestaande tegels.
+- Importeer, controleer en sla op in Homey. Controleer de oorspronkelijke
+  configuratie van niet-overgenomen tegels.
+- Wijzig een apparaat in Homey en controleer de terugkoppeling op het scherm.
+  Tik op een uitleestegel: geen apparaatwrite of Flow mag volgen.
+- Verander de schakelaar op het scherm en controleer de werkelijk bevestigde
+  Homey-status. Test ook een onbeschikbaar apparaat.
+- Sluit de lokale designer volledig. Herhaal de bediening en sensorupdate.
+- Herstel het oorspronkelijke dashboard in Homey. Controleer dat de oude
+  tegels weer werken. Bewaar het werkende TFT en de configuratie.
+
+## 9. Test E: optionele kamer-TFT met manifest v2
+
+Volg [meerdere thermostaten](multi-thermostat-nl.md). Bouw en controleer de
+kamerbundel via [installatievoorbereiding](install-preflight-nl.md).
+Gebruik eerst twee onschadelijke testthermostaten met bekende actuele
+waarden en verschillende limieten. Gebruik pas daarna echte verwarming.
+De werkelijke capabilities van Adaptive Thermostat en Sonoff TRV kunnen
+afwijken van de simulator; controleer de metadata, niet de merknaam.
+
+- Selecteer ruimte 1, wijzig de doeltemperatuur en controleer in Homey
+  dat uitsluitend die thermostaat gewijzigd is. Herhaal voor ruimte 2.
+- Controleer de werkelijke min/max/step-grenzen en de bijbehorende labels.
+  Test ook een ontbrekende actuele waarde of ongeschikte metadata.
+- Tik snel op plus/min, wissel onmiddellijk van ruimte en controleer
+  beide Homey-doelwaarden. Een nog wachtende opdracht mag nooit bij
+  de nieuwe ruimte terechtkomen. Herhaal minstens vijf keer.
+- Onderbreek de lokale netwerkverbinding kort terwijl het systeem niet
+  aan het uploaden is. Herstel de verbinding, open Klimaat opnieuw,
+  controleer actuele waarden en wijzig één doeltemperatuur.
+- Test de gemeten warmtevraag alleen met een passende expliciet gekozen
+  boolean capability. Een temperatuurverschil is geen ketelstatus.
+- Herstel het vorige manifest en het bekende werkende standaard-TFT.
+  Controleer opnieuw navigatie en klimaat. Test een v2-manifest op het
+  standaard-TFT alleen met onschadelijke virtuele apparaten: bediening
+  moet geblokkeerd zijn totdat de juiste TFT-handshake ontvangen is.
+
+## 10. Test F: generieke Homey-acties met manifest v3
+
+Gebruik de standaard-TFT voor een ontwerp zonder klimaatuitbreiding.
+Met klimaatuitbreiding blijft de kamer-TFT vereist. Zie
+[generieke Homey-bediening](generic-controls-nl.md).
+
+- Controleer een leesbare schrijfbare boolean, een stateless knop,
+  een vaste numerieke waarde en een bestaande enum-keuze. Gebruik
+  hiervoor virtuele of onschadelijke testapparaten.
+- Controleer de echte Homey-status na iedere opdracht. Een stateless knop
+  mag geen blijvende aan-status krijgen of statusabonnement vereisen.
+- Test twee tegels voor dezelfde capability. Controleer dat gelijktijdige
+  opdrachten niet door elkaar heen lopen; noteer eventuele afwijkingen.
+- Test onbeschikbaarheid en gewijzigde metadata via herverbinding of
+  opnieuw opslaan. Een fout mag nooit een andere Flow of actie activeren.
+- Verwijder het manifest en herstel de vorige bewezen configuratie.
+  Controleer alle oorspronkelijke tegels.
+
+## 11. Snelheid en reproduceerbaar verslag
+
+Gebruik voor vergelijkingen dezelfde hardware, netwerkverbinding, appversie,
+testapparaten en omstandigheden. Neem bijvoorbeeld een video met bekende
+framerate van het paneel en het Homey-scherm. Meet afzonderlijk:
+
+| Meting | Start | Eind |
+| --- | --- | --- |
+| Navigatie | Aanraking | Nieuwe pagina zichtbaar |
+| Lokale touchfeedback | Aanraking | Eerste visuele reactie |
+| Homey-bevestiging | Aanraking | Bevestigde waarde in Homey zichtbaar |
+
+Herhaal dezelfde actie minstens tien keer per fase als die beschikbaar is.
+Noteer mediaan en maximum; vermeld meetmethode en framerate. Een browser-
+simulatie, succesvolle API-call of verzonden rendererbatch bewijst geen
+fysieke schermlatency. Vergelijk met A en beschrijf merkbare regressies.
+Er is nog geen gemeten latencydoel of bewezen prestatiewinst.
+
+Maak desgewenst een lokaal JSON-verslag met het nieuwe offline hulpmiddel:
+
+```powershell
+.\.venv\Scripts\python.exe designer/hardware_checks.py new .designer/hardware-report.json
+notepad .designer/hardware-report.json
+.\.venv\Scripts\python.exe designer/hardware_checks.py check .designer/hardware-report.json
+```
+
+Vul de werkelijke omgeving, TFT-hashes, resultaten (pass, fail, not_run,
+not_applicable) en notities in. Gebruik de volledige checklist van sectie 6
+naast de kernpunten in het JSON-verslag. De helper vereist een reden voor
+falen of toegestane uitzonderingen, en houdt latere fasen geblokkeerd zolang
+een eerdere fase niet volledig is vastgelegd. De timinglijsten zijn optioneel
+en uitsluitend beschrijvend. De helper test zelf geen hardware, controleert
+geen bewijs en geeft geen releasegoedkeuring. Bewaar logs en video's lokaal.
+Deel alleen geschoonde gegevens zonder sleutels, wachtwoorden of privé-ID's.
+
+## 12. Release-gate en vervolgstap
+
+De fysieke test blijft open totdat er daadwerkelijk resultaten van het
+paneel zijn. Stop bij een mislukte fase, herstel de laatste bewezen
+combinatie van TFT en Homey-configuratie en rapporteer de afwijking.
+Voeg pas daarna nieuwe touchinteracties, sleepbare sliders, pickers,
+vrije pagina's of automatische wifi-deploy toe. Houd Homey verantwoordelijk
+voor apparaatfunctionaliteit en automatisering.
