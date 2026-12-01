@@ -60,5 +60,5 @@ $("preview").onclick=async()=>{if(exact)return exitPreview();if(!await save())re
 $("exact").onerror=()=>{exitPreview();status("Preview kon niet worden geladen.",true)};
 $("build").onclick=async()=>{if(!await save())return;busy=true;buttons();$("downloads").replaceChildren();try{status("Nxwright compileert…");const r=await api("/api/build",{});for(const [name,url] of [["Download HMI",r.hmi],["Download TFT",r.tft]]){const a=document.createElement("a");a.href=url;a.textContent=name;$("downloads").append(a)}status("HMI en TFT gebouwd; nog niet op fysieke hardware getest.")}catch(e){status(e.message,true)}finally{busy=false;buttons()}};
 window.addEventListener("beforeunload",e=>{if(ops.length){e.preventDefault();e.returnValue=""}});
-(async()=>{await load(studioMode?new URLSearchParams(location.search).get("page")||"climate":"climate");if(studioMode&&state)window.parent.Studio?.geometryReady(studioStatus());})();
+(async()=>{await load(studioMode?new URLSearchParams(location.search).get("page")||"climate":"climate");if(studioMode){if(state)window.parent.Studio?.geometryReady(studioStatus());else window.parent.Studio?.geometryFailed($("status").textContent);}})();
 </script></body></html>
