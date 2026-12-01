@@ -61,6 +61,10 @@ Save a local project copy from the runtime or Studio with the current validated 
 
 Choose Homey-capability bedienen in the runtime inspector to configure a validated action on an existing tile. See [generic controls (Dutch)](../docs/generic-controls-nl.md).
 
+## Screensaver settings
+
+Select Screensaver in Studio to edit the existing screen behavior, simulate clock or darkness and include the settings in a v4 manifest. See [screensaver (Dutch)](../docs/screensaver-nl.md).
+
 ## Offline installation preflight
 
 Use the existing design ZIP and a fresh Homey catalog to validate and prepare local installation files. See [installation preflight (Dutch)](../docs/install-preflight-nl.md).
