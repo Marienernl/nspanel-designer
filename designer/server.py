@@ -225,7 +225,8 @@ def serve(designer, port):
                     html = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
                 if url.path == "/runtime":
-                    return self.reply((Path(__file__).parent / "runtime.html").read_bytes(), "text/html; charset=utf-8")
+                    html = (Path(__file__).parent / "runtime.html").read_text(encoding="utf-8")
+                    return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
                 if url.path == "/design-manifest.js":
                     return self.reply((ROOT / "settings/designManifest.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/bindings":
@@ -276,6 +277,10 @@ def serve(designer, port):
                     return self.reply({"ok": True})
                 if self.path == "/api/build":
                     return self.reply(designer.build())
+                if self.path == "/api/design-bundle":
+                    from design_bundle import build_bundle
+                    return self.reply(build_bundle(designer, body["manifest"]), "application/zip",
+                                      filename="nspanel-design.zip")
                 self.reply({"error": "Not found"}, status=404)
             except Exception as e:
                 self.reply({"error": str(e)}, status=400)
