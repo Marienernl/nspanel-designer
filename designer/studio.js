@@ -40,7 +40,7 @@
   }
   async function switchPage(next){
     if(!screens.includes(next)||next===page)return;
-    if(!clean()){refresh();return;}
+    if(!clean()||runtime()?.hasPendingForm()){if(runtime()?.hasPendingForm())notice("Pas de gewijzigde Homey-instellingen eerst toe of verwerp ze.",true);refresh();return;}
     if(next==="boot"&&mode==="artwork"){page=next;showMode("native");return;}
     await geometry().load(next);
     if(page!==next)notice("Scherm kon niet worden geladen. Controleer de melding in de grafische editor.",true);
