@@ -111,8 +111,30 @@ const DesignManifest = (() => {
     }
     return out;
   }
+  // Export only capability definitions. Never export live values, tokens or URLs.
+  function catalogDevices(devices) {
+    const list=[];
+    for(const d of Object.values(devices)) {
+      if(!d||typeof d.id!=='string'||!d.id||d.id.length>200||d.driverId==='nspanel'||String(d.driverId).endsWith(':nspanel')||!Array.isArray(d.capabilities)) continue;
+      const caps=[];
+      for(const id of new Set(d.capabilities)) {
+        const m=d.capabilitiesObj?.[id];
+        if(typeof id!=='string'||!id||id.length>160||!m||!['boolean','number','enum','string'].includes(m.type))continue;
+        if(m.getable===false&&!actionMode(m))continue;
+        const clean={title:typeof m.title==='string'?m.title.slice(0,200):id,type:m.type,units:typeof m.units==='string'?m.units.slice(0,32):'',setable:m.setable===true};
+        if(typeof m.getable==='boolean')clean.getable=m.getable;
+        if(typeof m.uiComponent==='string'||m.uiComponent===null)clean.uiComponent=m.uiComponent;
+        for(const k of ['min','max','step','excludeMin','excludeMax'])if(Number.isFinite(m[k]))clean[k]=m[k];
+        if(m.type==='enum')clean.values=enumOptions(m);
+        caps.push([id,clean]);
+      }
+      if(caps.length)list.push({id:d.id,name:typeof d.name==='string'?d.name.slice(0,200):d.id,zoneName:typeof d.zoneName==='string'?d.zoneName.slice(0,200):'',capabilities:caps.map(([id])=>id),capabilitiesObj:Object.fromEntries(caps)});
+    }
+    if(new Set(list.map(d=>d.id)).size!==list.length)fail('Duplicate device IDs');
+    return list;
+  }
   function actionMode(meta) {
-    if(!meta||meta.setable!==true||meta.uiComponent===null) return null;
+    if(!meta||meta.setable!==true||meta.uiComponent===null||meta.uiComponent==='sensor') return null;
     if(meta.type==='boolean'&&meta.getable===true) return 'toggle';
     if(meta.type==='boolean'&&meta.getable===false) return 'press';
     if(meta.getable!==true) return null;
@@ -187,6 +209,6 @@ const DesignManifest = (() => {
     const short = v => v.length>10?v.slice(0,9)+'…':v;
     return [component.label,short(s)].filter(Boolean).join('\n');
   }
-  return {FORMAT,TEMPLATE,parse,make,validateTargets,validateCapabilityAction,actionMode,enumOptions,formatValue,tileLabel};
+  return {FORMAT,TEMPLATE,parse,make,validateTargets,validateCapabilityAction,actionMode,enumOptions,catalogDevices,formatValue,tileLabel};
 })();
 if (typeof module !== 'undefined') module.exports = DesignManifest;
