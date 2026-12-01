@@ -79,6 +79,10 @@ with tempfile.TemporaryDirectory() as work:
             page.locator("#open-manage").click()
             expect(runtime.locator(".source")).to_be_visible()
             expect(runtime.locator("#tile-props")).to_be_hidden()
+            assert runtime.locator("#technical-export").evaluate("el => el.open") is False
+            expect(runtime.locator("#export")).to_be_hidden()
+            expect(runtime.locator("#bundle")).to_be_hidden()
+            expect(runtime.locator("#download-manifest")).to_be_visible()
             if screenshot:
                 page.screenshot(path=str(output.with_name("studio-homey-projects.png")), animations="disabled")
             runtime.locator("#catalog-file").set_input_files({"name": "homey-catalog.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
@@ -182,6 +186,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(page.locator("#screen")).to_have_value("moods")
             expect(page.locator("#notice")).to_contain_text("eerst op")
             page.locator("#open-manage").click()
+            runtime.locator("#technical-export summary").first.click()
             runtime.locator("#export").click()
             expect(runtime.locator("#status")).to_contain_text("Sla grafische wijzigingen eerst op")
             page.locator("#open-design").click()
