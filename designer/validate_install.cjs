@@ -14,5 +14,9 @@ try {
   M.validateTargets(m,devices,flows);
   const previous=catalog.design==null?null:M.parse(catalog.design,catalog.panelId);
   const occupied=m.components.filter(c=>catalog.slots[c.slot-1]!=null).map(c=>c.slot);
-  process.stdout.write(JSON.stringify({panelId:m.panelId,occupied,previous,manifestVersion:m.version}));
+  const oldSlots=new Set((previous?.components??[]).map(c=>c.slot));
+  const newSlots=new Set(m.components.map(c=>c.slot));
+  const replacedDesignSlots=[...oldSlots].filter(s=>newSlots.has(s));
+  const restoredLegacySlots=[...oldSlots].filter(s=>!newSlots.has(s));
+  process.stdout.write(JSON.stringify({panelId:m.panelId,occupied,replacedDesignSlots,restoredLegacySlots,previous,manifestVersion:m.version}));
 } catch(e) {console.error(e.message);process.exitCode=1;}
