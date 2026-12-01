@@ -22,6 +22,7 @@ config = {"version":1,"home":{"thermostat":{"deviceId":"sensor"},"chips":[None]*
           "media":{"players":[]},"calendar":None,"screen":{"screensaverMinutes":0,"screensaverBrightness":10},
           "buttons":{"left":"event","right":"event"}}
 stub = f"""
+(() => {{
 const devices = {json.dumps(catalog_devices)};
 let config = {json.dumps(config)};
 window.savedConfig = null;
@@ -39,6 +40,7 @@ const H = {{ready(){{}},__(key){{return key.split('.').pop()}},api(method,path,b
   cb(null,JSON.parse(JSON.stringify(result)));
 }}}};
 window.addEventListener('DOMContentLoaded',()=>onHomeyReady(H));
+}})();
 """
 
 def route_asset(route):
