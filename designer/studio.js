@@ -95,6 +95,7 @@
     projectSaved(){loadProjects();},
     activeProjectId:()=>activeProject,
     runtimeState(){refresh();},
+    showTransfer(){setWorkspace("install",true);},
     setWorkspace(next){setWorkspace(next);}
   };
   async function loadProjects(){
@@ -129,8 +130,8 @@
     refresh();
   }
   $("focus-preview").onclick=()=>setFocusPreview(!focusPreview);
-  function setWorkspace(next){
-    if(!["design","manage","install"].includes(next)||switching||runtime()?.isBusy())return;
+  function setWorkspace(next,transfer=false){
+    if(!["design","manage","install"].includes(next)||switching||(!transfer&&runtime()?.isBusy()))return;
     if(focusPreview)setFocusPreview(false);
     workspace=next;document.body.classList.toggle("manage-view",next==="manage");document.body.classList.toggle("install-view",next==="install");
     for(const [id,value] of [["open-design","design"],["open-manage","manage"],["open-install","install"]]){$(id).classList.toggle("active",next===value);$(id).setAttribute("aria-pressed",String(next===value));}
