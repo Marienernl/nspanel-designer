@@ -1,0 +1,109 @@
+"""Exercise the actual shared workspace with a synthetic Homey catalog."""
+import json
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright, expect
+
+CATALOG = {
+    "format": "nspanel-design-catalog", "version": 1, "panelId": "test-panel",
+    "slots": [None] * 8, "design": None, "flows": [],
+    "devices": [
+        {"id": "sensor", "name": "Test thermostat", "zoneName": "Woonkamer",
+         "capabilities": ["measure_temperature", "target_temperature"],
+         "capabilitiesObj": {
+             "measure_temperature": {"title": "Temperatuur", "type": "number", "units": "°C"},
+             "target_temperature": {"title": "Doel", "type": "number", "units": "°C",
+                                    "setable": True, "min": 5, "max": 30, "step": .5}}}
+    ]
+}
+
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+url = f"http://127.0.0.1:{port}"
+with tempfile.TemporaryDirectory() as work:
+    server = subprocess.Popen([sys.executable, str(Path(__file__).with_name("server.py")),
+                               "--work", work, "--port", str(port)])
+    try:
+        for attempt in range(120):
+            try:
+                with urlopen(url, timeout=1) as response:
+                    if response.status == 200:
+                        assert response.headers["X-Frame-Options"] == "DENY"
+                        break
+            except OSError:
+                time.sleep(.25)
+        else:
+            raise RuntimeError("Designer did not start")
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page(viewport={"width": 1680, "height": 1050})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(url + "/studio")
+            geom = page.frame_locator("#geometry")
+            runtime = page.frame_locator("#runtime")
+            expect(page.locator("#screen")).to_be_enabled(timeout=30000)
+            runtime.locator("#catalog").fill(json.dumps(CATALOG))
+            runtime.locator("#load").click()
+            page.locator("#screen").select_option("moods")
+            expect(runtime.locator("#moods-section")).to_be_visible(timeout=30000)
+            geom.locator("#layers button").filter(has_text="l03").click()
+            expect(page.locator("#link")).to_be_enabled()
+            page.locator("#link").click()
+            expect(runtime.locator("#tiles button").nth(2)).to_have_class("tile active")
+            runtime.locator("#display-device").select_option("sensor")
+            runtime.locator("#capability").select_option("measure_temperature")
+            runtime.locator("#label").fill("Kamer")
+            runtime.get_by_role("button", name="Component toepassen").click()
+            expect(geom.locator(".object.selected")).to_contain_text("21,5°C")
+            runtime.locator("#change-value").click()
+            expect(geom.locator(".object.selected")).to_contain_text("22,0°C")
+            # Sample values are never written to the editable source.
+            assert geom.locator("#props input[type=text]").first.input_value() != "Kamer\n22,0°C"
+            x = geom.locator("#props input[type=number]").first
+            old = int(x.input_value())
+            x.fill(str(old + 2))
+            x.press("Tab")
+            expect(page.locator("#save-graphics")).to_be_enabled()
+            page.locator("#screen").select_option("climate")
+            expect(page.locator("#screen")).to_have_value("moods")
+            expect(page.locator("#notice")).to_contain_text("eerst op")
+            runtime.locator("#export").click()
+            expect(runtime.locator("#status")).to_contain_text("Sla grafische wijzigingen eerst op")
+            page.locator("#save-graphics").click()
+            expect(geom.locator("#status")).to_contain_text("nxwright check geslaagd", timeout=30000)
+            runtime.locator("#export").click()
+            manifest = json.loads(runtime.locator("#output").input_value())
+            assert manifest["components"][0]["slot"] == 3
+            # Switching editing engines preserves the runtime draft and reloads the same saved source.
+            page.locator("#artwork").click()
+            expect(page.locator("#screen")).to_be_enabled(timeout=60000)
+            expect(page.locator("#screen")).to_have_value("moods")
+            expect(geom.locator("#layers button").first).to_be_visible()
+            assert json.loads(runtime.locator("#output").input_value()) == manifest
+            page.locator("#screen").select_option("climate")
+            expect(runtime.locator("#climate-section")).to_be_visible(timeout=30000)
+            runtime.locator("#add-room").click()
+            runtime.locator("#room-label").fill("Woonkamer")
+            runtime.get_by_role("button", name="Ruimte opslaan").click()
+            expect(geom.locator("#overlays")).to_contain_text("WOONKAMER")
+            runtime.locator("#room-plus").click()
+            expect(geom.locator("#overlays")).to_contain_text("22,0°")
+            page.locator("#native").click()
+            expect(page.locator("#screen")).to_be_enabled(timeout=30000)
+            expect(geom.locator("#objects")).to_contain_text("22,0°")
+            runtime.locator("#export").click()
+            assert json.loads(runtime.locator("#output").input_value())["version"] == 2
+            assert not errors, errors
+            browser.close()
+        print("Studio: shared navigation, tile selection, sample preview, dirty guards, save, artwork switch and retained room/manifest passed.")
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
