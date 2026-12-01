@@ -44,6 +44,10 @@ Open **Ontwerp-runtime** or http://127.0.0.1:8765/runtime. Use the demo without 
 
 Use the Klimaat section of the runtime editor to configure up to eight rooms and simulate their independent target temperatures. Version 2 requires the separate room-aware TFT built by `designer/build_rooms.py`. See [Dutch setup and hardware test guide](../docs/multi-thermostat-nl.md).
 
+## Offline design bundle
+
+In /runtime, choose **Bouw ontwerp-ZIP** to compile the saved graphics and the current manifest into one offline ZIP. The manifest determines the standard or room-aware TFT. This does not install anything; the existing Homey JSON import remains available. See [Dutch bundle guide](../docs/design-bundle-nl.md) for validation, CLI usage and limitations.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
