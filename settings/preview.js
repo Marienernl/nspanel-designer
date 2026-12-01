@@ -27,7 +27,9 @@ function moodsText(name, config, ctx) {
   if (!m) return '';
   const tile = (config.moods || [])[Number(m[2]) - 1];
   if (!tile) return '';
-  return m[1] === 'i' ? ctx.display(tile.icon) : tile.label;
+  if (m[1] === 'i') return ctx.display(tile.icon);
+  if (tile.type === 'value') return [String(tile.label || '').slice(0, 10), '…' + (tile.unit || '')].filter(Boolean).join('\n');
+  return tile.label;
 }
 
 function previewItems(page, layout, config, ctx) {
