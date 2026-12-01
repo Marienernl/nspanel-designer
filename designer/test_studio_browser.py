@@ -257,6 +257,9 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#homey-key")).to_have_value("")
             page.unroute("**/api/homey/panels", panels)
             page.unroute("**/api/homey/catalog", catalog_response)
+            # Refresh invalidates the exported JSON; regenerate it before checking view switching.
+            runtime.locator("#export").click()
+            assert json.loads(runtime.locator("#output").input_value()) == manifest
             page.locator("#open-design").click()
             # Switching editing engines preserves the runtime draft and reloads the same saved source.
             page.locator("#artwork").click()
