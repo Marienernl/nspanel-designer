@@ -75,7 +75,7 @@ function iconPicker(control){
  root.ontoggle=async()=>{if(!root.open)return;try{hint.textContent="Iconen laden…";if(!iconPromise)iconPromise=fetch("/studio-icons.json").then(r=>{if(!r.ok)throw Error("Iconen niet beschikbaar");return r.json()}).then(data=>{iconData=data;return data}).catch(e=>{iconPromise=null;throw e;});await iconPromise;if(root.isConnected)draw();}catch(e){hint.textContent=e.message;}};
  search.oninput=draw;return root;
 }
-function componentLibrary(display,action,displayDevice,cap){
+function componentLibrary(display,action){
  const grid=document.createElement("div");grid.className="library-grid";
  for(const [title,mark,description,kind,act] of [["Sensorwaarde","◉","Temperatuur, energie, status","value","none"],["Schakelaar","⏻","Bestaande aan/uit-bediening","label","toggle"],["Flow","▷","Normaal of Advanced","label","flow"],["Capability","≡","Knop, keuze of vaste waarde","label","capability"],["Tekst","Aa","Vast label zonder actie","label","none"]]){
   const b=document.createElement("button");b.type="button";b.dataset.preset=act==="none"?kind:act;const s=document.createElement("span");s.textContent=mark;const t=document.createElement("strong");t.textContent=title;const sub=document.createElement("small");sub.textContent=description;b.append(s,t,sub);b.onclick=()=>{display.value=kind;display.dispatchEvent(new Event("change",{bubbles:true}));action.value=act;action.dispatchEvent(new Event("change",{bubbles:true}));status("Type gekozen. Controleer het apparaat en pas de component toe.");};grid.append(b);
@@ -95,7 +95,7 @@ const unit=input("unit",d?.unit||"",8),decimals=select("decimals",[["0","0"],["1
 const action=select("action",[["none","Geen actie"],["toggle","Aan/uit schakelen"],["flow","Start Flow"],["capability","Homey-capability bedienen"]],a?.kind||"none");
 const target=select("action-device",[["","Kies een schakelbaar apparaat"],...catalog.devices.filter(d=>d.capabilitiesObj?.onoff?.type==="boolean"&&d.capabilitiesObj.onoff.setable===true&&d.capabilitiesObj.onoff.getable!==false).map(d=>[d.id,d.name])],a?.deviceId);
 const flow=select("flow",[["","Kies een Flow"],...catalog.flows.map((f,i)=>[String(i),f.name+(f.advanced?" (Advanced)":"")])],a?.kind==="flow"?String(catalog.flows.findIndex(f=>f.id===a.flowId&&f.advanced===a.advanced)):"");
-p.append(componentLibrary(display,action,displayDevice,cap),field("Label",label),field("Homey-icoon (optioneel)",icon),iconPicker(icon),field("Weergave",display));
+p.append(componentLibrary(display,action),field("Label",label),field("Homey-icoon (optioneel)",icon),iconPicker(icon),field("Weergave",display));
 const valueBox=document.createElement("div");valueBox.append(field("Apparaat",displayDevice),field("Capability",cap),field("Eenheid",unit),field("Decimalen",decimals),field("Schaal",scale));
 p.append(valueBox,field("Actie bij aanraken",action));const displayField=displayDevice.parentElement;displayField.append(searchOptions(displayDevice,"Zoek apparaat of ruimte"));const targetBox=field("Schakelaar",target),flowBox=field("Flow",flow);p.append(targetBox,flowBox);
 const actionDevices=catalog.devices.filter(d=>d.capabilities.some(id=>M.actionMode(d.capabilitiesObj?.[id])));
@@ -135,7 +135,7 @@ const clear=document.createElement("button");clear.textContent="Originele tegel 
 function load(raw,isDemo=false){if((studioMode&&(studioDraft||formPending)||screenPending)&&!confirm("Huidig runtime-ontwerp vervangen? Exporteer eerst als je het wilt bewaren."))return;if(!raw||raw.format!=="nspanel-design-catalog"||raw.version!==1||typeof raw.panelId!=="string"||!Array.isArray(raw.flows)||raw.flows.length>10000||!Array.isArray(raw.devices)||raw.devices.length>10000||!Array.isArray(raw.slots)||raw.slots.length!==8)throw Error("Ongeldige ontwerpcatalogus");
 const normalized=L.validateCatalog({...raw,format:"nspanel-device-catalog"});
 const nextCatalog={...normalized,devices:M.catalogDevices(raw.devices),flows:raw.flows.filter(f=>f&&typeof f.id==="string"&&typeof f.name==="string"&&typeof f.advanced==="boolean")};
-const manifest=raw.design?M.parse(raw.design,nextCatalog.panelId):null;nextCatalog.screen=raw.screen===undefined?null:M.parseScreen(raw.screen);catalog=nextCatalog;screenOverride=manifest?.screen??null;screenPending=false;components=manifest?.components??[];rooms=manifest?.climate?.rooms??[];selectedRoom=0;demo=isDemo;studioDraft=false;formPending=false;values=new Map();selected=1;$("name").value=manifest?.name||"Mijn dashboard";$("demoMark").textContent=demo?"DEMO · geen echte apparaten of acties":"";$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";$("simulation").textContent="";render();status("Catalogus geladen.");return true}
+const manifest=raw.design?M.parse(raw.design,nextCatalog.panelId):null;nextCatalog.screen=raw.screen===undefined?null:M.parseScreen(raw.screen);catalog=nextCatalog;screenOverride=manifest?.screen??null;screenPending=false;components=manifest?.components??[];rooms=manifest?.climate?.rooms??[];selectedRoom=0;demo=isDemo;studioDraft=false;formPending=false;values=new Map();selected=1;$("name").value=manifest?.name||"Mijn dashboard";$("demoMark").textContent=demo?"DEMO · geen echte apparaten of acties":"";$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";$("simulation").textContent="";render();if(studioMode)$("catalog-json").open=false;status("Catalogus geladen.");return true}
 
 function thermostats(){return catalog?.devices.filter(d=>d.capabilitiesObj?.measure_temperature?.type==="number"&&d.capabilitiesObj?.target_temperature?.type==="number"&&d.capabilitiesObj?.target_temperature?.setable===true)||[]}
 function renderRoomPreview(){
@@ -223,7 +223,7 @@ $("screen-apply").onclick=()=>{
 };
 $("screen-discard").onclick=()=>{renderScreen();status("Niet-toegepaste scherminstellingen verworpen.");};
 function currentManifest(){if(busy())throw Error("Een andere bewerking is bezig.");if(screenPending)throw Error("Pas de schermbeveiliging eerst toe of verwerp de wijzigingen.");if(studioMode&&formPending)throw Error("Pas de gewijzigde component- of ruimte-instellingen eerst toe.");if(studioMode&&!window.parent.Studio?.beforeExport())throw Error("Sla grafische wijzigingen eerst op.");if(!catalog||demo)throw Error("Laad een echte Homey-catalogus.");const manifest=M.make(catalog.panelId,$("name").value,components,rooms,screenOverride);return M.validateTargets(manifest,catalog.devices,catalog.flows);}
-$("export").onclick=()=>{try{const manifest=currentManifest();$("output").value=JSON.stringify(manifest,null,2);$("copy").disabled=false;$("download-manifest").disabled=false;status("Manifest gevalideerd. Importeer het in Homey.")}catch(e){status(e.message,true)}};
+$("export").onclick=()=>{try{const manifest=currentManifest();$("output").value=JSON.stringify(manifest,null,2);$("manifest-json").open=true;$("copy").disabled=false;$("download-manifest").disabled=false;status("Manifest gevalideerd. Importeer het in Homey.")}catch(e){status(e.message,true)}};
 $("bundle").onclick=async()=>{
   if(busy())return;
   try{
