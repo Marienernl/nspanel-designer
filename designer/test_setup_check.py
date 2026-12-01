@@ -9,6 +9,7 @@ class SetupCheckTests(unittest.TestCase):
     @patch("setup_check.package_version", return_value="1.0")
     def test_present(self, *_):
         r = report()
+        self.assertEqual(r["designerVersion"], "0.1.0-alpha")
         self.assertTrue(r["studioPrerequisitesPresent"])
         self.assertFalse(r["hardwareVerified"])
         self.assertFalse(r["homeyConnected"])
