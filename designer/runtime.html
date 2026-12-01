@@ -137,12 +137,12 @@ $("save-project").onclick=async()=>{
  try{
   const manifest=currentManifest();
   if(!studioMode&&!confirm("Zijn alle grafische wijzigingen opgeslagen? Er wordt een lokale kopie gemaakt."))return;
-  projectBusy=true;
+  projectBusy=true;document.querySelector("main").inert=true;
   const response=await fetch("/api/project/save",{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":"__LOCAL_TOKEN__"},body:JSON.stringify({manifest})});
   const result=await response.json();if(!response.ok)throw Error(result.error||"Project opslaan mislukt.");
   $("project-path").textContent=result.path;
   status("Projectkopie opgeslagen. Open deze map later als werkruimte.");
- }catch(e){status(e.message,true)}finally{projectBusy=false;}
+ }catch(e){status(e.message,true)}finally{projectBusy=false;document.querySelector("main").inert=false;}
 };
 $("restore-project").onclick=async()=>{
  if(projectBusy)return;
@@ -150,14 +150,14 @@ $("restore-project").onclick=async()=>{
   if(!catalog||demo)throw Error("Laad eerst een actuele Homey-catalogus.");
   if(studioMode&&!window.parent.Studio?.beforeExport())throw Error("Sla grafische wijzigingen eerst op.");
   if((studioDraft||formPending)&&!confirm("Huidig runtime-ontwerp vervangen door de opgeslagen projectkoppelingen?"))return;
-  projectBusy=true;
+  projectBusy=true;document.querySelector("main").inert=true;
   const response=await fetch("/api/project/manifest");
   const result=await response.json();if(!response.ok)throw Error(result.error||"Project niet beschikbaar.");
   const m=M.parse(result.manifest,catalog.panelId);
   M.validateTargets(m,catalog.devices,catalog.flows);
   components=m.components;rooms=m.climate?.rooms??[];selected=1;selectedRoom=0;values=new Map();$("name").value=m.name;
   studioDraft=false;formPending=false;render();status("Projectkoppelingen geladen en gecontroleerd tegen de geladen Homey-catalogus.");
- }catch(e){status(e.message,true)}finally{projectBusy=false;}
+ }catch(e){status(e.message,true)}finally{projectBusy=false;document.querySelector("main").inert=false;}
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("output").value);status("Gekopieerd.")}catch(e){$("output").focus();$("output").select();status("Kopieer de geselecteerde tekst handmatig.")}};renderTiles();renderRooms();if(studioMode)window.parent.Studio?.runtimeReady();
 </script></body></html>
