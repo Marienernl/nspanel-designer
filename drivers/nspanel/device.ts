@@ -202,6 +202,7 @@ class NSPanelDevice extends Homey.Device {
   private connect(): void {
     this.panel?.stop();
     this.climateRooms.disconnect();
+    this.designRuntime.clearActionMetadata();
     this.renderer.remove(['climate.zz_room.val']);
     const s = this.getSettings();
     if (!s.host) {
@@ -220,6 +221,7 @@ class NSPanelDevice extends Homey.Device {
     });
     this.panel.on('disconnected', () => {
       this.climateRooms.disconnect();
+      this.designRuntime.clearActionMetadata();
       this.renderer.remove(['climate.zz_room.val']);
       this.setUnavailable('Disconnected from panel').catch(this.error);
     });
@@ -245,6 +247,7 @@ class NSPanelDevice extends Homey.Device {
         () => this.setCapabilityValue('onoff', true),
         () => this.pushPanelSettings(),
         () => this.loadThermostat(),
+        () => this.refreshDesignActions(),
         async () => {
           await this.capabilities?.watch(watchedCapabilities(this.config));
         },
@@ -306,6 +309,11 @@ class NSPanelDevice extends Homey.Device {
   private configureClimateRooms(): void {
     const primary = this.config.home.thermostat?.deviceId;
     this.climateRooms.configure(this.config.design?.climate?.rooms ?? (primary ? [{deviceId:primary,label:'',heatDemand:null}] : []));
+  }
+
+  private async refreshDesignActions(): Promise<void> {
+    const runtime=this.designRuntime;
+    await runtime.refreshActionMetadata(id=>this.api?.devices.getDevice({id}));
   }
 
   private async loadThermostat(): Promise<void> {
@@ -517,6 +525,7 @@ class NSPanelDevice extends Homey.Device {
     if (!this.panel?.connected) return;
     await this.pushPanelSettings();
     await this.loadThermostat().catch(this.error);
+    await this.refreshDesignActions();
     await this.capabilities?.watch(watchedCapabilities(this.config));
     await this.watchMedia();
     this.render();

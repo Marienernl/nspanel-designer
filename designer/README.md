@@ -56,6 +56,10 @@ Open **Studio** or http://127.0.0.1:8765/studio to edit the saved graphics along
 
 Save a local project copy from the runtime or Studio with the current validated manifest and saved graphics. Re-open it using the existing workspace argument and a fresh Homey catalog. See [project guide (Dutch)](../docs/projects-nl.md) and [Homey-first principles](../docs/homey-first-nl.md).
 
+## Generic Homey controls
+
+Choose Homey-capability bedienen in the runtime inspector to configure a validated action on an existing tile. See [generic controls (Dutch)](../docs/generic-controls-nl.md).
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.

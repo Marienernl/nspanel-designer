@@ -15,8 +15,10 @@ catalog_devices = {
                    "measure_temperature":{"title":"Temperature","type":"number","units":"°C"},
                    "target_temperature":{"title":"Target","type":"number","units":"°C","setable":True,"min":5,"max":30,"step":0.5}}},
     "bed": {"id":"bed","name":"Sonoff TRV","zoneName":"Bedroom","driverId":"trv","capabilities":["measure_temperature","target_temperature","alarm_heat"],"capabilitiesObj":{"measure_temperature":{"title":"Temperature","type":"number","units":"°C"},"target_temperature":{"title":"Target","type":"number","units":"°C","setable":True,"min":7,"max":25,"step":1},"alarm_heat":{"title":"Heat demand","type":"boolean"}}},
-    "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","driverId":"light","capabilities":["onoff","dim"],"capabilitiesObj":{
-        "onoff":{"title":"Switch","type":"boolean","units":"","setable":True},"dim":{"title":"Dim","type":"number","units":""}}}
+    "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","driverId":"light","capabilities":["onoff","dim","mode","pulse"],"capabilitiesObj":{
+        "onoff":{"title":"Switch","type":"boolean","units":"","setable":True},"dim":{"title":"Dim","type":"number","units":"","getable":True,"setable":True,"min":0,"max":1,"step":0.05,"uiComponent":"slider"},
+        "mode":{"title":"Mode","type":"enum","getable":True,"setable":True,"uiComponent":"picker","values":[{"id":"eco","title":"Eco"},{"id":"comfort","title":"Comfort"}]},
+        "pulse":{"title":"Pulse","type":"boolean","getable":False,"setable":True,"uiComponent":"button"}}}
 }
 config = {"version":1,"home":{"thermostat":{"deviceId":"sensor"},"chips":[None]*7,"values":[None]*4},
           "moods":[None,{"type":"flow","flowId":"f1","advanced":False,"icon":"","label":"Lights"},None,None,None,None,None,None],
@@ -218,6 +220,53 @@ with sync_playwright() as pw:
     settings.locator("#design-disable").click()
     settings.locator("#save").click()
     settings.wait_for_function("window.savedConfig.design === null")
+    assert settings.evaluate("window.savedConfig.moods")==saved["moods"]
+    # V3 uses the same physical tiles and the actual settings import path.
+    settings.locator("#design-catalog").click()
+    fresh=settings.locator("#design-data").input_value()
+    assert "pulse" in next(d for d in json.loads(fresh)["devices"] if d["id"]=="lamp")["capabilities"]
+    designer.locator("#catalog").fill(fresh)
+    designer.locator("#load").click()
+    designer.locator("#display-device").select_option("lamp")
+    designer.locator("#capability").select_option("dim")
+    designer.locator("#label").fill("Dim 50%")
+    designer.locator("#action").select_option("capability")
+    designer.locator("#generic-device").select_option("lamp")
+    designer.locator("#generic-capability").select_option("dim")
+    designer.locator("#generic-number").fill("0.53")
+    designer.get_by_role("button",name="Component toepassen").click()
+    assert "step" in designer.locator("#status").inner_text()
+    designer.locator("#generic-number").fill("0.5")
+    designer.get_by_role("button",name="Component toepassen").click()
+    designer.locator("#simulate").click()
+    assert "50%" in designer.locator("#tiles button").first.inner_text()
+    designer.locator("#tiles button").nth(1).click()
+    designer.locator("#display").select_option("label")
+    designer.locator("#label").fill("Eco")
+    designer.locator("#action").select_option("capability")
+    designer.locator("#generic-device").select_option("lamp")
+    designer.locator("#generic-capability").select_option("mode")
+    designer.locator("#generic-choice").select_option("eco")
+    designer.get_by_role("button",name="Component toepassen").click()
+    designer.locator("#tiles button").nth(2).click()
+    designer.locator("#display").select_option("label")
+    designer.locator("#label").fill("Pulse")
+    designer.locator("#action").select_option("capability")
+    designer.locator("#generic-device").select_option("lamp")
+    designer.locator("#generic-capability").select_option("pulse")
+    designer.get_by_role("button",name="Component toepassen").click()
+    designer.locator("#simulate").click()
+    assert "pulse ingedrukt" in designer.locator("#simulation").inner_text()
+    designer.locator("#export").click()
+    v3=designer.locator("#output").input_value()
+    parsed=json.loads(v3)
+    assert parsed["version"]==3
+    assert [a["action"]["mode"] for a in parsed["components"]]==["set","set","press"]
+    settings.locator("#design-data").fill(v3)
+    settings.locator("#design-import").click()
+    assert settings.locator("#design-status").inner_text()=="designImported"
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design?.version === 3")
     assert settings.evaluate("window.savedConfig.moods")==saved["moods"]
     assert not errors,errors
     browser.close()

@@ -59,7 +59,7 @@ def validate_manifest(raw):
 
 
 def variant(manifest):
-    return "rooms" if manifest["version"] == 2 else "standard"
+    return "rooms" if manifest.get("climate") else "standard"
 
 
 def source_digest(source):

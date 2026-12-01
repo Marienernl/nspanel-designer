@@ -20,14 +20,15 @@ const DesignManifest = (() => {
   };
   function parse(raw, panelId) {
     const m = object(raw,'manifest');
-    fields(m,['format','version','template','panelId','name','pages','components',...(m.version===2?['climate']:[])],'manifest');
-    if (m.format !== FORMAT || ![1,2].includes(m.version) || m.template !== TEMPLATE) fail('Unsupported design format, version or display template');
+    fields(m,['format','version','template','panelId','name','pages','components',...(m.version>=2?['climate']:[])],'manifest');
+    if (m.format !== FORMAT || ![1,2,3].includes(m.version) || m.template !== TEMPLATE) fail('Unsupported design format, version or display template');
     const id = string(m.panelId,200,'panel ID');
     if (panelId !== undefined && id !== panelId) fail('Design belongs to another panel');
-    const pages = m.version===2 ? ['moods','climate'] : ['moods'];
+    const hasClimate=m.version===2||(m.version===3&&m.climate!==undefined);
+    const pages = hasClimate ? ['moods','climate'] : ['moods'];
     if (!Array.isArray(m.pages) || JSON.stringify(m.pages)!==JSON.stringify(pages)) fail('Unsupported page list');
     let climate;
-    if (m.version===2) {
+    if (hasClimate) {
       const c=object(m.climate,'climate');
       fields(c,['rooms'],'climate');
       if (!Array.isArray(c.rooms) || c.rooms.length<1 || c.rooms.length>8) fail('Choose 1 to 8 thermostats');
@@ -82,10 +83,81 @@ const DesignManifest = (() => {
         fields(a,['kind','flowId','advanced'],'action');
         if (typeof a.advanced !== 'boolean') fail('Invalid Flow type');
         action = {kind:'flow',flowId:string(a.flowId,200,'Flow ID'),advanced:a.advanced};
+      } else if (a.kind==='capability' && m.version===3) {
+        if (!['toggle','press','set'].includes(a.mode)) fail('Unsupported capability action');
+        fields(a,['kind','deviceId','capability','mode',...(a.mode==='set'?['value']:[])],'action');
+        action={kind:'capability',deviceId:string(a.deviceId,200,'action device ID'),
+          capability:string(a.capability,160,'action capability'),mode:a.mode};
+        if(a.mode==='set') {
+          if(typeof a.value==='string') action.value=string(a.value,160,'enum value');
+          else if(typeof a.value==='number'&&Number.isFinite(a.value)) action.value=a.value;
+          else fail('Invalid capability value');
+        }
       } else fail('Unsupported action kind');
       return {slot:c.slot,label,icon,display,action};
     }).sort((a,b)=>a.slot-b.slot);
+    if(m.version===3&&!components.some(c=>c.action.kind==='capability')) fail('Version 3 requires a capability action');
     return {format:FORMAT,version:m.version,template:TEMPLATE,panelId:id,name:string(m.name,80,'design name'),pages,components,...(climate?{climate}:{})};
+  }
+  // Match actual Homey metadata. No brand-specific actions or inferred limits.
+  function enumOptions(meta) {
+    if(!Array.isArray(meta?.values)||meta.values.length>256) return [];
+    const ids=new Set(),out=[];
+    for(const v of meta.values) {
+      if(!v||typeof v.id!=='string'||!v.id.trim()||v.id.length>160||/[\x00-\x1f\x7f]/.test(v.id)||ids.has(v.id)) return [];
+      ids.add(v.id);
+      const title=typeof v.title==='string'?v.title:typeof v.title?.nl==='string'?v.title.nl:typeof v.title?.en==='string'?v.title.en:v.id;
+      out.push({id:v.id,title:title.slice(0,100)});
+    }
+    return out;
+  }
+  // Export only capability definitions. Never export live values, tokens or URLs.
+  function catalogDevices(devices) {
+    const list=[];
+    for(const d of Object.values(devices)) {
+      if(!d||typeof d.id!=='string'||!d.id||d.id.length>200||d.driverId==='nspanel'||String(d.driverId).endsWith(':nspanel')||!Array.isArray(d.capabilities)) continue;
+      const caps=[];
+      for(const id of new Set(d.capabilities)) {
+        const m=d.capabilitiesObj?.[id];
+        if(typeof id!=='string'||!id||id.length>160||!m||!['boolean','number','enum','string'].includes(m.type))continue;
+        if(m.getable===false&&!actionMode(m))continue;
+        const clean={title:typeof m.title==='string'?m.title.slice(0,200):id,type:m.type,units:typeof m.units==='string'?m.units.slice(0,32):'',setable:m.setable===true};
+        if(typeof m.getable==='boolean')clean.getable=m.getable;
+        if(typeof m.uiComponent==='string'||m.uiComponent===null)clean.uiComponent=m.uiComponent;
+        for(const k of ['min','max','step','excludeMin','excludeMax'])if(Number.isFinite(m[k]))clean[k]=m[k];
+        if(m.type==='enum')clean.values=enumOptions(m);
+        caps.push([id,clean]);
+      }
+      if(caps.length)list.push({id:d.id,name:typeof d.name==='string'?d.name.slice(0,200):d.id,zoneName:typeof d.zoneName==='string'?d.zoneName.slice(0,200):'',capabilities:caps.map(([id])=>id),capabilitiesObj:Object.fromEntries(caps)});
+    }
+    if(new Set(list.map(d=>d.id)).size!==list.length)fail('Duplicate device IDs');
+    return list;
+  }
+  function actionMode(meta) {
+    if(!meta||meta.setable!==true||meta.uiComponent===null||['sensor','battery','thermostat','color'].includes(meta.uiComponent)) return null;
+    if(meta.type==='boolean'&&meta.getable===true) return 'toggle';
+    if(meta.type==='boolean'&&meta.getable===false&&(meta.uiComponent===undefined||['button','media'].includes(meta.uiComponent))) return 'press';
+    if(meta.getable!==true) return null;
+    if(meta.type==='enum'&&enumOptions(meta).length) return 'set';
+    if(meta.type==='number'&&[meta.min,meta.max,meta.step].every(Number.isFinite)&&meta.min<=meta.max&&meta.step>0&&
+       Number.isFinite((meta.max-meta.min)/meta.step)&&((meta.max-meta.min)/meta.step)<=1e9) return 'set';
+    return null;
+  }
+  function validateCapabilityAction(action,device) {
+    const meta=device?.capabilitiesObj?.[action.capability];
+    if(!device?.capabilities?.includes(action.capability)||actionMode(meta)!==action.mode) fail('Capability action unavailable: '+action.capability);
+    if(action.mode==='set') {
+      if(meta.type==='enum') {
+        if(!enumOptions(meta).some(v=>v.id===action.value)) fail('Enum value unavailable');
+      } else {
+        const v=action.value;
+        if(typeof v!=='number'||!Number.isFinite(v)||v<meta.min||v>meta.max) fail('Value outside Homey limits');
+        const steps=(v-meta.min)/meta.step;
+        if(Math.abs(steps-Math.round(steps))>1e-7) fail('Value does not match Homey step');
+        if(typeof meta.excludeMin==='number'&&typeof meta.excludeMax==='number'&&v!==0&&v>meta.excludeMin&&v<meta.excludeMax) fail('Value in Homey excluded range');
+      }
+    }
+    return action;
   }
   function validateTargets(manifest,devices,flows) {
     const byId = new Map(Object.values(devices).filter(d=>d && d.id).map(d=>[d.id,d]));
@@ -115,13 +187,14 @@ const DesignManifest = (() => {
         const d = getDevice(c.action.deviceId);
         if (!d.capabilities?.includes('onoff') || d.capabilitiesObj?.onoff?.type !== 'boolean' || (d.capabilitiesObj?.onoff?.setable !== true || d.capabilitiesObj?.onoff?.getable === false)) fail('Device is not a writable on/off switch in tile ' + c.slot);
       }
+      if (c.action.kind === 'capability') validateCapabilityAction(c.action,getDevice(c.action.deviceId));
       if (c.action.kind === 'flow' && !flows.some(f=>f.id===c.action.flowId && f.advanced===c.action.advanced)) fail('Flow unavailable in tile ' + c.slot);
     }
     return manifest;
   }
   function make(panelId,name,components,rooms=[]) {
     const climate=rooms.length?{climate:{rooms}}:{};
-    return parse({format:FORMAT,version:rooms.length?2:1,template:TEMPLATE,panelId,name,pages:rooms.length?['moods','climate']:['moods'],components,...climate},panelId);
+    return parse({format:FORMAT,version:components.some(c=>c.action?.kind==='capability')?3:rooms.length?2:1,template:TEMPLATE,panelId,name,pages:rooms.length?['moods','climate']:['moods'],components,...climate},panelId);
   }
   function formatValue(display,value,lang) {
     if (typeof value === 'number' && Number.isFinite(value * display.scale)) {
@@ -136,6 +209,6 @@ const DesignManifest = (() => {
     const short = v => v.length>10?v.slice(0,9)+'…':v;
     return [component.label,short(s)].filter(Boolean).join('\n');
   }
-  return {FORMAT,TEMPLATE,parse,make,validateTargets,formatValue,tileLabel};
+  return {FORMAT,TEMPLATE,parse,make,validateTargets,validateCapabilityAction,actionMode,enumOptions,catalogDevices,formatValue,tileLabel};
 })();
 if (typeof module !== 'undefined') module.exports = DesignManifest;
