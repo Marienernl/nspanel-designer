@@ -22,7 +22,7 @@ export class ClimateRooms {
   private token=0;
   private ready=false;
   private busy=new Set<string>();
-  private issued=new Set<number>();
+  private counter=0;
   constructor(private readonly makeToken:()=>number=()=>randomInt(1,1000000000)) {}
   configure(rooms:ClimateRoom[]):void {
     this.rooms=rooms.slice(0,8);
@@ -31,12 +31,12 @@ export class ClimateRooms {
     if(this.ready)this.rotate();else this.token=0;
   }
   setInfo(id:string,info:RoomInfo):void { this.info.set(id,info); }
-  disconnect():void { this.ready=false;this.token=0; }
+  disconnect():void { this.ready=false;this.token=0;this.info.clear(); }
   private rotate():void {
-    let next=this.makeToken();
-    while (!Number.isInteger(next)||next<1||next>=1000000000||this.issued.has(next)) next=next>=999999999||!Number.isFinite(next)?1:Math.max(1,Math.floor(next)+1);
-    this.issued.add(next);
-    this.token=next;
+    // Random starting point, then monotonic sequence. No unbounded token history.
+    if(this.counter===0) this.counter=Math.max(1,Math.min(999999999,Math.floor(this.makeToken())||1));
+    else this.counter=this.counter===999999999?1:this.counter+1;
+    this.token=this.counter;
   }
   get active():ClimateRoom|undefined { return this.rooms[this.index]; }
   get enhanced():boolean { return this.ready; }
@@ -85,9 +85,11 @@ export class ClimateRooms {
     const room=this.active;
     const info=room?this.info.get(room.deviceId):undefined;
     if(!match||Number(match[1])!==this.token||!room||!info?.writable) return {refreshRooms:true};
+    const confirmed=numeric(homey.getCapability(room.deviceId,'target_temperature'));
+    if(confirmed===null||confirmed<info.min||confirmed>info.max) return {refreshRooms:true};
     const raw=Number(match[2])/10;
     const step=info.step;
-    if(raw<info.min||raw>info.max||step<=0||Math.abs((raw-info.min)/step-Math.round((raw-info.min)/step))>0.00001) return {refreshRooms:true};
+    if(raw<info.min||raw>info.max||step<=0||(raw!==info.max&&Math.abs((raw-info.min)/step-Math.round((raw-info.min)/step))>0.00001)) return {refreshRooms:true};
     if(this.busy.has(room.deviceId)) return {refreshRooms:true};
     const token=this.token,id=room.deviceId;
     this.busy.add(id);
