@@ -5,6 +5,7 @@ import { networkInterfaces } from 'node:os';
 import { PanelConnection } from '../lib/panel/PanelConnection';
 
 export function byteRange(header: string | null, size: number): [number, number] | null {
+  if (!Number.isSafeInteger(size) || size <= 0) return null;
   if (!header) return [0, size - 1];
   const match = /^bytes=(\d+)-(\d*)$/.exec(header);
   if (!match) return null;
