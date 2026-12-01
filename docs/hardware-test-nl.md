@@ -42,11 +42,11 @@ py -3 -m venv .venv
 ESPHome is alleen nodig voor de firmware-installatie en diagnose. Gebruik desgewenst een aparte virtuele omgeving om afhankelijkheidsconflicten te voorkomen:
 
 ```powershell
-py -3 -m venv .venv-esphome
-.\.venv-esphome\Scripts\python.exe -m pip install "esphome>=2026.6"
+py -3 -m venv .designer/esphome-venv
+.\.designer\esphome-venv\Scripts\python.exe -m pip install "esphome>=2026.6"
 ```
 
-Maak deze omgeving niet aan in de repository als je wijzigingen gaat committen zonder eerst te zorgen dat ze wordt genegeerd; commit nooit secrets of lokale buildbestanden.
+Deze ESPHome-omgeving staat in de door Git genegeerde .designer-map. Commit nooit secrets of lokale buildbestanden.
 
 ## 3. Test A: originele firmware en TFT als referentie
 
@@ -72,13 +72,13 @@ Kies een sterk OTA-wachtwoord voor een nieuwe installatie. Bij een OTA-update mo
 Compileer eerst:
 
 ```powershell
-.\.venv-esphome\Scripts\esphome.exe compile firmware/nspanel.yaml
+.\.designer\esphome-venv\Scripts\esphome.exe compile firmware/nspanel.yaml
 ```
 
 **Originele Sonoff-firmware:** volg de hierboven gelinkte Blackymas-hardwarehandleiding voor een veilige seriële installatie. Gebruik vervolgens Tims firmware in plaats van de Blackymas-firmware:
 
 ```powershell
-.\.venv-esphome\Scripts\esphome.exe run firmware/nspanel.yaml
+.\.designer\esphome-venv\Scripts\esphome.exe run firmware/nspanel.yaml
 ```
 
 Selecteer de juiste seriële poort. De eerste seriële installatie vereist de juiste bootmodus en programmeervoeding. Herstel de veilige, gesloten installatie na het flashen.
@@ -87,7 +87,7 @@ Selecteer de juiste seriële poort. De eerste seriële installatie vereist de ju
 
 ```powershell
 $panel = "192.168.1.152"
-.\.venv-esphome\Scripts\esphome.exe upload firmware/nspanel.yaml --device $panel
+.\.designer\esphome-venv\Scripts\esphome.exe upload firmware/nspanel.yaml --device $panel
 ```
 
 ### Upload Tims originele TFT
@@ -110,7 +110,7 @@ bun scripts/upload-tft.ts --panel $panel --host 192.168.1.100 --file tft/nextion
 De upload duurt volgens de upstream handleiding ongeveer 12 minuten bij 115200 baud. Laat de pc, het paneel en het netwerk ingeschakeld tijdens de upload. Het paneel herstart na voltooiing. Een gestopt uploadscript is op zichzelf geen bewijs dat de upload geslaagd is. Controleer het scherm en, in een tweede PowerShell-venster, de logs:
 
 ```powershell
-.\.venv-esphome\Scripts\esphome.exe logs firmware/nspanel.yaml --device 192.168.1.152
+.\.designer\esphome-venv\Scripts\esphome.exe logs firmware/nspanel.yaml --device 192.168.1.152
 ```
 
 ### Homey koppelen
