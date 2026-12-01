@@ -32,3 +32,6 @@ jobs:
 
       - name: Test offline physical validation report rules
         run: python designer/test_hardware_checks.py -v
+
+      - name: Test local setup prerequisite reporting
+        run: python designer/test_setup_check.py -v
