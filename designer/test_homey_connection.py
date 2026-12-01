@@ -1,7 +1,7 @@
 """Local Homey connection checks without a physical Homey."""
 import unittest
 from unittest.mock import patch
-from homey_connection import HomeyClient
+from homey_connection import HomeyClient, HomeyNotFound
 
 
 class HomeyConnectionTests(unittest.TestCase):
@@ -25,11 +25,36 @@ class HomeyConnectionTests(unittest.TestCase):
             result = client.catalog("p")
             self.assertEqual(result["panelId"], "p")
             self.assertNotIn("calendar", result)
-            self.assertEqual([c.args[0] for c in get.call_args_list], ["/devices", "/config/p", "/flows"])
+            self.assertEqual([c.args[0] for c in get.call_args_list], ["/devices", "/design/p", "/flows"])
         with patch.object(client, "_get", return_value=devices) as get:
             with self.assertRaises(ValueError):
                 client.catalog("l")
             get.assert_called_once_with("/devices")
+
+    def test_old_app_can_read_but_not_publish(self):
+        client = HomeyClient("192.168.1.20", "key")
+        devices = {"p": {"id": "p", "driverId": "nspanel"}}
+        config = {"moods": [None] * 8, "design": None}
+        with patch.object(client, "_get", side_effect=[devices, HomeyNotFound(), config, []]) as get:
+            result = client.catalog("p")
+            self.assertIsNone(result["revision"])
+            self.assertEqual([c.args[0] for c in get.call_args_list], ["/devices", "/design/p", "/config/p", "/flows"])
+
+    def test_publish_requires_revision_and_matching_panel(self):
+        client = HomeyClient("192.168.1.20", "key")
+        manifest = {"panelId": "p"}
+        revision = "a" * 64
+        with patch.object(client, "_request", return_value={"revision": "b" * 64, "design": manifest}) as request:
+            self.assertEqual(client.publish("p", manifest, revision)["revision"], "b" * 64)
+            request.assert_called_once_with("PUT", "/design/p", {"design": manifest, "expectedRevision": revision})
+        with patch.object(client, "_request") as request:
+            for panel, expected in (("other", revision), ("p", None), ("p", "bad")):
+                with self.assertRaises(ValueError):
+                    client.publish(panel, manifest, expected)
+            request.assert_not_called()
+        with patch.object(client, "_request", return_value={"revision": "b" * 64, "design": None}):
+            with self.assertRaisesRegex(ValueError, "bevestigt"):
+                client.publish("p", manifest, revision)
 
     def test_network_failure_does_not_leak_key(self):
         client = HomeyClient("192.168.1.20", "secret")
