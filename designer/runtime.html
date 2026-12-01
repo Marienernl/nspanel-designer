@@ -15,13 +15,14 @@ const $=id=>document.getElementById(id),L=ComponentLibrary,M=DesignManifest;
 let catalog=null,components=[],rooms=[],selected=1,selectedRoom=0,demo=false,values=new Map(),buildingBundle=false;
 const studioMode=window.parent!==window&&new URLSearchParams(location.search).get("studio")==="1";
 let studioDraft=false,formPending=false;
+function discardPending(){if(!studioMode||!formPending)return true;if(!confirm("Niet-toegepaste instellingen verwerpen?"))return false;formPending=false;return true;}
 if(studioMode){
  document.body.classList.add("studio");
- document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form"))formPending=true;else if(e.target.id==="name")studioDraft=true;});
+ document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form"))formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;}});
  document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form"))formPending=true;});
  window.StudioRuntime={
   showPage(page){document.body.dataset.page=page;$("studio-page").textContent=page==="moods"?"Sferen · kies een tegel":page==="climate"?"Klimaat · kies een ruimte":"Voor dit scherm blijven de oorspronkelijke Homey-instellingen actief.";},
-  selectSlot(slot){if(!Number.isInteger(slot)||slot<1||slot>8)return false;if(slot===selected)return true;if(formPending&&!confirm("Niet-toegepaste instellingen verwerpen?"))return false;formPending=false;selected=slot;render();return true;},
+  selectSlot(slot){if(!Number.isInteger(slot)||slot<1||slot>8)return false;if(slot===selected)return true;if(!discardPending())return false;selected=slot;render();return true;},
   hasDraft:()=>studioDraft||formPending
  };
 }
@@ -63,8 +64,8 @@ function defaults(){const meta=L.capabilities(dev(displayDevice.value)).find(m=>
 function visibility(){valueBox.hidden=display.value!=="value";targetBox.hidden=action.value!=="toggle";flowBox.hidden=action.value!=="flow"}
 display.onchange=action.onchange=visibility;displayDevice.onchange=()=>{fillCaps("");defaults()};cap.onchange=defaults;fillCaps(d?.capability);visibility();
 const save=document.createElement("button");save.className="primary";save.textContent="Component toepassen";save.onclick=()=>{try{const next={slot:selected,label:label.value,icon:icon.value,display:display.value==="label"?{kind:"label"}:{kind:"value",deviceId:displayDevice.value,capability:cap.value,unit:unit.value,decimals:Number(decimals.value),scale:Number(scale.value)},action:{kind:action.value}};if(action.value==="toggle")next.action.deviceId=target.value;if(action.value==="flow"){const f=flow.value!==""?catalog.flows[Number(flow.value)]:null;if(!f)throw Error("Kies een Flow");next.action.flowId=f.id;next.action.advanced=f.advanced===true}const manifest=M.make(catalog.panelId,$("name").value,[...components.filter(x=>x.slot!==selected),next],rooms);M.validateTargets(manifest,catalog.devices,catalog.flows);components=manifest.components;studioDraft=true;formPending=false;render();status("Component toegepast.")}catch(e){status(e.message,true)}};
-const clear=document.createElement("button");clear.textContent="Originele tegel gebruiken";clear.disabled=!c;clear.onclick=()=>{components=components.filter(x=>x.slot!==selected);studioDraft=true;formPending=false;render();status("Originele tegel hersteld in het ontwerp.")};const actions=document.createElement("div");actions.className="actions";actions.append(save,clear);p.append(actions)}
-function load(raw,isDemo=false){if(!raw||raw.format!=="nspanel-design-catalog"||raw.version!==1||typeof raw.panelId!=="string"||!Array.isArray(raw.flows)||raw.flows.length>10000||!Array.isArray(raw.devices)||raw.devices.length>10000||!Array.isArray(raw.slots)||raw.slots.length!==8)throw Error("Ongeldige ontwerpcatalogus");
+const clear=document.createElement("button");clear.textContent="Originele tegel gebruiken";clear.disabled=!c;clear.onclick=()=>{if(!discardPending())return;components=components.filter(x=>x.slot!==selected);studioDraft=true;formPending=false;render();status("Originele tegel hersteld in het ontwerp.")};const actions=document.createElement("div");actions.className="actions";actions.append(save,clear);p.append(actions)}
+function load(raw,isDemo=false){if(studioMode&&(studioDraft||formPending)&&!confirm("Huidig runtime-ontwerp vervangen? Exporteer eerst als je het wilt bewaren."))return;if(!raw||raw.format!=="nspanel-design-catalog"||raw.version!==1||typeof raw.panelId!=="string"||!Array.isArray(raw.flows)||raw.flows.length>10000||!Array.isArray(raw.devices)||raw.devices.length>10000||!Array.isArray(raw.slots)||raw.slots.length!==8)throw Error("Ongeldige ontwerpcatalogus");
 const normalized=L.validateCatalog({...raw,format:"nspanel-device-catalog"});
 const original=new Map(raw.devices.map(d=>[d.id,d]));catalog={...normalized,devices:normalized.devices.map(d=>({...d,capabilitiesObj:Object.fromEntries(Object.entries(d.capabilitiesObj).map(([id,c])=>[id,{...c,setable:original.get(d.id)?.capabilitiesObj?.[id]?.setable===true,min:original.get(d.id)?.capabilitiesObj?.[id]?.min,max:original.get(d.id)?.capabilitiesObj?.[id]?.max,step:original.get(d.id)?.capabilitiesObj?.[id]?.step}]))})),flows:raw.flows.filter(f=>f&&typeof f.id==="string"&&typeof f.name==="string"&&typeof f.advanced==="boolean")};
 const manifest=raw.design?M.parse(raw.design,catalog.panelId):null;components=manifest?.components??[];rooms=manifest?.climate?.rooms??[];selectedRoom=0;demo=isDemo;studioDraft=false;formPending=false;values=new Map();selected=1;$("name").value=manifest?.name||"Mijn dashboard";$("demoMark").textContent=demo?"DEMO · geen echte apparaten of acties":"";$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";$("simulation").textContent="";render();status("Catalogus geladen.")}
@@ -82,7 +83,7 @@ function renderRoomPreview(){
  minus.id="room-minus";minus.textContent="−";plus.id="room-plus";plus.textContent="+";value.id="room-target";value.style.fontSize="32px";value.textContent=Number(target).toFixed(1).replace(".",",")+"°";
  function change(n){values.set(key(r.deviceId,"target_temperature"),Math.round(Math.min(max,Math.max(min,target+n*step))*10)/10);renderRoomPreview()}
  minus.onclick=()=>change(-1);plus.onclick=()=>change(1);row.append(minus,value,plus);box.append(row);
- const next=document.createElement("button");next.id="room-next";next.textContent=(selectedRoom+1)+"/"+rooms.length+" · Volgende »";next.disabled=rooms.length<2;next.onclick=()=>{selectedRoom=(selectedRoom+1)%rooms.length;renderRooms()};box.append(next);
+ const next=document.createElement("button");next.id="room-next";next.textContent=(selectedRoom+1)+"/"+rooms.length+" · Volgende »";next.disabled=rooms.length<2;next.onclick=()=>{if(!discardPending())return;selectedRoom=(selectedRoom+1)%rooms.length;renderRooms()};box.append(next);
  const hint=document.createElement("p");hint.className="hint";hint.textContent="SIMULATIE · temperatuurwijzigingen blijven per ruimte bewaard.";box.append(hint);
 }
 function roomChanged(){ studioDraft=true;formPending=false; $("output").value="";$("copy").disabled=true;renderRooms() }
@@ -91,9 +92,9 @@ function renderRooms(){
  $("add-room").disabled=!catalog||rooms.length>=8||!thermostats().some(d=>!rooms.some(r=>r.deviceId===d.id));
  rooms.forEach((r,i)=>{
   const row=document.createElement("div");row.className="actions";
-  const choose=document.createElement("button");choose.textContent=(i+1)+". "+r.label;choose.className=i===selectedRoom?"primary":"";choose.onclick=()=>{selectedRoom=i;renderRooms()};
-  const up=document.createElement("button");up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[rooms[i-1],rooms[i]]=[rooms[i],rooms[i-1]];selectedRoom=i-1;roomChanged()};
-  const del=document.createElement("button");del.textContent="Verwijder";del.onclick=()=>{rooms.splice(i,1);selectedRoom=Math.max(0,Math.min(selectedRoom,rooms.length-1));roomChanged()};
+  const choose=document.createElement("button");choose.textContent=(i+1)+". "+r.label;choose.className=i===selectedRoom?"primary":"";choose.onclick=()=>{if(!discardPending())return;selectedRoom=i;renderRooms()};
+  const up=document.createElement("button");up.textContent="↑";up.disabled=i===0;up.onclick=()=>{if(!discardPending())return;[rooms[i-1],rooms[i]]=[rooms[i],rooms[i-1]];selectedRoom=i-1;roomChanged()};
+  const del=document.createElement("button");del.textContent="Verwijder";del.onclick=()=>{if(!discardPending())return;rooms.splice(i,1);selectedRoom=Math.max(0,Math.min(selectedRoom,rooms.length-1));roomChanged()};
   row.append(choose,up,del);list.append(row);
  });
  const r=rooms[selectedRoom];if(r&&catalog){
@@ -108,7 +109,7 @@ function renderRooms(){
  }
  renderRoomPreview();
 }
-$("add-room").onclick=()=>{const d=thermostats().find(d=>!rooms.some(r=>r.deviceId===d.id));if(!d)return;rooms.push({deviceId:d.id,label:(d.zoneName||d.name).slice(0,24),heatDemand:null});selectedRoom=rooms.length-1;roomChanged()};
+$("add-room").onclick=()=>{if(!discardPending())return;const d=thermostats().find(d=>!rooms.some(r=>r.deviceId===d.id));if(!d)return;rooms.push({deviceId:d.id,label:(d.zoneName||d.name).slice(0,24),heatDemand:null});selectedRoom=rooms.length-1;roomChanged()};
 
 $("load").onclick=()=>{try{load(JSON.parse($("catalog").value))}catch(e){status(e.message,true)}};
 $("demo").onclick=()=>load({format:"nspanel-design-catalog",version:1,panelId:"demo",slots:[null,{type:"locked",label:"Avond"},null,null,null,null,null,null],design:null,flows:[{id:"evening",name:"Avondlicht",advanced:false}],devices:[{id:"th",name:"Adaptive Thermostat",zoneName:"Woonkamer",capabilities:["measure_temperature","target_temperature"],capabilitiesObj:{measure_temperature:{title:"Temperatuur",type:"number",units:"°C"},target_temperature:{title:"Doel",type:"number",units:"°C",setable:true,min:5,max:30,step:.5}}},{id:"trv",name:"Sonoff TRV",zoneName:"Slaapkamer",capabilities:["measure_temperature","target_temperature","alarm_heat"],capabilitiesObj:{measure_temperature:{title:"Temperatuur",type:"number",units:"°C"},target_temperature:{title:"Doel",type:"number",units:"°C",setable:true,min:5,max:30,step:.5},alarm_heat:{title:"Warmtevraag (voorbeeld)",type:"boolean"}}},{id:"light",name:"Hue lamp",zoneName:"Woonkamer",capabilities:["onoff","dim"],capabilitiesObj:{onoff:{title:"Aan/uit",type:"boolean",setable:true},dim:{title:"Dim",type:"number",setable:true}}}]},true);
