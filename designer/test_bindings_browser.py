@@ -46,6 +46,13 @@ window.addEventListener('DOMContentLoaded',()=>onHomeyReady(H));
 
 def route_asset(route):
     path=urlsplit(route.request.url).path
+    if path == "/api/design-bundle":
+        # Browser download contract only; real compilation is tested separately.
+        assert route.request.method == "POST"
+        assert route.request.headers.get("x-designer-token")
+        m = route.request.post_data_json["manifest"]
+        assert m["version"] == 2 and len(m["climate"]["rooms"]) == 2
+        return route.fulfill(status=200, content_type="application/zip", body=b"simulated bundle download")
     if path == "/homey.js":
         return route.fulfill(status=200,content_type="text/javascript",body=stub)
     if path == "/bindings":
@@ -123,6 +130,7 @@ with sync_playwright() as pw:
     designer.goto(origin+"/runtime")
     designer.locator("#demo").click()
     assert designer.locator("#export").is_disabled()
+    assert designer.locator("#bundle").is_disabled()
     designer.locator("#catalog").fill(raw_design)
     designer.locator("#load").click()
     designer.locator("#display-device").select_option("sensor")
@@ -196,6 +204,11 @@ with sync_playwright() as pw:
     assert parsed["version"]==2
     assert [r["deviceId"] for r in parsed["climate"]["rooms"]]==["sensor","bed"]
     assert parsed["climate"]["rooms"][1]["heatDemand"]=={"deviceId":"bed","capability":"alarm_heat"}
+    with designer.expect_download() as downloaded:
+        designer.locator("#bundle").click()
+    assert downloaded.value.suggested_filename == "nspanel-design.zip"
+    assert Path(downloaded.value.path()).read_bytes() == b"simulated bundle download"
+    assert settings.evaluate("window.savedConfig.design") is None
     settings.locator("#design-data").fill(v2)
     settings.locator("#design-import").click()
     assert settings.locator("#design-status").inner_text()=="designImported"
