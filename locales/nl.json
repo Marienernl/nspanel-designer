@@ -58,6 +58,13 @@
     "addPlayer": "Speler toevoegen",
     "noPlayers": "Nog geen spelers. Elk apparaat dat media afspeelt (Sonos, Apple TV, …) werkt.",
     "moveUp": "Omhoog",
-    "moveDown": "Omlaag"
+    "moveDown": "Omlaag",
+    "typeValue": "Apparaatwaarde (alleen lezen)",
+    "bindingExchange": "NSPanel Designer koppelingen",
+    "bindingHint": "Exporteer apparaatnamen, capabilities en tegelkoppelingen naar de lokale editor. Geen wachtwoorden of live waarden. Bewaar dit bestand privé. Importeer daarna alleen de gewijzigde waardetegels en klik Opslaan.",
+    "exportCatalog": "Catalogus exporteren",
+    "importBindings": "Koppelingen importeren",
+    "catalogReady": "Kopieer de JSON naar de lokale editor.",
+    "bindingsImported": "Koppelingen ingelezen. Controleer ze en klik Opslaan om ze toe te passen."
   }
 }
