@@ -16,8 +16,23 @@ jobs:
         run: |
           baseline=a47e6ca0bce9a061562b24a1f9f1a01fe28d5c76
           git merge-base --is-ancestor "$baseline" HEAD
-          git diff --exit-code "$baseline" HEAD -- firmware/ tft/ design/ scripts/upload-tft.ts lib/panel/PanelConnection.ts .homeycompose/ app.json package.json
-          echo "Original firmware, display assets, layout generator, transport, uploader and Homey identity unchanged."
+          git diff --exit-code "$baseline" HEAD -- firmware/ tft/ design/ scripts/upload-tft.ts lib/panel/PanelConnection.ts package.json .homeycompose/ ':(exclude).homeycompose/app.json'
+          # Permit only these authenticated additions, keeping every other manifest field pinned.
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          additions = {
+              "getDesignState": {"method": "GET", "path": "/design/:deviceId"},
+              "putDesignState": {"method": "PUT", "path": "/design/:deviceId"},
+          }
+          for path in (".homeycompose/app.json", "app.json"):
+              old = json.loads(subprocess.check_output(["git", "show", "a47e6ca0bce9a061562b24a1f9f1a01fe28d5c76:" + path]))
+              actual = json.loads(Path(path).read_text())
+              expected = {**old, "api": {**old["api"], **additions}}
+              if actual != expected:
+                  raise SystemExit("Unexpected Homey manifest change: " + path)
+          PY
+          echo "Original firmware, display assets, layout generator, transport, uploader and Homey identity unchanged; only approved design API routes added."
       - name: Check desktop exclusions
         run: |
           python -c "from pathlib import Path; p=set(Path('.homeyignore').read_text().splitlines()); assert {'designer/', '.designer/', '.venv/', 'design/', 'tft/', 'firmware/'} <= p"
