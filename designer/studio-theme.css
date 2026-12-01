@@ -53,3 +53,10 @@ body.studio .inspector-caption{font-size:11px;color:var(--muted);margin:0 0 8px}
 .icon-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:245px;overflow:auto;margin:8px 0}
 .icon-results button{padding:8px 3px;display:grid;justify-items:center;gap:4px;overflow:hidden}
 .icon-results button small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;font-size:10px}
+
+.preview-glyph{font-family:StudioHomeyIcons!important}
+body.studio .source .actions{margin:8px 0}
+body.studio .source p.hint{margin:6px 0}
+body.studio .tile.active{border-color:var(--accent);outline:1px solid var(--accent)}
+body.studio .panel:focus-within{border-color:#47566c}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
