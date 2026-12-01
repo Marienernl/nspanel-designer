@@ -49,6 +49,24 @@ class InstallPreflightTests(unittest.TestCase):
         c["design"] = None
         self.assertNotIn("previous-manifest.json", preflight(self.bundle, c, self.ref)[1])
 
+    def test_screen_change_report_and_legacy_catalog(self):
+        m = design()
+        m["version"] = 4
+        m["pages"].append("screensaver")
+        m["screen"] = {"screensaverMinutes": 5, "screensaverBrightness": 0}
+        raw = _pack(m, b"display", "a" * 64, sha(self.ref))
+        c = catalog()
+        c["screen"] = {"screensaverMinutes": 15, "screensaverBrightness": 25}
+        report, _ = preflight(raw, c, self.ref)
+        self.assertEqual(report["screenChange"], {"before": c["screen"], "after": m["screen"], "override": True})
+        c["design"] = m
+        report, _ = preflight(self.bundle, c, self.ref)
+        self.assertEqual(report["screenChange"], {"before": m["screen"], "after": c["screen"], "override": False})
+        del c["screen"]
+        c["design"] = None
+        report, _ = preflight(raw, c, self.ref)
+        self.assertIsNone(report["screenChange"]["before"])
+
     def test_wrong_panel_stale_devices_readonly_and_wrong_reference_refused(self):
         for c in ({**catalog(), "panelId": "other"}, {**catalog(), "devices": []},
                   {**catalog(), "panelId": "demo"}, {**catalog(), "version": 2}):
