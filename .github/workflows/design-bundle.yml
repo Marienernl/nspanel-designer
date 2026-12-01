@@ -1,0 +1,23 @@
+name: Design bundle integration
+on:
+  pull_request:
+    paths:
+      - 'designer/**'
+      - 'settings/designManifest.js'
+      - '.github/workflows/design-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: oven-sh/setup-bun@v2
+      - name: Install pinned nxwright
+        run: python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc'
+      - name: Test bundle schema, archive safety and actual HMI/TFT builds
+        run: python designer/test_design_bundle.py -v
