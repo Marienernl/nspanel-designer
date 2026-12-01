@@ -49,6 +49,8 @@ remains outstanding. Browser screenshot artifacts use synthetic devices.
 
 ## Candidate setup
 
+The Windows setup starter and local configuration assistant are described in [setup-assistant-nl.md](setup-assistant-nl.md). The assistant does not perform hardware tests or installation.
+
 Windows: install Git, Python 3.11+ (CI desktop baseline 3.13) and Bun.
 From the repository in PowerShell:
 
