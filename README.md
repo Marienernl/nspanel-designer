@@ -59,6 +59,10 @@ Open and save local projects, exchange Homey JSON files, search device names and
 
 Screen navigation, searchable layers, existing Homey component presets and icons, and a read-only focus preview. See [visual workflow](docs/studio-visual-nl.md). The panel runtime is unchanged.
 
+### First-time setup
+
+Windows users can run `designer/setup-windows.cmd` to install local desktop dependencies after explicit confirmation, then `designer/start-windows.cmd`. Studio includes a guided setup and manual physical-test checklist. See [setup assistant (Dutch)](docs/setup-assistant-nl.md). No automatic flashing or Homey installation.
+
 ### Start the designer
 
 Install Git, Python 3.11 or later and [Bun](https://bun.sh). From the repository directory on Windows (PowerShell):

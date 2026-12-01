@@ -229,6 +229,21 @@ def serve(designer, port, open_studio=False):
                 if url.path == "/studio":
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                if url.path == "/api/setup/check":
+                    from setup_check import report
+                    return self.reply(report())
+                if url.path == "/api/setup/test-report":
+                    from hardware_checks import template
+                    return self.reply(template(), filename="nspanel-hardware-test.json")
+                if url.path == "/setup.js":
+                    return self.reply((Path(__file__).parent / "setup.js").read_bytes(), "text/javascript; charset=utf-8")
+                if url.path == "/setup.css":
+                    return self.reply((Path(__file__).parent / "setup.css").read_bytes(), "text/css; charset=utf-8")
+                if url.path in ("/guide/hardware", "/guide/preflight", "/guide/setup"):
+                    guides = {"/guide/hardware": "hardware-test-nl.md",
+                              "/guide/preflight": "install-preflight-nl.md",
+                              "/guide/setup": "setup-assistant-nl.md"}
+                    return self.reply((ROOT / "docs" / guides[url.path]).read_bytes(), "text/plain; charset=utf-8")
                 if url.path == "/studio-theme.css":
                     return self.reply((Path(__file__).parent / "studio-theme.css").read_bytes(), "text/css; charset=utf-8")
                 if url.path == "/studio-icons.json":

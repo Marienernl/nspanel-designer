@@ -2,13 +2,13 @@
 setlocal
 cd /d "%~dp0.."
 if not exist ".venv\Scripts\python.exe" (
-  echo De Python-omgeving ontbreekt. Volg eerst de installatie in designer\README.md.
+  echo De Python-omgeving ontbreekt. Start eerst designer\setup-windows.cmd.
   pause
   exit /b 1
 )
 ".venv\Scripts\python.exe" -c "import nxwright, PIL, tomli_w" >nul 2>&1
 if errorlevel 1 (
-  echo Designer-afhankelijkheden ontbreken. Volg designer\README.md.
+  echo Designer-afhankelijkheden ontbreken. Start designer\setup-windows.cmd.
   pause
   exit /b 1
 )

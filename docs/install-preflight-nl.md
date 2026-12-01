@@ -57,5 +57,5 @@ onschadelijke testapparaten. Bij herstel: gebruik de eigen back-up van het
 vorige TFT en de vorige Homey-configuratie.
 
 Geen automatische flash, geen netwerkverkeer, geen API-sleutel of wachtwoord
-nodig voor deze preflight. Er is nog geen grafische installatie-assistent.
+nodig voor deze preflight. De [installatiehulp](setup-assistant-nl.md) begeleidt deze voorbereiding, maar verifieert geen fysieke resultaten en installeert niets.
 Bewaar de bestanden privé: manifests en rapport bevatten apparaat- en panel-ID's.
