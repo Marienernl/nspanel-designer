@@ -37,6 +37,10 @@ The runtime editor supports up to eight thermostats in one climate page. Build t
 
 The integrated Studio shares graphics and Homey bindings. Save an editable local project copy and re-open with a fresh Homey catalog. See [Homey-first design principles](docs/homey-first-nl.md), [Studio](docs/studio-nl.md) and [project snapshots](docs/projects-nl.md). The designer never replaces Homey's device logic or automation engine.
 
+### Generic Homey controls (v3)
+
+Existing tiles can trigger metadata-validated Homey capabilities: boolean toggles, stateless buttons, fixed numeric values and enum choices. No firmware or new touch protocol is required. See [generic controls](docs/generic-controls-nl.md).
+
 ### Start the designer
 
 Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):
