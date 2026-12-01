@@ -46,5 +46,7 @@ jobs:
         if: success()
         with:
           name: studio-alpha-screenshot
-          path: .designer/studio-alpha.png
+          path: |
+            .designer/studio-alpha.png
+            .designer/studio-alpha-preview.png
           if-no-files-found: error
