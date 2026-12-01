@@ -117,22 +117,22 @@ module.exports = {
 
   async putConfig({ homey, params, body }: { homey: any; params: { deviceId: string }; body: unknown }): Promise<DashboardConfig> {
     return withPanelWrite(params.deviceId, async () => {
-    const device = findPanel(homey, params.deviceId);
-    const previous = loadConfig({ dashboardConfig: device.getStoreValue('dashboardConfig'), nspanelConfig: device.getStoreValue('nspanelConfig') });
-    const raw = body && typeof body === 'object' ? body as Record<string, unknown> : {};
-    const hasDesign = Object.prototype.hasOwnProperty.call(raw, 'design');
-    const design = hasDesign ? (raw.design === null ? null : parseDesign(raw.design, params.deviceId)) : previous.design;
-    if (design && JSON.stringify(design) !== JSON.stringify(previous.design)) {
-      const [devices, flows] = await Promise.all([
-        listDevices(homey),
-        design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),
-      ]);
-      validateDesignTargets(design, devices, flows);
-    }
-    const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}) });
-    await device.setStoreValue('dashboardConfig', config);
-    await device.onConfigUpdated();
-    return config;
+      const device = findPanel(homey, params.deviceId);
+      const previous = loadConfig({ dashboardConfig: device.getStoreValue('dashboardConfig'), nspanelConfig: device.getStoreValue('nspanelConfig') });
+      const raw = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+      const hasDesign = Object.prototype.hasOwnProperty.call(raw, 'design');
+      const design = hasDesign ? (raw.design === null ? null : parseDesign(raw.design, params.deviceId)) : previous.design;
+      if (design && JSON.stringify(design) !== JSON.stringify(previous.design)) {
+        const [devices, flows] = await Promise.all([
+          listDevices(homey),
+          design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),
+        ]);
+        validateDesignTargets(design, devices, flows);
+      }
+      const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}) });
+      await device.setStoreValue('dashboardConfig', config);
+      await device.onConfigUpdated();
+      return config;
     });
   },
 
