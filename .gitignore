@@ -10,3 +10,6 @@
 # icon font build env
 scripts/icon-font/.venv/
 __pycache__/
+
+# native designer working copy and build artifacts
+/.designer/
