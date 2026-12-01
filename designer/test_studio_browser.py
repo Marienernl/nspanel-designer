@@ -131,6 +131,7 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator('[data-preset="value"]').click()
             expect(runtime.locator("#display")).to_have_value("value")
             expect(runtime.locator("#action")).to_have_value("none")
+            expect(page.locator("#save-guide")).to_contain_text("Pas de gewijzigde instellingen toe")
             assert runtime.locator("#tile-advanced").evaluate("el => el.open") is False
             expect(runtime.locator("#unit")).to_be_hidden()
             if screenshot:
@@ -148,8 +149,9 @@ with tempfile.TemporaryDirectory() as work:
             page.locator('#screen-nav button[data-screen="climate"]').click()
             expect(page.locator("#screen")).to_have_value("moods")
             expect(page.locator("#notice")).to_contain_text("Homey-instellingen eerst toe")
-            runtime.get_by_role("button", name="Tegel opslaan").click()
+            runtime.get_by_role("button", name="Tegel toepassen").click()
             expect(geom.locator(".object.selected")).to_contain_text("21,5°C")
+            expect(page.locator("#save-guide")).to_contain_text("Open Homey en projecten")
             assert runtime.locator("#tile-advanced").evaluate("el => el.open") is True
             runtime.locator("#label").fill("Niet bewaren")
             runtime.locator("#tile-props").get_by_role("button", name="Annuleren").click()
@@ -163,6 +165,7 @@ with tempfile.TemporaryDirectory() as work:
             x.fill(str(old + 2))
             x.press("Tab")
             expect(page.locator("#save-graphics")).to_be_enabled()
+            expect(page.locator("#save-guide")).to_contain_text("Klik Ontwerp opslaan")
             before = page.request.get(url + "/api/state?page=moods").json()["revision"]
             page.locator("#focus-preview").click()
             expect(page.locator("#runtime-box")).to_be_hidden()
@@ -184,6 +187,7 @@ with tempfile.TemporaryDirectory() as work:
             page.locator("#open-design").click()
             page.locator("#save-graphics").click()
             expect(geom.locator("#status")).to_contain_text("nxwright check geslaagd", timeout=30000)
+            expect(page.locator("#save-guide")).to_contain_text("Open Homey en projecten")
             page.locator("#open-manage").click()
             runtime.locator("#export").click()
             manifest = json.loads(runtime.locator("#output").input_value())
@@ -206,7 +210,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#climate-section")).to_be_visible(timeout=30000)
             runtime.locator("#add-room").click()
             runtime.locator("#room-label").fill("Woonkamer")
-            runtime.get_by_role("button", name="Ruimte opslaan").click()
+            runtime.get_by_role("button", name="Ruimte toepassen").click()
             expect(geom.locator("#overlays")).to_contain_text("WOONKAMER")
             runtime.locator("#room-plus").click()
             expect(geom.locator("#overlays")).to_contain_text("22,0°")
@@ -242,6 +246,7 @@ with tempfile.TemporaryDirectory() as work:
             assert len(exported["climate"]["rooms"]) == 1
             runtime.locator("#save-project").click()
             expect(runtime.locator("#status")).to_contain_text("Projectkopie opgeslagen", timeout=60000)
+            expect(page.locator("#save-guide")).to_be_hidden()
             saved_project = Path(runtime.locator("#project-path").inner_text())
             assert saved_project.is_relative_to(Path(work))
             assert (saved_project / "source" / "app.toml").is_file()
@@ -262,9 +267,11 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#catalogInfo")).to_contain_text("1 apparaten")
             runtime.locator("#restore-project").click()
             expect(runtime.locator("#status")).to_contain_text("Projectkoppelingen geladen")
+            expect(runtime.locator("main")).not_to_have_attribute("inert", "")
             previous_revision = page.request.get(url + "/api/project/manifest").json()["revision"]
             expect(runtime.locator("#save-project")).to_have_text("Project bijwerken")
             runtime.locator("#name").fill("Bijgewerkt")
+            expect(page.locator("#save-guide")).to_contain_text("Bewaar een projectkopie")
             runtime.locator("#save-project").click()
             expect(runtime.locator("#status")).to_contain_text("Project bijgewerkt")
             assert page.request.get(url + "/api/project/manifest").json()["manifest"]["name"] == "Bijgewerkt"

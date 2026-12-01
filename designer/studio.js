@@ -27,8 +27,13 @@
     const gs=$("graphics-status"),rs=$("runtime-status"),r=runtime();
     gs.textContent=state?.busy?"Grafisch: bezig":state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
     gs.dataset.state=state?.dirty?"dirty":state?.page&&!state.busy?"saved":"";
-    const info=r?.summary();rs.textContent=!info?"Homey: laden":info.busy?"Homey: bezig":info.pending?"Homey: toepassen":info.draft?"Homey: ontwerp gewijzigd":info.demo?"Homey: demo":info.loaded?"Homey: catalogus geladen":"Homey: niet gekoppeld";
+    const info=r?.summary();rs.textContent=!info?"Homey: laden":info.busy?"Homey: bezig":info.pending?"Homey: instellingen toepassen":info.demo?"Homey: demo":info.draft&&info.loaded?"Homey: project bewaren":info.loaded?"Homey: catalogus geladen":"Homey: niet gekoppeld";
     rs.dataset.state=info?.pending||info?.draft?"dirty":info?.loaded&&!info.demo?"saved":"";
+    const guide=$("save-guide");
+    const next=info?.pending?(workspace==="design"?"Pas de gewijzigde instellingen toe in het rechterpaneel.":"Ga naar Ontwerpen en pas de gewijzigde instellingen toe."):state?.dirty?(workspace==="design"?"Klik Ontwerp opslaan om de grafische wijzigingen te bewaren.":"Ga naar Ontwerpen en klik Ontwerp opslaan."):info?.draft&&info.demo?"Laad echte Homey-gegevens via Homey en projecten om je ontwerp te bewaren.":info?.draft&&info.loaded?(workspace==="manage"?"Bewaar een projectkopie of werk het geopende project bij.":"Open Homey en projecten om je projectkopie te bewaren."):"";
+    const guideText=next?"Volgende stap: "+next:"";
+    if(guide.textContent!==guideText)guide.textContent=guideText;
+    guide.hidden=!next||workspace==="install";
     $("geometry-heading").textContent=labels[screens.indexOf(page)];
     $("geometry-mode").textContent=mode==="native"?"Geavanceerde editor":"Visueel ontwerpen";
     document.body.classList.toggle("no-context",!["moods","climate","screensaver"].includes(page));
