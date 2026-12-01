@@ -25,7 +25,10 @@ function moodsText(name, config, ctx) {
   if (name === 'title') return ctx.labels.moods;
   const m = /^([il])(\d\d)$/.exec(name);
   if (!m) return '';
-  const tile = (config.moods || [])[Number(m[2]) - 1];
+  const slot = Number(m[2]);
+  const custom = config.design?.components.find(c=>c.slot===slot);
+  if (custom) return m[1] === 'i' ? ctx.display(custom.icon) : [custom.label,custom.display.kind==='value'?'…'+custom.display.unit:''].filter(Boolean).join('\n');
+  const tile = (config.moods || [])[slot - 1];
   if (!tile) return '';
   if (m[1] === 'i') return ctx.display(tile.icon);
   if (tile.type === 'value') return [String(tile.label || '').slice(0, 10), '…' + (tile.unit || '')].filter(Boolean).join('\n');
