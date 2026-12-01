@@ -263,8 +263,8 @@ class NSPanelDevice extends Homey.Device {
     await this.panel.call('set_clock_format', { h24: s.timeFormat !== 'h:mm A' });
     await this.panel.call('set_button_mode', { button: 'left', relay: this.config.buttons.left === 'relay' });
     await this.panel.call('set_button_mode', { button: 'right', relay: this.config.buttons.right === 'relay' });
-    await this.panel.call('send_command', { cmd: `ss_min=${this.config.screen.screensaverMinutes}` });
-    await this.panel.call('send_command', { cmd: `ss_dim=${this.config.screen.screensaverBrightness}` });
+    await this.panel.call('send_command', { cmd: `ss_min=${effectiveScreen(this.config).screensaverMinutes}` });
+    await this.panel.call('send_command', { cmd: `ss_dim=${effectiveScreen(this.config).screensaverBrightness}` });
   }
 
   private sleep(ms: number): Promise<void> {
