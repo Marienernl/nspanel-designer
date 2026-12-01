@@ -1,0 +1,87 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from design_bundle import _pack, sha, json_bytes
+from install_preflight import preflight, prepare
+from test_design_bundle import manifest
+from server import FIRMWARE
+
+
+def catalog():
+    return {"format": "nspanel-design-catalog", "version": 1, "panelId": "panel-test",
+            "slots": [{"type": "locked", "label": "Legacy"}] + [None] * 7,
+            "design": manifest(), "flows": [],
+            "devices": [{"id": "lamp", "name": "Lamp", "capabilities": ["dim"],
+                         "capabilitiesObj": {"dim": {"type": "number", "setable": True,
+                             "getable": True, "min": 0, "max": 1, "step": 0.05}}}]}
+
+
+def design():
+    m = manifest()
+    m["version"] = 3
+    m["components"] = [{"slot": 1, "label": "Dim", "icon": "", "display": {"kind": "label"},
+                        "action": {"kind": "capability", "deviceId": "lamp", "capability": "dim",
+                                   "mode": "set", "value": 0.5}}]
+    return m
+
+
+class InstallPreflightTests(unittest.TestCase):
+    def setUp(self):
+        self.ref = b"reference TFT for unit tests"
+        self.bundle = _pack(design(), b"test display", "a" * 64, sha(self.ref))
+
+    def test_preflight_returns_only_expected_files(self):
+        c = catalog()
+        c["token"] = "private-token"
+        report, files = preflight(self.bundle, c, self.ref)
+        self.assertEqual(report["occupied"], [1])
+        self.assertEqual(report["manifestVersion"], 3)
+        self.assertEqual(report["variant"], "standard")
+        self.assertTrue(report["offlineOnly"])
+        self.assertFalse(report["hardwareVerified"])
+        self.assertEqual(files["display.tft"], b"test display")
+        self.assertEqual(files["reference-original.tft"], self.ref)
+        self.assertEqual(set(files), {"display.tft", "manifest.json", "reference-original.tft",
+                                     "previous-manifest.json", "preflight.json"})
+        self.assertNotIn(b"private-token", b"".join(files.values()))
+        c["design"] = None
+        self.assertNotIn("previous-manifest.json", preflight(self.bundle, c, self.ref)[1])
+
+    def test_wrong_panel_stale_devices_readonly_and_wrong_reference_refused(self):
+        for c in ({**catalog(), "panelId": "other"}, {**catalog(), "devices": []},
+                  {**catalog(), "panelId": "demo"}, {**catalog(), "version": 2}):
+            with self.subTest(c=c), self.assertRaises(ValueError):
+                preflight(self.bundle, c, self.ref)
+        c = catalog()
+        c["devices"][0]["capabilitiesObj"]["dim"]["setable"] = False
+        with self.assertRaises(ValueError):
+            preflight(self.bundle, c, self.ref)
+        with self.assertRaisesRegex(ValueError, "reference TFT"):
+            preflight(self.bundle, catalog(), b"another TFT")
+
+    def test_prepare_atomic_new_directory_and_no_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / "design.zip"
+            bundle.write_bytes(_pack(design(), b"display", "a" * 64, sha(FIRMWARE.read_bytes())))
+            cat = root / "catalog.json"
+            cat.write_bytes(json_bytes(catalog()))
+            output = root / "install"
+            report = prepare(bundle, cat, output)
+            self.assertEqual(report["occupied"], [1])
+            self.assertEqual((output / "display.tft").read_bytes(), b"display")
+            with self.assertRaisesRegex(ValueError, "new output"):
+                prepare(bundle, cat, output)
+            self.assertEqual((output / "display.tft").read_bytes(), b"display")
+            cat.write_bytes(json_bytes({**catalog(), "devices": []}))
+            failed = root / "failed"
+            with self.assertRaises(ValueError):
+                prepare(bundle, cat, failed)
+            self.assertFalse(failed.exists())
+            self.assertEqual(set(p.name for p in root.iterdir()), {"design.zip", "catalog.json", "install"})
+
+
+if __name__ == "__main__":
+    unittest.main()
