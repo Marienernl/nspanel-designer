@@ -61,11 +61,12 @@ do not change cover geometry without adjusting and testing ESPHome.
 
 ## Flashing
 
-Do not deploy the rebuilt TFT until the physical device has been verified with
-the unmodified roundtrip TFT. The compiler output differs in binary form from
-the original. To deploy after verification, make a backup of the original
-TFT and use Tim's upload helper with the rebuilt file at its expected path;
-see the upstream README. This editor deliberately never uploads firmware.
+Follow the [staged hardware test guide (Dutch, Windows)](../docs/hardware-test-nl.md).
+First confirm the original TFT works, then upload an unmodified nxwright
+roundtrip from a fresh workspace, then test an edited TFT. The compiler output
+is not byte-identical to the original. Use Tim's upload helper with the
+explicit file option so the original TFT is never overwritten. This editor
+deliberately never uploads firmware.
 
 Keep backups of `.designer/source/` before larger edits. To start over, stop
 the server and rename both `.designer/source/` and `.designer/artwork/`; the next start extracts the original HMI.
