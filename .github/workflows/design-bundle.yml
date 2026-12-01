@@ -4,6 +4,8 @@ on:
     paths:
       - 'designer/**'
       - 'settings/designManifest.js'
+      - 'tft/**'
+      - 'design/**'
       - '.github/workflows/design-bundle.yml'
 permissions:
   contents: read
