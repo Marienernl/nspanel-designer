@@ -1,0 +1,35 @@
+name: Editable artwork integration
+on:
+  push:
+    branches: ['feature/editable-artwork']
+    paths:
+      - 'designer/**'
+      - '.github/workflows/editable-artwork.yml'
+  pull_request:
+    paths:
+      - 'designer/**'
+      - '.github/workflows/editable-artwork.yml'
+permissions:
+  contents: read
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install editor and browser dependencies
+        run: |
+          python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc' playwright
+          python -m playwright install --with-deps chromium
+      - name: Test original HMI artwork, browser and TFT compilation
+        run: python designer/test_artwork.py -v
+      - name: Check existing component editor
+        run: |
+          python designer/test_native.py -v
+          python designer/test_browser.py

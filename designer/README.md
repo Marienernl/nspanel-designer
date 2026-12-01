@@ -17,6 +17,21 @@ py -3 -m venv .venv
 Open http://127.0.0.1:8765 in Chrome or Edge. On Linux/macOS, substitute
 `python3 -m venv .venv` and `.venv/bin/python`.
 
+## Artwork mode (optional dependencies)
+
+Install [Bun](https://bun.sh) and the Chromium renderer once, in addition to the native designer setup:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install playwright
+.\.venv\Scripts\python.exe -m playwright install chromium
+```
+
+Open **Ontwerplagen bewerken** in the editor (or `http://127.0.0.1:8765/artwork`). The artwork mode reads the original fitted `PAGES` from `design/layout.ts` using Bun. It uses Tim's actual `renderPage` function to regenerate the normal, active and hidden picture variants. The editing canvas shows approximate sample data; the saved native preview comes from nxwright.
+
+Select a card, round button or static label and drag, resize or adjust its properties. Explicit bindings move and scale the associated existing Nextion components and touch zones, while preserving their names, IDs and code. Timer preset labels and the nested notification card follow their parent. Add decorative cards or static labels (no new actions). Existing functional artwork cannot be deleted. Boot artwork and firmware-controlled cover geometry are protected in this mode.
+
+Saving requires confirmation and regenerates the entire page's background variants. This replaces any manually imported pictures used by that page. It validates the source and rolls back on errors. Existing picture IDs and file formats are retained. The source and artwork metadata live in `.designer/source/` and `.designer/artwork/`; back up both together. Only the original layer geometry and supported properties are editable, not arbitrary gradients or bitmap content. The Homey settings preview and upstream `design/layout.ts` are not rewritten.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
@@ -33,16 +48,15 @@ Open http://127.0.0.1:8765 in Chrome or Edge. On Linux/macOS, substitute
 5. Build HMI and TFT with the original TFT firmware. The generated artifacts
    are in `.designer/build/` and can be downloaded from the editor.
 
-Backgrounds and buttons baked into a page's pictures are not movable Nextion
-objects. Replace an existing picture using an image with the same dimensions,
-which retains the resource ID. If the picture is shared or has state variants,
-check all affected screens and update corresponding variants separately.
-This is not yet a full visual recreation of Tim's TypeScript artwork editor.
+In the native component mode, backgrounds and buttons baked into page pictures
+are not movable Nextion objects. Use the artwork mode for those original
+layers and their variants, or replace a picture manually using an image with
+the same dimensions. Manual replacements can be overwritten by artwork saves.
 Adding/removing/renaming functional components and editing events are deliberately
 not supported: those operations require coordinated Homey and ESPHome changes.
 
-Moving a touchzone does not move the graphic underneath it, and vice versa.
-Keep artwork and touchzones aligned. Media cover placement is firmware-defined;
+In native component mode, moving a touchzone does not move the graphic
+underneath it; use the artwork mode for coordinated changes. Media cover placement is firmware-defined;
 do not change cover geometry without adjusting and testing ESPHome.
 
 ## Flashing
@@ -54,13 +68,15 @@ TFT and use Tim's upload helper with the rebuilt file at its expected path;
 see the upstream README. This editor deliberately never uploads firmware.
 
 Keep backups of `.designer/source/` before larger edits. To start over, stop
-the server and rename that folder; the next start extracts the original HMI.
+the server and rename both `.designer/source/` and `.designer/artwork/`; the next start extracts the original HMI.
 
 ## Tests
 
 `python designer/test_native.py -v` exercises the real HMI, page rendering,
 validation, source preservation and compilation. Browser testing uses
 Playwright (`pip install playwright`, `python -m playwright install chromium`,
-then `python designer/test_browser.py`). CI runs both.
+then `python designer/test_browser.py`). With Bun also installed, run
+`python designer/test_artwork.py -v` to test linked touch areas, artwork
+variants, persistence, browser editing and compilation. CI runs these tests.
 
 The server listens on localhost only. Do not expose it on the network.

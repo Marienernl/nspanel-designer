@@ -193,6 +193,14 @@ class Designer:
 
 def serve(designer, port):
     token = secrets.token_urlsafe(24)
+    artwork = None
+
+    def get_artwork():
+        nonlocal artwork
+        if artwork is None:
+            from artwork import Artwork
+            artwork = Artwork(designer)
+        return artwork
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, body, mime="application/json", status=200, filename=None):
@@ -216,6 +224,15 @@ def serve(designer, port):
                 if url.path == "/":
                     html = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                if url.path == "/artwork":
+                    html = (Path(__file__).parent / "artwork.html").read_text(encoding="utf-8")
+                    return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                if url.path == "/api/artwork":
+                    return self.reply(get_artwork().state(q.get("page", ["climate"])[0]))
+                if url.path.startswith("/artwork-font/"):
+                    name = url.path.split("/")[-1]
+                    if name in ("materialdesignicons-webfont.ttf", "Inter-Regular.ttf", "Inter-ExtraLight.ttf", "Inter-Light.ttf", "Inter-Medium.ttf"):
+                        return self.reply((ROOT / "design/fonts" / name).read_bytes(), "font/ttf")
                 if url.path == "/api/state":
                     return self.reply(designer.state(q.get("page", ["home"])[0]))
                 if url.path == "/api/preview":
@@ -241,6 +258,8 @@ def serve(designer, port):
                 if not 0 < int(self.headers.get("Content-Length", "0")) <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/artwork/save":
+                    return self.reply(get_artwork().save(body["page"], body["revision"], body["operations"], body.get("overwrite", False)))
                 if self.path == "/api/save":
                     return self.reply(designer.save(body["page"], body["revision"], body["changes"]))
                 if self.path == "/api/replace-picture":

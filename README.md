@@ -15,6 +15,7 @@ A community fork of [Tim Broddin's NSPanel for Homey](https://github.com/TimBrod
 - Import the original HMI and edit its real Nextion components without manually copying coordinates into Nextion Editor.
 - Move and resize components with smart alignment guides, grid snapping, an EU safe-area guide and undo/redo.
 - Edit supported text, font, colour and placement properties; inspect touchzones and replace existing picture resources.
+- Open **Ontwerplagen** to edit the original cards, round buttons and baked-in labels, with their associated Nextion fields and touch areas moving together. Rebuild all existing picture variants without changing resource IDs.
 - Save changes directly to Nextion source files, validate them with [nxwright](https://github.com/nixiewright/nxwright), and render an actual Nextion preview.
 - Build downloadable HMI and TFT files with the original TFT firmware while keeping component identities and existing event scripts intact.
 
@@ -32,7 +33,7 @@ py -3 -m venv .venv
 
 Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The original HMI is extracted into `.designer/source/` on the first run; edited source is reused on subsequent starts. Built files are saved in `.designer/build/`. See the [designer guide](designer/README.md) for setup, source ownership, testing and limitations.
 
-**Development status:** HMI import, component editing, native preview and TFT compilation have passed integration and browser tests. The rebuilt TFT is not byte-identical to the original and has not been verified on physical hardware. Static background artwork is not yet a freely editable layer; new functional components, live Homey data in the preview and direct Wi-Fi deployment are not yet supported. Keep the original TFT as a backup and verify the unmodified roundtrip on hardware before deploying edited designs.
+**Development status:** HMI import, component editing, native preview and TFT compilation have passed integration and browser tests. The rebuilt TFT is not byte-identical to the original and has not been verified on physical hardware. The artwork editor regenerates Tim's original background layers, not arbitrary bitmap contents. New functional components, live Homey data in the preview and direct Wi-Fi deployment are not yet supported. Keep the original TFT as a backup and verify the unmodified roundtrip on hardware before deploying edited designs.
 
 ## Original NSPanel for Homey dashboard
 
@@ -147,7 +148,7 @@ Flow cards: show or clear a notification, go to a page, play a sound, wake the s
 
 ## Changing the display design
 
-Use [NSPanel Designer](designer/README.md) to edit the extracted Nextion project and compile an updated TFT, or follow Tim's original workflow below. The designer's working source is independent of the TypeScript artwork generator; changes are not automatically synchronized between them.
+Use [NSPanel Designer](designer/README.md) to edit the extracted Nextion project and compile an updated TFT, or follow Tim's original workflow below. The designer uses the original TypeScript artwork generator for the editable layers, with workspace-local overrides. It does not rewrite `design/layout.ts` or automatically sync the Homey configuration preview.
 
 ### Original TypeScript and Nextion Editor workflow
 

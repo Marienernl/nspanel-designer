@@ -1,0 +1,139 @@
+"""Artwork roundtrip tests on the actual upstream HMI and a real browser."""
+import copy
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from urllib.request import urlopen
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+from server import Designer, ORIGINAL, FIRMWARE, digest
+from artwork import Artwork
+
+
+def edit(state, layer_id, **values):
+    return {"action": "edit", "id": layer_id, "values": values}
+
+
+def item(state, name):
+    return next(i["attrs"] for i in state["items"] if i["name"] == name)
+
+
+class ArtworkTest(unittest.TestCase):
+    def test_artwork_roundtrip(self):
+        with tempfile.TemporaryDirectory() as work:
+            d = Designer(work)
+            art = Artwork(d)
+            original = [digest(p.read_bytes()) for p in (ORIGINAL, FIRMWARE)]
+            events = {p.relative_to(d.source): p.read_bytes() for p in d.source.rglob("*.nx")}
+            app = (d.source / "app.toml").read_bytes()
+            # Verify every base picture mapping, and all explicit links.
+            for page in [p["name"] for p in art.layout["pages"] if p["name"] != "boot"]:
+                s = art.state(page)
+                names = {i["name"] for i in s["items"]}
+                for bound in s["links"].values():
+                    self.assertTrue(set(bound) <= names, (page, bound, names))
+                for name in s["pictures"].values():
+                    with Image.open(d.picture_path(name)) as im:
+                        self.assertEqual(im.size, (480,320), (page, name))
+            s = art.state("climate")
+            plus = next(l for l in s["layers"] if l["id"] == "button:2")
+            x = item(s,"plus")["x"]
+            result = art.save("climate",s["revision"],[edit(s,"button:2",x=plus["x"]+5)])
+            self.assertEqual(item(result,"plus")["x"],x+5)
+            self.assertNotEqual(s["hashes"],result["hashes"])
+            self.assertFalse(result["externalChange"])
+            with self.assertRaises(ValueError):
+                art.save("climate",s["revision"],[edit(s,"button:2",x=plus["x"]+6)])
+            with self.assertRaises(ValueError):
+                art.save("climate",result["revision"],[edit(result,"button:2",x=999)])
+            self.assertEqual(result["revision"],art.state("climate")["revision"])
+            # Normal + active backgrounds are both regenerated, while
+            # navigation keeps its original identity.
+            home = art.state("home")
+            music = next(l for l in home["layers"] if l["id"]=="button:2")
+            moved = art.save("home",home["revision"],[edit(home,"button:2",y=music["y"]-6)])
+            self.assertEqual(set(moved["hashes"]),{"home","home-on"})
+            self.assertTrue(all(home["hashes"][k]!=moved["hashes"][k] for k in home["hashes"]))
+            self.assertEqual(item(moved,"nav_med")["y"],item(home,"nav_med")["y"]-6)
+            # Regenerate normal/bare artwork for media without moving firmware cover.
+            media = art.state("media")
+            btn = next(l for l in media["layers"] if l["id"]=="button:1")
+            moved_media = art.save("media",media["revision"],[edit(media,"button:1",y=btn["y"]-3)])
+            self.assertEqual(set(moved_media["hashes"]),{"media","media-bare"})
+            self.assertNotEqual(media["hashes"]["media"],moved_media["hashes"]["media"])
+            self.assertEqual(item(moved_media,"cover_ic"),item(media,"cover_ic"))
+            # Nested static label must follow the timer preset card.
+            timer = art.state("timer")
+            card = next(l for l in timer["layers"] if l["id"]=="card:0")
+            label = next(l for l in timer["layers"] if l["id"]=="label:0")
+            moved_timer = art.save("timer",timer["revision"],[edit(timer,"card:0",y=card["y"]-4)])
+            self.assertEqual(next(l for l in moved_timer["layers"] if l["id"]=="label:0")["y"],label["y"]-4)
+            self.assertEqual(item(moved_timer,"add1")["y"],item(timer,"add1")["y"]-4)
+            # Persist across process restarts.
+            self.assertEqual(Artwork(Designer(work)).state("home")["layers"],moved["layers"])
+            self.assertEqual(events,{p.relative_to(d.source):p.read_bytes() for p in d.source.rglob("*.nx")})
+            self.assertEqual(app,(d.source/"app.toml").read_bytes())
+            self.assertEqual(original,[digest(p.read_bytes()) for p in (ORIGINAL,FIRMWARE)])
+            self.assertTrue(d.build()["sha256"])
+            print("Artwork: mappings, linked touches, timer labels, normal/on/bare resources, restart, original code/IDs and TFT build passed.")
+
+    def test_browser(self):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1",0))
+            port=sock.getsockname()[1]
+        url=f"http://127.0.0.1:{port}"
+        with tempfile.TemporaryDirectory() as work:
+            server=subprocess.Popen([sys.executable,str(Path(__file__).with_name("server.py")),"--work",work,"--port",str(port)])
+            try:
+                for _ in range(120):
+                    try:
+                        with urlopen(url,timeout=1) as r:
+                            if r.status==200: break
+                    except OSError:
+                        time.sleep(.25)
+                else:
+                    self.fail("Server failed to start")
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch()
+                    tab=browser.new_page(viewport={"width":1440,"height":900})
+                    errors=[]
+                    tab.on("pageerror",lambda e: errors.append(str(e)))
+                    tab.on("dialog",lambda d:d.accept())
+                    tab.goto(url+"/artwork")
+                    tab.locator("#pages button").first.wait_for()
+                    self.assertEqual(tab.locator("#pages button").count(),8)
+                    tab.locator("#layers button",has_text="Knop · plus").click()
+                    self.assertIn("plus",tab.locator("#linked").inner_text())
+                    field=tab.locator("#props input[type=number]").first
+                    old=int(field.input_value())
+                    field.fill(str(old-5));field.press("Tab")
+                    tab.locator("#undo").click()
+                    self.assertEqual(int(tab.locator("#props input[type=number]").first.input_value()),old)
+                    tab.locator("#redo").click()
+                    self.assertEqual(int(tab.locator("#props input[type=number]").first.input_value()),old-5)
+                    with tab.expect_response(lambda response: response.url.endswith("/api/artwork/save"), timeout=60000) as saving:
+                        tab.locator("#save").click()
+                    response = saving.value
+                    self.assertTrue(response.ok, response.text())
+                    tab.wait_for_function("document.querySelector('#status').textContent.includes('nxwright check geslaagd')",timeout=10000)
+                    tab.locator("#preview").click()
+                    tab.wait_for_function("document.querySelector('#exact').naturalWidth===480")
+                    tab.locator("#preview").click()
+                    tab.locator("#addLabel").click()
+                    self.assertEqual(tab.locator(".shape.selected").inner_text(),"Text")
+                    tab.locator("#remove").click()
+                    self.assertFalse(tab.locator(".shape.selected").count())
+                    self.assertFalse(errors,errors)
+                    browser.close()
+            finally:
+                server.terminate()
+                server.wait(timeout=10)
+        print("Artwork browser: navigation, layer properties, undo/redo, save, native preview and decorative layer editing passed.")
+
+if __name__=="__main__":
+    unittest.main()
