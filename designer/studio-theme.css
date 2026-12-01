@@ -41,6 +41,8 @@ body.studio .library-grid button{display:flex;flex-direction:column;align-items:
 body.studio .library-grid button small{font-size:10px;color:var(--muted)}
 body.studio .library-grid button span{font-size:16px;color:var(--accent)}
 body.studio .json-details summary{cursor:pointer;font-size:12px;color:var(--muted);margin:9px 0}
+body.studio #tile-advanced{border-top:1px solid var(--border);margin-top:12px;padding-top:4px}
+body.studio #tile-advanced>summary{cursor:pointer;color:var(--muted);font-size:12px;padding:8px 0}
 body.studio .tile{min-height:76px;padding:6px;gap:5px;border-radius:8px}
 body.studio .tile .value{font-size:13px;line-height:1.2}
 body.studio .tile small{font-size:10px}
