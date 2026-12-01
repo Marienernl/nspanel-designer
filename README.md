@@ -21,6 +21,10 @@ A community fork of [Tim Broddin's NSPanel for Homey](https://github.com/TimBrod
 
 The original Homey configuration and firmware remain available as before. You can continue using Tim's original display workflow instead of the designer.
 
+### Homey component library
+
+Use the existing eight Moods tiles to show read-only device values alongside flows and switches. The local **Homey-koppelingen** editor offers a component library with device/capability selection and a guarded catalog exchange with Homey settings. No new TFT or ESPHome firmware is needed for these bindings. The preview uses sample values; Homey provides the live values on the panel. See the [binding guide](docs/homey-bindings.md).
+
 ### Start the designer
 
 Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):
