@@ -54,7 +54,7 @@ const deviceOptions=[["","Kies een apparaat"],...catalog.devices.map(d=>[d.id,[d
 const displayDevice=select("display-device",deviceOptions,d?.deviceId),cap=select("capability",[],d?.capability);
 const unit=input("unit",d?.unit||"",8),decimals=select("decimals",[["0","0"],["1","1"],["2","2"]],String(d?.decimals??1)),scale=select("scale",[["1","Ongewijzigd"],["100","× 100"]],String(d?.scale??1));
 const action=select("action",[["none","Geen actie"],["toggle","Aan/uit schakelen"],["flow","Start Flow"],["capability","Homey-capability bedienen"]],a?.kind||"none");
-const target=select("action-device",[["","Kies een schakelbaar apparaat"],...catalog.devices.filter(d=>d.capabilitiesObj?.onoff?.type==="boolean"&&d.capabilitiesObj.onoff.setable===true).map(d=>[d.id,d.name])],a?.deviceId);
+const target=select("action-device",[["","Kies een schakelbaar apparaat"],...catalog.devices.filter(d=>d.capabilitiesObj?.onoff?.type==="boolean"&&d.capabilitiesObj.onoff.setable===true&&d.capabilitiesObj.onoff.getable!==false).map(d=>[d.id,d.name])],a?.deviceId);
 const flow=select("flow",[["","Kies een Flow"],...catalog.flows.map((f,i)=>[String(i),f.name+(f.advanced?" (Advanced)":"")])],a?.kind==="flow"?String(catalog.flows.findIndex(f=>f.id===a.flowId&&f.advanced===a.advanced)):"");
 p.append(field("Label",label),field("Homey-icoon (optioneel, bestaand glyph)",icon),field("Weergave",display));
 const valueBox=document.createElement("div");valueBox.append(field("Apparaat",displayDevice),field("Capability",cap),field("Eenheid",unit),field("Decimalen",decimals),field("Schaal",scale));
