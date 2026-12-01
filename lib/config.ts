@@ -132,6 +132,9 @@ export function normalizeConfig(raw: unknown): DashboardConfig {
   };
 }
 
+// An optional designer screen overlay uses the exact existing Homey settings.
+export const effectiveScreen = (config: DashboardConfig): ScreenConfig => config.design?.screen ?? config.screen;
+
 export const defaultConfig = (): DashboardConfig => normalizeConfig({});
 
 export function migrateLegacy(legacy: unknown): DashboardConfig {
