@@ -30,16 +30,17 @@
     $("geometry-heading").textContent=labels[screens.indexOf(page)];
     $("geometry-mode").textContent=mode==="native"?"Componenten":"Ontwerplagen";
     for(const [name,b] of navButtons){b.disabled=blocked;b.classList.toggle("active",name===page);if(name===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
-    $("focus-preview").disabled=blocked;
+    $("focus-preview").disabled=focusPreview?switching:blocked;
     $("focus-preview").setAttribute("aria-pressed",String(focusPreview));
     $("focus-preview").textContent=focusPreview?"Terug naar editor":"Voorbeeldmodus";
-    $("open-project").disabled=blocked||$("project-list").value===activeProject;
-    $("project-list").disabled=switching;
+    $("open-project").disabled=focusPreview||blocked||$("project-list").value===activeProject;
+    $("project-list").disabled=switching||focusPreview;
     $("screen").disabled=blocked;
     $("native").disabled=focusPreview||(blocked&&!(failed&&mode==="artwork"));
     $("artwork").disabled=focusPreview||blocked||page==="boot";
     $("save-graphics").disabled=focusPreview||blocked||!state?.dirty;
     $("link").disabled=focusPreview||blocked||page!=="moods"||selectedSlot===null||!runtime();
+    $("native").setAttribute("aria-pressed",String(mode==="native"));$("artwork").setAttribute("aria-pressed",String(mode==="artwork"));
     $("native").classList.toggle("active",mode==="native");
     $("artwork").classList.toggle("active",mode==="artwork");
     $("screen").value=page;
@@ -109,9 +110,9 @@
     }catch(e){switching=false;$("geometry-box").inert=false;$("runtime-box").inert=false;notice(e.message,true);refresh();}
   };
   function setFocusPreview(next){
-    const g=geometry();if(!g||g.status().busy)return;
+    const g=geometry();if(next&&(!g||g.status().busy))return;
     focusPreview=next;document.body.classList.toggle("focus-preview",next);
-    g.setCleanPreview(next);
+    g?.setCleanPreview(next);
     notice(next?"Voorbeeldmodus: fictieve waarden, geen bediening of opslag.":"Terug in de editor. Je ontwerp en selectie zijn behouden.");
     refresh();
   }
