@@ -196,6 +196,8 @@ def serve(designer, port, open_studio=False):
     artwork = None
     base_work = designer.work
     project_root = base_work / "projects"
+    from studio_upload import StudioUpload
+    uploader = StudioUpload(base_work)
 
     def get_artwork():
         nonlocal artwork
@@ -205,7 +207,7 @@ def serve(designer, port, open_studio=False):
         return artwork
 
     class Handler(BaseHTTPRequestHandler):
-        def reply(self, body, mime="application/json", status=200, filename=None, update_action=None):
+        def reply(self, body, mime="application/json", status=200, filename=None, update_action=None, upload_stage=None):
             if mime == "application/json":
                 body = json.dumps(body).encode()
             self.send_response(status)
@@ -219,6 +221,8 @@ def serve(designer, port, open_studio=False):
             self.send_header("Content-Security-Policy", "frame-ancestors 'self'" if embedded else "frame-ancestors 'none'")
             if update_action is not None:
                 self.send_header("X-Designer-Update-Action", update_action)
+            if upload_stage is not None:
+                self.send_header("X-Designer-Upload-Stage", upload_stage)
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
@@ -311,6 +315,16 @@ def serve(designer, port, open_studio=False):
                 if not 0 < int(self.headers.get("Content-Length", "0")) <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/tft/status":
+                    return self.reply(uploader.status())
+                if self.path == "/api/tft/acknowledge":
+                    return self.reply(uploader.acknowledge(body.get("outcome")))
+                if uploader.active():
+                    raise ValueError("TFT-overdracht bezig. Wacht tot het proces is gestopt.")
+                if self.path == "/api/tft/start":
+                    return self.reply(uploader.start(body, designer.source))
+                if self.path == "/api/homey/publish" and uploader.process is not None and uploader.outcome != "display_checked":
+                    raise ValueError("Controleer eerst het fysieke scherm; publiceer niet na een onzekere TFT-overdracht.")
                 if self.path in ("/api/homey/panels", "/api/homey/catalog", "/api/homey/publish"):
                     from homey_connection import HomeyClient
                     client = HomeyClient(body.get("address"), body.get("key"))
@@ -337,6 +351,7 @@ def serve(designer, port, open_studio=False):
                         fingerprint(target)
                     next_designer = Designer(target)
                     next_designer.app()
+                    uploader.discard()
                     designer = next_designer
                     artwork = None
                     token = secrets.token_urlsafe(24)
@@ -344,10 +359,12 @@ def serve(designer, port, open_studio=False):
                 if self.path == "/api/install/prepare":
                     from install_preflight import build_installation
                     import zipfile
+                    uploader.discard()
                     raw = build_installation(designer, body["manifest"], body["catalog"], body.get("installedDisplaySha256"))
                     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                         action = json.loads(archive.read("preflight.json"))["updatePlan"]["action"]
-                    return self.reply(raw, "application/zip", filename="nspanel-install.zip", update_action=action)
+                    stage = uploader.prepare(raw, designer.source)
+                    return self.reply(raw, "application/zip", filename="nspanel-install.zip", update_action=action, upload_stage=stage)
                 if self.path == "/api/project/save":
                     from projects import save_project
                     return self.reply(save_project(designer, body["manifest"], project_root))
