@@ -8,17 +8,19 @@ import { pad2 } from '../panel/text';
 export type DisplayBinding = {kind:'label'} | {
   kind:'value'; deviceId:string; capability:string; unit:string; decimals:number; scale:1|100;
 };
-export type DesignAction = {kind:'none'} | {kind:'toggle';deviceId:string} | {kind:'flow';flowId:string;advanced:boolean};
+export type CapabilityAction = {kind:'capability';deviceId:string;capability:string;mode:'toggle'|'press'|'set';value?:number|string};
+export type DesignAction = CapabilityAction | {kind:'none'} | {kind:'toggle';deviceId:string} | {kind:'flow';flowId:string;advanced:boolean};
 export interface DesignComponent {slot:number; label:string; icon:string; display:DisplayBinding; action:DesignAction}
 export interface ClimateRoom {deviceId:string; label:string; heatDemand:CapabilityRef|null}
 export interface DesignManifest {
-  format:'nspanel-design'; version:1|2; template:'soft-dark-eu-v1'; panelId:string; name:string;
+  format:'nspanel-design'; version:1|2|3; template:'soft-dark-eu-v1'; panelId:string; name:string;
   pages:['moods']|['moods','climate']; components:DesignComponent[];
   climate?: {rooms:ClimateRoom[]};
 }
 interface ManifestContract {
   parse(raw:unknown,panelId?:string):DesignManifest;
   tileLabel(component:DesignComponent,value:unknown,lang:Lang):string;
+  validateCapabilityAction(action:CapabilityAction,device:unknown):CapabilityAction;
   validateTargets(manifest:DesignManifest,devices:Record<string,unknown>,flows:unknown[]):DesignManifest;
 }
 // One data contract runs in the browser and the Homey runtime.
@@ -36,6 +38,10 @@ export function designRefs(design:DesignManifest|null|undefined):CapabilityRef[]
   for (const c of design?.components ?? []) {
     if (c.display.kind==='value') {
       const ref={deviceId:c.display.deviceId,capability:c.display.capability};
+      refs.set(keyOf(ref),ref);
+    }
+    if (c.action.kind==='capability'&&c.action.mode!=='press') {
+      const ref={deviceId:c.action.deviceId,capability:c.action.capability};
       refs.set(keyOf(ref),ref);
     }
     if (c.action.kind==='toggle') {
@@ -58,8 +64,25 @@ export function designRefs(design:DesignManifest|null|undefined):CapabilityRef[]
 export class DesignRuntime {
   private readonly slots = new Map<number,DesignComponent>();
   private readonly busy = new Set<number>();
+  private readonly busyTargets = new Set<string>();
+  private readonly actionDevices = new Map<string,unknown>();
+  private metadataEpoch=0;
   constructor(design:DesignManifest|null|undefined) {
     for (const c of design?.components ?? []) this.slots.set(c.slot,c);
+  }
+  clearActionMetadata():void { this.metadataEpoch++;this.actionDevices.clear(); }
+  async refreshActionMetadata(getDevice:(id:string)=>Promise<unknown>):Promise<void> {
+    this.clearActionMetadata();
+    const epoch=this.metadataEpoch;
+    const ids=new Set<string>();
+    for(const c of this.slots.values()) if(c.action.kind==='capability') ids.add(c.action.deviceId);
+    await Promise.all([...ids].map(async id=>{
+      try {
+        const device=await getDevice(id);
+        const d=device as {id?:string;driverId?:string};
+        if(epoch===this.metadataEpoch&&d?.id===id&&d.driverId!=='nspanel'&&!String(d.driverId).endsWith(':nspanel')) this.actionDevices.set(id,device);
+      } catch { /* Missing metadata deliberately leaves the action disabled. */ }
+    }));
   }
   owns(slot:number):boolean { return this.slots.has(slot); }
   props(values:ReadonlyMap<string,unknown>,lang:Lang,pics:TilePictures|null,momentary:ReadonlySet<number>):Record<string,string> {
@@ -71,7 +94,9 @@ export class DesignRuntime {
       p['moods.l'+n+'.txt']=contract.tileLabel(c,value,lang);
       if (pics) {
         const active=c.action.kind==='toggle'?values.get(c.action.deviceId+':onoff')===true:
-          c.action.kind==='flow'&&momentary.has(slot-1);
+          c.action.kind==='capability'?(c.action.mode==='press'?momentary.has(slot-1):
+            c.action.mode==='toggle'?values.get(keyOf(c.action))===true:
+            values.get(keyOf(c.action))===c.action.value):c.action.kind==='flow'&&momentary.has(slot-1);
         p['moods.i'+n+'.picc']=p['moods.l'+n+'.picc']=String(active?pics.on:pics.off);
       }
     }
@@ -86,6 +111,9 @@ export class DesignRuntime {
     if (!c) return null;
     const revert={revertTile:slot-1};
     if (c.action.kind==='none'||this.busy.has(slot)) return revert;
+    const target=c.action.kind==='capability'?keyOf(c.action):c.action.kind==='toggle'?c.action.deviceId+':onoff':null;
+    if(target&&this.busyTargets.has(target))return revert;
+    if(target)this.busyTargets.add(target);
     this.busy.add(slot);
     try {
       if (c.action.kind==='toggle') {
@@ -95,11 +123,23 @@ export class DesignRuntime {
         // Return to confirmed state until Homey publishes the new value.
         return revert;
       }
+      if(c.action.kind==='capability') {
+        const a=c.action;
+        contract.validateCapabilityAction(a,this.actionDevices.get(a.deviceId));
+        let value:unknown=a.mode==='press'?true:a.value;
+        if(a.mode==='toggle'){
+          const current=homey.getCapability(a.deviceId,a.capability);
+          if(typeof current!=='boolean')return {...revert,error:'Device state unavailable'};
+          value=!current;
+        }
+        await homey.setCapability(a.deviceId,a.capability,value);
+        return a.mode==='press'?{momentaryTile:slot-1}:revert;
+      }
       await homey.triggerFlow(c.action.flowId,c.action.advanced);
       return {momentaryTile:slot-1};
     } catch (error) {
       return {...revert,error:(error as Error).message||String(error)};
-    } finally { this.busy.delete(slot); }
+    } finally { this.busy.delete(slot);if(target)this.busyTargets.delete(target); }
   }
 }
 export function legacyTiles(moods:Array<MoodTile|null>,design:DesignManifest|null|undefined):Array<MoodTile|null> {
