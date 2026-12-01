@@ -46,6 +46,14 @@
       "method": "PUT",
       "path": "/config/:deviceId"
     },
+    "getDesignState": {
+      "method": "GET",
+      "path": "/design/:deviceId"
+    },
+    "putDesignState": {
+      "method": "PUT",
+      "path": "/design/:deviceId"
+    },
     "getMoods": {
       "method": "GET",
       "path": "/moods"
