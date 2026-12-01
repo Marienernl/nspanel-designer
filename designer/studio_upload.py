@@ -21,6 +21,10 @@ class StudioUpload:
         self.process = None
         self.folder = None
         self.outcome = None
+        self.marker = self.base_work / "tft-transfer-pending.json"
+
+    def pending(self):
+        return self.marker.exists()
 
     def active(self):
         return self.process is not None and self.process.poll() is None
@@ -51,7 +55,7 @@ class StudioUpload:
     def start(self, body, source):
         if self.active():
             raise ValueError("Er loopt al een TFT-overdracht.")
-        if self.process is not None and self.outcome is None:
+        if self.pending() or (self.process is not None and self.outcome is None):
             raise ValueError("Controleer eerst de vorige overdracht op het fysieke scherm.")
         stage = self.stage
         if not stage or body.get("stageId") != stage["id"]:
@@ -77,10 +81,17 @@ class StudioUpload:
         try:
             display = folder / "display.tft"
             display.write_bytes(stage["display"])
+            # Reserve before launching: a server restart must not silently permit another transfer.
+            with self.marker.open("x", encoding="utf-8") as marker:
+                json.dump({"panelIp": panel, "panelId": stage["manifest"]["panelId"], "folder": folder.name}, marker)
             with (folder / "progress.jsonl").open("wb") as log:
                 process = subprocess.Popen([bun, str(ROOT / "designer" / "tft_transport.ts"), panel, host, str(display)],
                                            cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        except FileExistsError:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise ValueError("Er bestaat al een openstaande TFT-overdracht.") from None
         except Exception:
+            # Keep the marker if launch was attempted. Require manual recovery.
             shutil.rmtree(folder, ignore_errors=True)
             raise
         self.folder, self.process, self.outcome = folder, process, None
@@ -89,7 +100,8 @@ class StudioUpload:
 
     def status(self):
         if self.process is None:
-            return {"state": "idle", "active": False, "hardwareVerified": False, "requestedOffset": 0}
+            return {"state": "recovery_required" if self.pending() else "idle", "active": False,
+                    "hardwareVerified": False, "requestedOffset": 0, "restartUncertain": self.pending()}
         code = self.process.poll()
         offset, size, last = 0, 0, "connecting"
         with (self.folder / "progress.jsonl").open("rb") as log:
@@ -116,9 +128,16 @@ class StudioUpload:
                 "lastEvent": last, "exitCode": code, "outcome": self.outcome}
 
     def acknowledge(self, outcome):
-        if self.process is None or self.active() or outcome not in ("display_checked", "recovery_checked"):
+        if self.active() or outcome not in ("display_checked", "recovery_checked"):
             raise ValueError("Controleer eerst het gestopte proces en het fysieke scherm.")
+        if self.process is None:
+            if not self.pending() or outcome != "recovery_checked":
+                raise ValueError("Controleer na een herstart eerst dat de oude uploader is gestopt en het paneel veilig is.")
+            self.marker.unlink()
+            self.outcome = outcome
+            return {"state": "closed", "active": False, "hardwareVerified": False, "requestedOffset": 0, "outcome": outcome}
         if self.process.returncode != 0 and outcome != "recovery_checked":
             raise ValueError("Volg eerst de herstelprocedure.")
         self.outcome = outcome
+        self.marker.unlink(missing_ok=True)
         return self.status()
