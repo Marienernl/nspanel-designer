@@ -28,6 +28,13 @@ jobs:
           bun-version: latest
       - name: Install original app dependencies
         run: bun install
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original icon-font test dependencies
+        run: |
+          python -m venv scripts/icon-font/.venv
+          scripts/icon-font/.venv/bin/python -m pip install fonttools skia-pathops picosvg
       - name: Run runtime and regression tests
         run: bun test
       - name: Type check Homey app
