@@ -28,8 +28,7 @@ export class ClimateRooms {
     this.rooms=rooms.slice(0,8);
     this.index=0;
     this.info.clear();
-    this.ready=false;
-    this.token=0;
+    if(this.ready)this.rotate();else this.token=0;
   }
   setInfo(id:string,info:RoomInfo):void { this.info.set(id,info); }
   disconnect():void { this.ready=false;this.token=0; }
@@ -51,8 +50,8 @@ export class ClimateRooms {
     const target=usable?raw:null;
     const p=buildClimateProps({lang,current,target,thermostat:info??null,outside});
     const nl=lang==='nl';
-    p['climate.room_lbl.txt']=room?truncate(room.label.toUpperCase(),24):'';
-    p['climate.room.txt']=room?truncate(info?.name??room.label,24):'';
+    p['climate.room_lbl.txt']=room?truncate((room.label||info?.zone||info?.name||'').toUpperCase(),24):'';
+    p['climate.room.txt']=room?truncate(info?.name||room.label,24):'';
     const measured=room?.heatDemand?values.get(key(room.heatDemand.deviceId,room.heatDemand.capability)):undefined;
     const status=typeof measured==='boolean'?(measured?(nl?'Warmtevraag':'Heat demand'):(nl?'Geen warmtevraag':'No heat demand')):
       current!==null&&target!==null?(target>current+0.05?(nl?'Warmte gewenst':'Heat requested'):(nl?'Op temperatuur':'At temperature')):(nl?'Geen actuele waarde':'No current value');
@@ -74,7 +73,8 @@ export class ClimateRooms {
       return {refreshRooms:true};
     }
     if(ev.action==='room_next') {
-      if(!this.ready||ev.component!==String(this.token)) return {refreshRooms:true};
+      if(!this.ready){this.ready=true;this.rotate();return {refreshRooms:true};}
+      if(ev.component!==String(this.token)) return {refreshRooms:true};
       if(this.rooms.length) this.index=(this.index+1)%this.rooms.length;
       this.rotate();
       return {refreshRooms:true};
