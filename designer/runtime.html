@@ -32,7 +32,7 @@ if(!studioMode)$("manual-catalog").open=true;
 let studioDraft=false,formPending=false,projectBusy=false,installBusy=false,screenOverride=null,screenPending=false,projectRevision=null;
 let homeyBusy=false,homeySession=null,liveRevision=null,livePanelId=null,remoteDesignConflict=false;
 let uploadStage=null,uploadBackupSha=null,uploadBusy=false,uploadTimer=null,uploadStatusBusy=false;
-let installPlan=null,installTarget=null,installDisplayOutcome=null,installTransferState=null,installNextAction=null;
+let installPlan=null,installTarget=null,installDisplayOutcome=null,installTransferState=null,installNextAction=null,installTransferId=null,installRemoteDesign=null;
 const busy=()=>buildingBundle||projectBusy||installBusy||homeyBusy||uploadBusy;
 function reportBusy(){$("save-project").disabled=busy()||!catalog||demo;$("restore-project").disabled=busy()||!catalog||demo;connectionButtons();refreshInstallGuide();if(studioMode)window.parent.Studio?.runtimeState();}
 function notifyRuntime(){refreshInstallGuide();if(studioMode)window.parent.Studio?.runtimeState();}
@@ -262,7 +262,7 @@ $("homey-load").onclick=()=>runHomey(async()=>{
    M.validateTargets(M.make(panel,$("name").value,components,rooms,screenOverride),next.devices,next.flows);
    const remoteChanged=JSON.stringify(catalog.design??null)!==JSON.stringify(raw.design??null);
    remoteDesignConflict=remoteDesignConflict||remoteChanged;
-   catalog=next;values=new Map();$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";render();
+   catalog=next;if(installTarget?.panelId===panel)installRemoteDesign=raw.design==null?null:M.parse(raw.design,panel);values=new Map();$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";render();
    homeyStatus(remoteChanged?"Gegevens vernieuwd. Het ontwerp in Homey is gewijzigd; je lokale ontwerp is behouden. Controleer dit vóór installatie.":"Gegevens vernieuwd. Je lokale ontwerp is behouden.");
  }else{
    if(!load(raw)){homeyStatus("Ophalen geannuleerd. Het huidige ontwerp is behouden.");return;}
@@ -348,7 +348,7 @@ $("homey-publish").onclick=()=>{
    try{
      const result=await requestHomey("publish",homeySession,manifest.panelId,{manifest,revision});
      if(!result||typeof result.revision!=="string"||!/^[a-f0-9]{64}$/.test(result.revision)||JSON.stringify(M.parse(result.design,manifest.panelId))!==JSON.stringify(manifest))throw Error("Homey bevestigt het ontwerp niet.");
-     liveRevision=result.revision;catalog.design=result.design;refreshInstallGuide();
+     liveRevision=result.revision;catalog.design=result.design;if(installTarget?.panelId===manifest.panelId)installRemoteDesign=M.parse(result.design,manifest.panelId);refreshInstallGuide();
      info.textContent="Instellingen gepubliceerd en bevestigd door Homey. Controleer de werking op je NSPanel.";
    }catch(e){liveRevision=null;info.textContent=e.message+" Vernieuw eerst de Homey-gegevens en controleer de actuele instellingen.";throw e;}
  });
@@ -399,11 +399,11 @@ $("prepare-install").onclick=async()=>{
   };
   const action=response.headers.get("X-Designer-Update-Action");
   const stage=response.headers.get("X-Designer-Upload-Stage");
-  download(await response.blob(),"nspanel-install.zip");installPlan=action||"unknown";installTarget=manifest;installDisplayOutcome=null;$("update-plan-status").textContent=messages[action]||messages.unknown;if(stage&&installedDisplaySha256){uploadStage=stage;uploadBackupSha=installedDisplaySha256;$("upload-controls").hidden=false;updateUploadButtons();}status("Installatie-ZIP gereed. Bekijk preflight.json. Nog niets geïnstalleerd.");
+  download(await response.blob(),"nspanel-install.zip");installPlan=action||"unknown";installTarget=manifest;installDisplayOutcome=null;installTransferId=stage;installRemoteDesign=fresh.design==null?null:M.parse(fresh.design,manifest.panelId);$("update-plan-status").textContent=messages[action]||messages.unknown;if(stage&&installedDisplaySha256){uploadStage=stage;uploadBackupSha=installedDisplaySha256;$("upload-controls").hidden=false;updateUploadButtons();}status("Installatie-ZIP gereed. Bekijk preflight.json. Nog niets geïnstalleerd.");
  }catch(e){status(e.message,true)}finally{installBusy=false;document.querySelector("main").inert=false;reportBusy();}
 };
 function resetInstallGuide(){
- installPlan=null;installTarget=null;installDisplayOutcome=null;installTransferState=null;
+ installPlan=null;installTarget=null;installDisplayOutcome=null;installTransferState=null;installTransferId=null;installRemoteDesign=null;
  refreshInstallGuide();
 }
 function refreshInstallGuide(){
@@ -442,11 +442,11 @@ function refreshInstallGuide(){
      marks.display=installDisplayOutcome==="display_checked"?"gereed":"niet nodig";
      if(installPlan==="display-only"){
        marks.settings="niet nodig";choose("Scherm door jou gecontroleerd. De Homey-instellingen hoeven niet te veranderen.","Terug naar ontwerpen",()=>studioMode?window.parent.Studio?.setWorkspace("design"):$("runtime-controls").scrollIntoView());
-     }else if(JSON.stringify(catalog.design??null)===JSON.stringify(installTarget)){
+     }else if(JSON.stringify(installRemoteDesign)===JSON.stringify(installTarget)){
        marks.settings="gereed";choose("De Homey-instellingen komen overeen met het ontwerp. Controleer de werking op het paneel.","Terug naar ontwerpen",()=>studioMode?window.parent.Studio?.setWorkspace("design"):$("runtime-controls").scrollIntoView());
      }else{
        marks.settings="volgende";
-       const climateChanged=Boolean(catalog.design?.climate)!==Boolean(installTarget.climate);
+       const climateChanged=Boolean(installRemoteDesign?.climate)!==Boolean(installTarget.climate);
        choose(climateChanged?"Schakel Homey weer in. De klimaatvariant is gewijzigd: importeer de instellingen handmatig vanuit het installatiepakket.":"Schakel Homey indien nodig weer in, vernieuw de gegevens en publiceer de instellingen via Homey en projecten.","Naar Homey-instellingen",manage);
      }
    }
@@ -473,7 +473,7 @@ async function tftRequest(endpoint,body={}){
  const data=await response.json();if(!response.ok)throw Error(data.error||"TFT-controle mislukt.");return data;
 }
 function showUploadStatus(data,force=false){
- installTransferState=data.state;if(data.outcome)installDisplayOutcome=data.outcome;
+ installTransferState=data.state;if(installTransferId&&data.transferId===installTransferId&&data.outcome)installDisplayOutcome=data.outcome;
  const dialog=$("upload-dialog"),pending=["verify_display","recovery_required"].includes(data.state);
  if((data.active||pending)&&studioMode)window.parent.Studio?.showTransfer();
  uploadBusy=Boolean(data.active||pending);
