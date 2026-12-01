@@ -1,6 +1,7 @@
 'use strict';
 
 import { DashboardConfig, loadConfig, normalizeConfig } from './lib/config';
+import { parseDesign, validateDesignTargets } from './lib/design/DesignRuntime';
 import homeyIcons from './lib/homeyIcons.json';
 import { fetchCalendar, parseUpcoming } from './lib/sources/calendar';
 
@@ -17,8 +18,7 @@ function findPanel(homey: any, deviceId: string): any {
   return device;
 }
 
-module.exports = {
-  async getDevices({ homey }: { homey: any }): Promise<Record<string, unknown>> {
+async function listDevices(homey: any): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
     for (const device of homey.drivers.getDriver('nspanel').getDevices()) {
       const { id } = device.getData();
@@ -39,11 +39,23 @@ module.exports = {
         iconUrl: d.iconObj?.url ?? null,
         capabilities: d.capabilities ?? [],
         capabilitiesObj: Object.fromEntries(Object.entries(d.capabilitiesObj ?? {})
-          .map(([c, o]: [string, any]) => [c, { title: o?.title ?? c, units: o?.units ?? '', type: o?.type ?? '' }])),
+          .map(([c, o]: [string, any]) => [c, { title: o?.title ?? c, units: o?.units ?? '', type: o?.type ?? '', setable: o?.setable === true }])),
       };
     }
     return result;
-  },
+  }
+
+async function listFlows(homey: any): Promise<Array<{ id: string; name: string; advanced: boolean }>> {
+    const api = await appApi(homey);
+    const [flows, advanced] = await Promise.all([api.flow.getFlows(), api.flow.getAdvancedFlows()]);
+    return [
+      ...Object.values(flows as Record<string, any>).map((f) => ({ id: f.id, name: f.name, advanced: false })),
+      ...Object.values(advanced as Record<string, any>).map((f) => ({ id: f.id, name: f.name, advanced: true })),
+    ].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+module.exports = {
+  async getDevices({ homey }: { homey: any }): Promise<Record<string, unknown>> { return listDevices(homey); },
 
   // Icons a chip or mood tile can use: the Homey icon font on the panel (lib/homeyIcons.json).
   async getIcons(): Promise<Record<string, string>> {
@@ -57,7 +69,18 @@ module.exports = {
 
   async putConfig({ homey, params, body }: { homey: any; params: { deviceId: string }; body: unknown }): Promise<DashboardConfig> {
     const device = findPanel(homey, params.deviceId);
-    const config = normalizeConfig(body);
+    const previous = loadConfig({ dashboardConfig: device.getStoreValue('dashboardConfig'), nspanelConfig: device.getStoreValue('nspanelConfig') });
+    const raw = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    const hasDesign = Object.prototype.hasOwnProperty.call(raw, 'design');
+    const design = hasDesign ? (raw.design === null ? null : parseDesign(raw.design, params.deviceId)) : previous.design;
+    if (design && JSON.stringify(design) !== JSON.stringify(previous.design)) {
+      const [devices, flows] = await Promise.all([
+        listDevices(homey),
+        design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),
+      ]);
+      validateDesignTargets(design, devices, flows);
+    }
+    const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}) });
     await device.setStoreValue('dashboardConfig', config);
     await device.onConfigUpdated();
     return config;
@@ -71,14 +94,7 @@ module.exports = {
       .sort((a, b) => (a.zone + a.name).localeCompare(b.zone + b.name));
   },
 
-  async getFlows({ homey }: { homey: any }): Promise<Array<{ id: string; name: string; advanced: boolean }>> {
-    const api = await appApi(homey);
-    const [flows, advanced] = await Promise.all([api.flow.getFlows(), api.flow.getAdvancedFlows()]);
-    return [
-      ...Object.values(flows as Record<string, any>).map((f) => ({ id: f.id, name: f.name, advanced: false })),
-      ...Object.values(advanced as Record<string, any>).map((f) => ({ id: f.id, name: f.name, advanced: true })),
-    ].sort((a, b) => a.name.localeCompare(b.name));
-  },
+  async getFlows({ homey }: { homey: any }): Promise<Array<{ id: string; name: string; advanced: boolean }>> { return listFlows(homey); },
 
   async postCalendarTest({ homey, body }: { homey: any; body: { url?: string } }): Promise<Array<{ start: string; allDay: boolean; title: string }>> {
     const ics = await fetchCalendar(String(body?.url ?? '').trim());
