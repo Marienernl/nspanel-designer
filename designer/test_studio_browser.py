@@ -25,6 +25,8 @@ CATALOG = {
     ]
 }
 
+subprocess.run([sys.executable, str(Path(__file__).with_name("test_homey_connection.py"))], check=True)
+
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
