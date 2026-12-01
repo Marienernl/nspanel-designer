@@ -40,6 +40,10 @@ direct in de bron opgeslagen zoals voorheen.
 Kopiëren en plakken van JSON blijft als alternatief beschikbaar. Een demo
 kan niet worden geëxporteerd of geïnstalleerd.
 
+## Eerste configuratie
+
+Gebruik Installatiehulp voor de lokale vereisten, catalogusimport, projectkopie, fysieke checklist en herstelvoorbereiding. Zie [installatiehulp](setup-assistant-nl.md).
+
 ## Schermbeveiliging
 
 Selecteer Screensaver om klok, donker scherm, wachttijd en helderheid in het ontwerp te regelen. De bestaande Homey-instellingen kunnen worden behouden. Zie [schermbeveiliging](screensaver-nl.md). Bij alleen instellingen is manifestimport voldoende; grafische wijzigingen vereisen een passend TFT.
