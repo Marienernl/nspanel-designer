@@ -131,6 +131,12 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator('[data-preset="value"]').click()
             expect(runtime.locator("#display")).to_have_value("value")
             expect(runtime.locator("#action")).to_have_value("none")
+            assert runtime.locator("#tile-advanced").evaluate("el => el.open") is False
+            expect(runtime.locator("#unit")).to_be_hidden()
+            if screenshot:
+                runtime.locator("#tile-props").screenshot(path=str(output.with_name("studio-tile-settings.png")), animations="disabled")
+            runtime.locator("#tile-advanced summary").first.click()
+            expect(runtime.locator("#unit")).to_be_visible()
             runtime.get_by_text("Kies een bestaand Homey-icoon", exact=True).click()
             runtime.get_by_role("searchbox", name="Zoek Homey-icoon").fill("thermostat")
             expect(runtime.locator(".icon-results button").first).to_be_visible(timeout=10000)
@@ -144,6 +150,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(page.locator("#notice")).to_contain_text("Homey-instellingen eerst toe")
             runtime.get_by_role("button", name="Tegel opslaan").click()
             expect(geom.locator(".object.selected")).to_contain_text("21,5°C")
+            assert runtime.locator("#tile-advanced").evaluate("el => el.open") is True
             runtime.locator("#label").fill("Niet bewaren")
             runtime.locator("#tile-props").get_by_role("button", name="Annuleren").click()
             expect(runtime.locator("#label")).to_have_value("Kamer")

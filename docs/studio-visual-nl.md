@@ -28,6 +28,9 @@ Flow, Apparaatfunctie en Vaste tekst. Dit zijn formulierpresets voor de bestaand
 acht tegels, geen nieuwe Nextion-objecten. Kies vervolgens het echte
 apparaat en de beschikbare apparaatfunctie. De bestaande validatie blijft
 verplicht en **Tegel opslaan** legt de koppeling in het ontwerp vast.
+De meestgebruikte velden staan direct in beeld. Open **Extra instellingen**
+voor een optioneel icoon, eenheid, decimalen en schaal. Bij een tegel met
+aangepaste waarden staat dit onderdeel automatisch open.
 
 De icoonkiezer laadt bij openen de bestaande Homey-glyphlijst en het
 meegeleverde Homey-lettertype. Zoek op de oorspronkelijke icoonsleutel.
