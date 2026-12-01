@@ -65,6 +65,19 @@
     "exportCatalog": "Export catalog",
     "importBindings": "Import bindings",
     "catalogReady": "Copy this JSON into the local editor.",
-    "bindingsImported": "Bindings imported. Review them, then click Save to apply."
+    "bindingsImported": "Bindings imported. Review them, then click Save to apply.",
+    "designTitle": "Optional designer layout",
+    "designHint": "Export the catalog to the local runtime editor. It contains device and Flow names and IDs. Keep it private. Actions activate only after Save.",
+    "designCatalog": "Export design catalog",
+    "designImport": "Import design",
+    "designDisable": "Restore original dashboard",
+    "designSlots": "designer tiles",
+    "designLegacy": "Original dashboard active",
+    "designCatalogReady": "Copy into the runtime editor.",
+    "designConfirm": "This design can switch devices and start Flows. Review its actions. Import?",
+    "designOverlap": "Existing tiles will be temporarily covered:",
+    "designImported": "Design loaded. Review actions and click Save.",
+    "designDisabled": "Original tiles restored. Click Save.",
+    "designOwned": "This tile is owned by the design."
   }
 }
