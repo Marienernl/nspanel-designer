@@ -202,6 +202,7 @@ class NSPanelDevice extends Homey.Device {
   private connect(): void {
     this.panel?.stop();
     this.climateRooms.disconnect();
+    this.renderer.remove(['climate.zz_room.val']);
     const s = this.getSettings();
     if (!s.host) {
       this.setUnavailable('No host configured').catch(this.error);
@@ -219,6 +220,7 @@ class NSPanelDevice extends Homey.Device {
     });
     this.panel.on('disconnected', () => {
       this.climateRooms.disconnect();
+      this.renderer.remove(['climate.zz_room.val']);
       this.setUnavailable('Disconnected from panel').catch(this.error);
     });
     this.panel.on('fatal', (message: string) => {
@@ -507,8 +509,10 @@ class NSPanelDevice extends Homey.Device {
   async onConfigUpdated(): Promise<void> {
     this.config = this.readConfig();
     this.designRuntime = new DesignRuntime(this.config.design);
+    this.configureClimateRooms();
     this.momentary.clear();
     this.renderer.reset();
+    this.render();
     this.refreshCalendar().catch(this.error);
     if (!this.panel?.connected) return;
     await this.pushPanelSettings();
