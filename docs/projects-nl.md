@@ -1,8 +1,8 @@
 # Lokale projectkopieën
 
-Open Studio via http://127.0.0.1:8765/studio. Laad de actuele ontwerpcatalogus
-van jouw Homey, pas je koppelingen toe en sla grafische wijzigingen op.
-Klik rechts op **Bewaar projectkopie**.
+Open Studio via http://127.0.0.1:8765/studio. Kies **Homey en projecten**,
+laad de actuele ontwerpcatalogus van jouw Homey, pas je koppelingen toe en
+sla grafische wijzigingen op. Kies **Opslaan als nieuw project**.
 
 De designer maakt een nieuwe map onder `.designer/projects/` (of onder de
 actieve werkruimte), met een unieke naam. De map bevat:
@@ -20,15 +20,19 @@ voor eventuele privétekst in het eigen grafische ontwerp.
 
 ## Heropenen
 
-Stop de bestaande lokale server. Start de designer vanuit de repository
-opnieuw met het pad dat bij het opslaan is getoond:
+Kies de kopie in de projectkiezer onder **Homey en projecten** en klik
+**Open project**. Dit wisselt de werkruimte voor de hele lokale server en
+maakt oude schrijfsessies ongeldig. Sluit daarom andere editortabbladen.
+
+Je kunt een kopie ook rechtstreeks openen door de server met het opgeslagen
+pad te starten:
 
 ```powershell
 .\.venv\Scripts\python.exe designer/server.py --work ".designer/projects/project-<id>"
 ```
 
 Open Studio opnieuw, importeer een actuele Homey-ontwerpcatalogus voor hetzelfde
-paneel en kies **Laad projectkoppelingen**. Het opgeslagen manifest wordt
+paneel en kies **Opgeslagen koppelingen laden**. Het opgeslagen manifest wordt
 gecontroleerd tegen de geladen catalogus en weigert een ander paneel, ontbrekende
 apparaten of ongeschikte capabilities. Het project kan daarna worden bewerkt,
 opnieuw gekopieerd of geëxporteerd naar de bestaande ontwerp-ZIP.
@@ -36,6 +40,6 @@ De manifestchecksum wordt gecontroleerd bij heropenen. De grafische bron
 mag na de momentopname worden bewerkt; de oorspronkelijke fingerprints zijn
 daarom geen verplichte actuele bronhash.
 
-Dit is een eerste projectbeheerfunctie: er is nog geen projectbrowser met
-in-place wisselen, automatische live catalogus, herbinding naar een ander
-paneel of installatie. Geen nieuwe Homey-intelligentie of firmware.
+Er is nog geen veilige functie om een bestaande projectkopie te overschrijven,
+geen automatische live catalogus of herbinding naar een ander paneel. Geen
+nieuwe Homey-intelligentie of firmware.
