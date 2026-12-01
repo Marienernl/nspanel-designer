@@ -19,8 +19,8 @@ is geen extra automatiseringsplatform.
   `setable: true`, een boolean `onoff` en een bekende actuele toestand.
   Afwezig `getable` blijft ondersteund voor oudere catalogi.
 - Niet-uitleesbare capabilities zijn geen gewone switches of sensoren.
-  Gebruik voorlopig een expliciete Flow voor zulke acties. Ondersteuning
-  voor afzonderlijke stateless knoppen vereist een volgend getoetst contract.
+  Manifest v3 ondersteunt expliciet gevalideerde stateless Homey-knoppen.
+  Gebruik een Flow voor overige niet-ondersteunde acties.
 - Een schrijfbare numerieke capability is niet automatisch een veilige
   slider. Gebruik Homey-grenzen, stapgrootte en overige toepasselijke
   metadata; verzin geen apparaatlimieten. Enum-keuzes moeten uiteindelijk
@@ -44,18 +44,14 @@ en [Homey Web API](https://api.developer.homey.app/).
 | Stateful onoff | Toggle via bestaande Sferen-posities |
 | Normal / Advanced Flow | Expliciete Flow-knop |
 | Thermostaat | Standaard measure_temperature en target_temperature, optioneel maximaal acht ruimtes; Homey regelt de warmte |
-| Dimmer | Read-only waarde; directe sliderbediening nog niet beschikbaar |
-| Andere schrijfbare getallen, enum-pickers, stateless knoppen | Nog niet generiek bedienbaar; gebruik voorlopig Homey of een expliciete Flow |
+| Dimmer | Read-only of vaste waarde via v3; sleepbare slider nog niet beschikbaar |
+| Andere schrijfbare getallen, enum-pickers, stateless knoppen | V3 ondersteunt vaste waarden, gekozen enum-ID's en stateless boolean-knoppen op bestaande tegels |
 | Media en timer | Bestaande upstream-bediening; geen nieuwe generieke componenten |
 
-Deze uitbreiding verandert de bestaande manifestversies of het eventprotocol
-niet. Nieuwe imports worden gecontroleerd met de geëxporteerde capability-
+Manifest v3 breidt de acties uit zonder het eventprotocol te wijzigen. V1/v2 blijven ondersteund. Nieuwe imports worden gecontroleerd met de geëxporteerde capability-
 metadata en bij een gewijzigde configuratie controleert Homey de actuele
 targets opnieuw. Bestaande opgeslagen configuraties worden niet automatisch
 gemigreerd of per touch opnieuw op metadata bevraagd. Ontbrekende metadata
 of wijzigingen in een echte app moeten tijdens hardwarevalidatie worden getest.
 
-Volgende uitbreiding: ontwerp een expliciet data-only contract voor generieke
-Homey-bediening, eerst met simulatie en bestaande touchzones. Geen eigen
-automatiseringslogica, geen uitbreiding van schermen voordat de fysieke
-baseline is gevalideerd.
+Zie [generieke bediening](generic-controls-nl.md). Volgende uitbreiding: installatie voorbereiden en fysieke baseline valideren voordat nieuwe touchinteracties worden toegevoegd.
