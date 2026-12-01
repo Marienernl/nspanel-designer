@@ -134,9 +134,9 @@ const DesignManifest = (() => {
     return list;
   }
   function actionMode(meta) {
-    if(!meta||meta.setable!==true||meta.uiComponent===null||meta.uiComponent==='sensor') return null;
+    if(!meta||meta.setable!==true||meta.uiComponent===null||['sensor','battery','thermostat','color'].includes(meta.uiComponent)) return null;
     if(meta.type==='boolean'&&meta.getable===true) return 'toggle';
-    if(meta.type==='boolean'&&meta.getable===false) return 'press';
+    if(meta.type==='boolean'&&meta.getable===false&&(meta.uiComponent===undefined||['button','media'].includes(meta.uiComponent))) return 'press';
     if(meta.getable!==true) return null;
     if(meta.type==='enum'&&enumOptions(meta).length) return 'set';
     if(meta.type==='number'&&[meta.min,meta.max,meta.step].every(Number.isFinite)&&meta.min<=meta.max&&meta.step>0&&
