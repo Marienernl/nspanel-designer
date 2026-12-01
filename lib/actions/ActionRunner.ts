@@ -22,7 +22,7 @@ export interface ThermostatTarget { deviceId: string; min: number; max: number; 
 // revertClimate: the panel shows a target Homey did not accept; resend the real one.
 // mediaChanged: the shown player changed (re-render, new cover). timerFinished: the firmware timer ran out.
 export interface ActionResult {
-  momentaryTile?: number; revertTile?: number; revertClimate?: boolean; mediaChanged?: boolean; timerFinished?: boolean; error?: string;
+  refreshRooms?: boolean; momentaryTile?: number; revertTile?: number; revertClimate?: boolean; mediaChanged?: boolean; timerFinished?: boolean; error?: string;
 }
 
 const VOLUME_STEP = 0.05;
