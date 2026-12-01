@@ -359,7 +359,10 @@ with tempfile.TemporaryDirectory() as work:
             for box in page.locator("#setup-backups input").all():
                 box.check()
             page.locator("#setup-install").click()
+            expect(runtime.locator("#install-guide")).to_be_visible()
+            expect(runtime.locator("#install-next-action")).to_have_text("Homey-gegevens ophalen")
             runtime.locator("#install-catalog").set_input_files({"name": "fresh.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
+            expect(runtime.locator("#install-next-action")).to_have_text("Update controleren")
             runtime.locator("#installed-display-options summary").click()
             runtime.locator("#installed-display").set_input_files({"name": "installed.tft", "mimeType": "application/octet-stream", "buffer": b"synthetic installed TFT"})
             expect(runtime.locator("#installed-display-confirm")).not_to_be_checked()
@@ -377,6 +380,8 @@ with tempfile.TemporaryDirectory() as work:
                 assert report["updatePlan"]["hardwareVerified"] is False
             expect(runtime.locator("#update-plan-status")).to_contain_text("TFT-bestand en de instellingen verschillen")
             expect(runtime.locator("#status")).to_contain_text("Nog niets geïnstalleerd")
+            expect(runtime.locator("#install-next-action")).to_have_text("Scherm installeren")
+            expect(runtime.locator("#install-steps [data-install-step=display]")).to_have_attribute("data-state", "volgende")
             expect(runtime.locator("#upload-controls")).to_be_visible()
             expect(runtime.locator("#upload-start")).to_be_disabled()
             runtime.locator("#upload-panel-ip").fill("192.168.1.152")
@@ -410,6 +415,9 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#upload-close")).to_be_enabled()
             runtime.locator("#upload-close").click()
             expect(runtime.locator("#upload-dialog")).to_be_hidden()
+            expect(runtime.locator("#install-next-action")).to_have_text("Naar Homey-instellingen")
+            expect(runtime.locator("#install-next")).to_contain_text("klimaatvariant is gewijzigd")
+            expect(runtime.locator("#install-steps [data-install-step=display]")).to_have_attribute("data-state", "gereed")
             assert not errors, errors
             browser.close()
         print("Studio: shared navigation, tile selection, sample preview, dirty guards, save, artwork switch and retained room/manifest passed.")
