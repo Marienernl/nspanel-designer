@@ -10,9 +10,11 @@ export type DisplayBinding = {kind:'label'} | {
 };
 export type DesignAction = {kind:'none'} | {kind:'toggle';deviceId:string} | {kind:'flow';flowId:string;advanced:boolean};
 export interface DesignComponent {slot:number; label:string; icon:string; display:DisplayBinding; action:DesignAction}
+export interface ClimateRoom {deviceId:string; label:string; heatDemand:CapabilityRef|null}
 export interface DesignManifest {
-  format:'nspanel-design'; version:1; template:'soft-dark-eu-v1'; panelId:string; name:string;
-  pages:['moods']; components:DesignComponent[];
+  format:'nspanel-design'; version:1|2; template:'soft-dark-eu-v1'; panelId:string; name:string;
+  pages:['moods']|['moods','climate']; components:DesignComponent[];
+  climate?: {rooms:ClimateRoom[]};
 }
 interface ManifestContract {
   parse(raw:unknown,panelId?:string):DesignManifest;
@@ -40,6 +42,13 @@ export function designRefs(design:DesignManifest|null|undefined):CapabilityRef[]
       const ref={deviceId:c.action.deviceId,capability:'onoff'};
       refs.set(keyOf(ref),ref);
     }
+  }
+  for (const room of design?.climate?.rooms??[]) {
+    for (const capability of ['measure_temperature','target_temperature']) {
+      const ref={deviceId:room.deviceId,capability};
+      refs.set(keyOf(ref),ref);
+    }
+    if (room.heatDemand) refs.set(keyOf(room.heatDemand),room.heatDemand);
   }
   return [...refs.values()];
 }
