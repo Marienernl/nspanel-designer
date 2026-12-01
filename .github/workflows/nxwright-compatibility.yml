@@ -1,0 +1,67 @@
+name: Nextion compatibility
+on:
+  push:
+    branches: ['test/nxwright-compatibility']
+  pull_request:
+    paths:
+      - '.github/workflows/nxwright-compatibility.yml'
+      - 'tft/nextion/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned nxwright
+        run: |
+          python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc'
+          nxwright --help
+      - name: Extract and validate original HMI
+        run: |
+          mkdir -p compatibility
+          set -o pipefail
+          nxwright extract --list-unknown tft/nextion/nspanel_soft_dark.HMI | tee compatibility/unknown.jsonl
+          nxwright extract tft/nextion/nspanel_soft_dark.HMI compatibility/source 2>&1 | tee compatibility/extract.log
+          nxwright check compatibility/source 2>&1 | tee compatibility/check.log
+      - name: Rebuild HMI and compare source
+        run: |
+          set -o pipefail
+          nxwright build compatibility/source compatibility/rebuilt.HMI 2>&1 | tee compatibility/build.log
+          nxwright extract compatibility/rebuilt.HMI compatibility/rebuilt-source 2>&1 | tee compatibility/reextract.log
+          nxwright diff compatibility/source compatibility/rebuilt.HMI > compatibility/hmi-diff.txt 2>&1 || true
+          cat compatibility/hmi-diff.txt
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          a, b = Path("compatibility/source"), Path("compatibility/rebuilt-source")
+          def files(root):
+              return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob("*") if p.is_file() and (p.suffix in (".nx", ".toml", ".zi", ".png", ".jpg", ".jpeg", ".svg"))}
+          x, y = files(a), files(b)
+          diffs = [k for k in sorted(x.keys() | y.keys()) if x.get(k) != y.get(k)]
+          msg = f"Source files: {len(x)} original, {len(y)} rebuilt\nChanged files:\n" + ("\n".join(diffs) or "(none)")
+          print(msg)
+          Path("compatibility/source-comparison.txt").write_text(msg)
+          PY
+      - name: Compile with original TFT firmware
+        run: |
+          set -o pipefail
+          nxwright compile compatibility/source compatibility/rebuilt.tft --firmware tft/nextion/nspanel_soft_dark.tft 2>&1 | tee compatibility/compile.log
+          sha256sum tft/nextion/nspanel_soft_dark.tft compatibility/rebuilt.tft | tee compatibility/tft-hashes.txt
+          if cmp -s tft/nextion/nspanel_soft_dark.tft compatibility/rebuilt.tft; then
+            echo "TFT files are byte-identical"
+          else
+            echo "TFT files differ; functional equivalence not proven"
+          fi
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nxwright-roundtrip
+          path: compatibility/
+          if-no-files-found: warn
