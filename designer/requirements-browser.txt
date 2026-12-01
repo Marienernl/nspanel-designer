@@ -1,0 +1,2 @@
+# Version observed in successful PR #13 browser CI.
+playwright==1.65.2
