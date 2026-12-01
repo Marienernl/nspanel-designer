@@ -21,6 +21,7 @@
     ".homeybuild",
     "tests",
     "scripts",
-    "design"
+    "design",
+    "designer"
   ]
 }

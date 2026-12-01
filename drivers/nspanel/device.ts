@@ -347,7 +347,7 @@ class NSPanelDevice extends Homey.Device {
         timeZone,
         h24,
       }),
-      ...buildMoodsProps(this.config, tileStates, lang, pics),
+      ...buildMoodsProps(this.config, tileStates, lang, pics, values),
       ...buildClimateProps({
         lang,
         current: valueOf('measure_temperature'),

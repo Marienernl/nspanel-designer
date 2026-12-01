@@ -32,6 +32,10 @@ Select a card, round button or static label and drag, resize or adjust its prope
 
 Saving requires confirmation and regenerates the entire page's background variants. This replaces any manually imported pictures used by that page. It validates the source and rolls back on errors. Existing picture IDs and file formats are retained. The source and artwork metadata live in `.designer/source/` and `.designer/artwork/`; back up both together. Only the original layer geometry and supported properties are editable, not arbitrary gradients or bitmap content. The Homey settings preview and upstream `design/layout.ts` are not rewritten.
 
+## Homey component bindings
+
+Open **Homey-koppelingen** in the local editor or navigate to http://127.0.0.1:8765/bindings. Use a demo catalog or export actual device metadata from the updated Homey app. Apply read-only value tiles to empty or existing value slots, then import the patch into Homey settings and save. No new TFT is needed. See [Homey bindings](../docs/homey-bindings.md) for the full workflow and limitations.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.

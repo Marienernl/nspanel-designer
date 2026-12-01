@@ -7,6 +7,7 @@
   <script type="text/javascript" src="iconSearch.js"></script>
   <script type="text/javascript" src="capabilities.js"></script>
   <script type="text/javascript" src="preview.js"></script>
+  <script type="text/javascript" src="componentLibrary.js"></script>
   <style>
     @font-face { font-family: 'MDI'; src: url('mdi.woff2') format('woff2'); }
     @font-face { font-family: 'HomeyIcons'; src: url('homey-icons.woff2') format('woff2'); }
@@ -97,6 +98,16 @@
       <fieldset class="homey-form-fieldset">
         <legend class="homey-form-legend" data-i18n="settings.tiles"></legend>
         <div id="tiles"></div>
+      </fieldset>
+      <fieldset class="homey-form-fieldset">
+        <legend class="homey-form-legend" data-i18n="settings.bindingExchange"></legend>
+        <p class="hint" data-i18n="settings.bindingHint"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <button type="button" class="homey-button-secondary-small" id="export-catalog" data-i18n="settings.exportCatalog"></button>
+          <button type="button" class="homey-button-secondary-small" id="import-bindings" data-i18n="settings.importBindings"></button>
+        </div>
+        <textarea id="binding-data" class="homey-form-input" rows="5" style="width:100%;font-family:monospace;font-size:12px" aria-label="Homey catalog / bindings JSON"></textarea>
+        <p id="binding-status" role="status" class="hint"></p>
       </fieldset>
     </section>
 
@@ -317,6 +328,10 @@
 
     function tileTargetLabel(tile) {
       if (!tile || tile.type === 'trigger') return '';
+      if (tile.type === 'value') {
+        const device = devices[tile.deviceId];
+        return tile.deviceId && tile.capability ? `${device?.name || tile.deviceId} · ${device?.capabilitiesObj?.[tile.capability]?.title || tile.capability}` : '';
+      }
       const id = tile.moodId ?? tile.flowId ?? tile.deviceId ?? '';
       const c = targetChoices(tile.type, { moods, flows, toggles: toggleTargets() }, id, tile.advanced).find((x) => x.value === id);
       return c && id ? c.label : '';
@@ -326,7 +341,7 @@
       const box = $('tiles');
       box.innerHTML = '';
       const typeLabel = {
-        '': 'typeNone', mood: 'typeMood', flow: 'typeFlow', toggle: 'typeToggle', trigger: 'typeTrigger',
+        '': 'typeNone', mood: 'typeMood', flow: 'typeFlow', toggle: 'typeToggle', trigger: 'typeTrigger', value: 'typeValue',
       };
       for (let i = 0; i < MOODS; i++) {
         const tile = cfg.moods[i];
@@ -346,6 +361,25 @@
         };
         row.querySelector('[data-a=target]').onclick = () => {
           if (!tile) return;
+          if (tile.type === 'value') {
+            pickDevice((d) => ComponentLibrary.capabilities(d).length > 0, (id) => {
+              if (!id) { cfg.moods[i] = null; renderAll(); return; }
+              const d = devices[id], caps = ComponentLibrary.capabilities(d);
+              openPicker(tr('capability'), (q) => {
+                const term = q.trim().toLowerCase();
+                const items = caps.filter(c => !term || (c.title + ' ' + c.id).toLowerCase().includes(term))
+                  .map(c => ({ value:c, html:esc(c.title) + ' <span class="muted">' + esc(c.id) + '</span>' }));
+                $('modal-results').replaceChildren(listButtons(items, (cap) => {
+                  cfg.moods[i] = ComponentLibrary.cleanBinding({
+                    type:'value', deviceId:id, capability:cap.id, label:tile.label || d.name,
+                    icon:defaultIcon(tile.icon,d.driverId,panelIcons), ...ComponentLibrary.defaults(cap),
+                  });
+                  renderAll();
+                }));
+              });
+            });
+            return;
+          }
           const currentId = tile.moodId ?? tile.flowId ?? tile.deviceId ?? '';
           pickTarget(tile.type, { id: currentId, advanced: tile.advanced }, (c) => {
             const previous = targetChoices(tile.type, { moods, flows, toggles: toggleTargets() }, currentId, tile.advanced).find((x) => x.value === currentId);
@@ -364,6 +398,7 @@
         row.querySelector('[data-a=icon]').onclick = () => tile && pickIcon(tile.icon, (glyph) => { cfg.moods[i] = { ...tile, icon: glyph }; renderAll(); });
         const label = row.querySelector('[data-a=label]');
         label.value = tile?.label ?? '';
+        label.maxLength = tile?.type === 'value' ? 10 : 20;
         label.oninput = () => { if (cfg.moods[i]) { cfg.moods[i].label = label.value; renderPreview('moods'); } };
         box.appendChild(row);
       }
@@ -422,7 +457,7 @@
         if (!it.text) continue;
         const justify = { left: 'flex-start', center: 'center', right: 'flex-end' }[it.align];
         const align = { top: 'flex-start', center: 'center', bottom: 'flex-end' }[it.valign];
-        parts.push(`<div class="txt${it.iconSet ? ` ${it.iconSet === 'homey' ? 'hicon' : 'mdi'}` : ''}" style="left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;font-size:${it.px}px;font-weight:${it.weight};color:${it.color};justify-content:${justify};align-items:${align};white-space:${it.wrap ? 'normal' : 'nowrap'}">${esc(it.text)}</div>`);
+        parts.push(`<div class="txt${it.iconSet ? ` ${it.iconSet === 'homey' ? 'hicon' : 'mdi'}` : ''}" style="left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;font-size:${it.px}px;font-weight:${it.weight};color:${it.color};justify-content:${justify};align-items:${align};white-space:${it.wrap ? 'pre-line' : 'nowrap'}">${esc(it.text)}</div>`);
       }
       el.innerHTML = parts.join('');
       const width = el.parentElement.clientWidth || layout.W;
@@ -443,6 +478,7 @@
     // ---------- load / save ----------
     async function loadPanel(id) {
       cfg = await api('GET', `/config/${encodeURIComponent(id)}`);
+      $('binding-data').value = ''; $('binding-status').textContent = '';
       $('cal-url').value = cfg.calendar?.url ?? '';
       $('cal-days').value = cfg.calendar?.daysAhead ?? 7;
       $('ss-min').value = cfg.screen?.screensaverMinutes ?? 0;
@@ -473,7 +509,7 @@
       const status = $('status');
       const url = $('cal-url').value.trim();
       const body = {
-        home: { thermostat: cfg.home.thermostat, chips: cfg.home.chips.map((c) => (c && c.deviceId && c.capability ? c : null)) },
+        home: { thermostat: cfg.home.thermostat, values: cfg.home.values, chips: cfg.home.chips.map((c) => (c && c.deviceId && c.capability ? c : null)) },
         moods: cfg.moods,
         calendar: url ? { url, daysAhead: Number($('cal-days').value) } : null,
         screen: { screensaverMinutes: Number($('ss-min').value), screensaverBrightness: Number($('ss-dim').value) },
@@ -520,6 +556,21 @@
       $('modal').onclick = (e) => { if (e.target === $('modal')) closePicker(); };
       $('modal-search').oninput = () => pickerRender && pickerRender($('modal-search').value);
       $('save').onclick = save;
+      $('export-catalog').onclick = () => {
+        try {
+          $('binding-data').value = JSON.stringify(ComponentLibrary.catalog($('panel').value,devices,cfg.moods),null,2);
+          $('binding-data').focus(); $('binding-data').select();
+          $('binding-status').textContent = tr('catalogReady');
+        } catch(e) { $('binding-status').textContent = e.message || String(e); }
+      };
+      $('import-bindings').onclick = () => {
+        try {
+          const raw = JSON.parse($('binding-data').value);
+          cfg.moods = ComponentLibrary.applyPatch(raw,$('panel').value,devices,cfg.moods);
+          renderAll();
+          $('binding-status').textContent = tr('bindingsImported');
+        } catch(e) { $('binding-status').textContent = e.message || String(e); }
+      };
       $('cal-test').onclick = testCalendar;
       window.addEventListener('resize', () => { if (cfg) { renderPreview('home'); renderPreview('moods'); } });
 

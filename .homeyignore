@@ -4,3 +4,6 @@ docs/
 firmware/
 design/
 tft/
+designer/
+.designer/
+.venv/

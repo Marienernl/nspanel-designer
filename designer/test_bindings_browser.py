@@ -1,0 +1,117 @@
+"""Browser integration for the local designer and actual Homey settings UI.
+No Homey account, credentials, device or hardware is required.
+"""
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+origin = "https://bindings.test"
+catalog_devices = {
+    "panel": {"id":"panel","name":"Test NSPanel","zoneName":"","driverId":"nspanel","capabilities":[],"capabilitiesObj":{}},
+    "sensor": {"id":"sensor","name":"Adaptive Thermostat","zoneName":"Living","driverId":"virtual-thermostat",
+               "capabilities":["measure_temperature","target_temperature"],"capabilitiesObj":{
+                   "measure_temperature":{"title":"Temperature","type":"number","units":"°C"},
+                   "target_temperature":{"title":"Target","type":"number","units":"°C"}}},
+    "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","driverId":"light","capabilities":["onoff","dim"],"capabilitiesObj":{
+        "onoff":{"title":"Switch","type":"boolean","units":""},"dim":{"title":"Dim","type":"number","units":""}}}
+}
+config = {"version":1,"home":{"thermostat":{"deviceId":"sensor"},"chips":[None]*7,"values":[None]*4},
+          "moods":[None,{"type":"flow","flowId":"f1","advanced":False,"icon":"","label":"Lights"},None,None,None,None,None,None],
+          "media":{"players":[]},"calendar":None,"screen":{"screensaverMinutes":0,"screensaverBrightness":10},
+          "buttons":{"left":"event","right":"event"}}
+stub = f"""
+(() => {{
+const devices = {json.dumps(catalog_devices)};
+let config = {json.dumps(config)};
+window.savedConfig = null;
+const H = {{ready(){{}},__(key){{return key.split('.').pop()}},api(method,path,body,cb){{
+  let result;
+  if(path==='/devices') result=devices;
+  else if(path==='/icons') result={{}};
+  else if(path==='/moods') result=[];
+  else if(path==='/flows') result=[{{id:'f1',name:'Lights',advanced:false}}];
+  else if(path==='/config/panel') {{
+    if(method==='PUT') {{config=body;window.savedConfig=body;}}
+    result=config;
+  }}
+  else return cb(Error('Unexpected path '+path));
+  cb(null,JSON.parse(JSON.stringify(result)));
+}}}};
+window.addEventListener('DOMContentLoaded',()=>onHomeyReady(H));
+}})();
+"""
+
+def route_asset(route):
+    path=urlsplit(route.request.url).path
+    if path == "/homey.js":
+        return route.fulfill(status=200,content_type="text/javascript",body=stub)
+    if path == "/bindings":
+        return route.fulfill(status=200,content_type="text/html; charset=utf-8",path=ROOT/"designer/bindings.html")
+    if path == "/component-library.js":
+        return route.fulfill(status=200,content_type="text/javascript",path=ROOT/"settings/componentLibrary.js")
+    if path == "/settings/":
+        return route.fulfill(status=200,content_type="text/html; charset=utf-8",path=ROOT/"settings/index.html")
+    if path.startswith("/settings/"):
+        file=ROOT/path.lstrip("/")
+        if file.is_file() and file.resolve().is_relative_to(ROOT/"settings"):
+            return route.fulfill(status=200,path=file)
+    route.abort()
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch()
+    context=browser.new_context(viewport={"width":1440,"height":900})
+    context.route(origin+"/**",route_asset)
+    settings=context.new_page()
+    designer=context.new_page()
+    errors=[]
+    for page in [settings,designer]:
+        page.on("pageerror",lambda e: errors.append(str(e)))
+    settings.goto(origin+"/settings/")
+    settings.locator("#form").wait_for()
+    settings.locator('nav button[data-tab=moods]').click()
+    settings.locator("#export-catalog").click()
+    raw=settings.locator("#binding-data").input_value()
+    exported=json.loads(raw)
+    assert exported["slots"][1]=={"type":"locked","label":"Lights"}
+    designer.goto(origin+"/bindings")
+    designer.locator("#demo").click()
+    assert designer.locator("#export").is_disabled()
+    designer.locator("#catalog").fill(raw)
+    designer.locator("#load").click()
+    assert designer.locator("#tiles button").count()==8
+    designer.locator("#tiles button").nth(1).click()
+    assert "bestaande Homey-actie" in designer.locator("#props").inner_text()
+    designer.locator("#tiles button").first.click()
+    designer.locator("#preset").select_option("target")
+    designer.locator("#device").select_option("sensor")
+    designer.locator("#cap").select_option("target_temperature")
+    designer.locator("#label").fill("Doel")
+    designer.get_by_role("button",name="Koppeling toepassen").click()
+    assert "Doel" in designer.locator("#tiles button").first.inner_text()
+    designer.locator("#tiles button").nth(2).click()
+    designer.locator("#preset").select_option("dim")
+    designer.locator("#device").select_option("lamp")
+    designer.locator("#cap").select_option("dim")
+    designer.get_by_role("button",name="Koppeling toepassen").click()
+    designer.locator("#export").click()
+    patch=designer.locator("#output").input_value()
+    assert [c["slot"] for c in json.loads(patch)["changes"]]==[1,3]
+    settings.locator("#binding-data").fill(patch)
+    settings.locator("#import-bindings").click()
+    assert settings.locator("#binding-status").inner_text()=="bindingsImported"
+    assert settings.evaluate("window.savedConfig") is None
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig !== null")
+    saved=settings.evaluate("window.savedConfig")
+    assert saved["moods"][0]["capability"]=="target_temperature"
+    assert saved["moods"][1]==config["moods"][1]
+    assert saved["moods"][2]["scale"]==100
+    assert saved["home"]==config["home"]
+    # Reapplying a stale patch must not overwrite the current values.
+    settings.locator("#import-bindings").click()
+    assert "changed since export" in settings.locator("#binding-status").inner_text()
+    assert not errors,errors
+    browser.close()
+    print("Homey settings and designer browser exchange passed: real UI, simulated devices, import, explicit save, protected actions and stale patch refusal.")

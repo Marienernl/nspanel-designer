@@ -87,7 +87,9 @@ export class ActionRunner {
     if (!Number.isInteger(n) || n < 1) return {};
     const index = n - 1;
     const tile = this.config().moods[index];
-    if (!tile) return { revertTile: index };
+    // The existing HMI toggles the crop picture locally on every touch.
+    // Read-only tiles must reset it and never trigger a Flow or device action.
+    if (!tile || tile.type === 'value') return { revertTile: index };
 
     this.homey.fireTileTrigger(n, tile.label).catch((err) => this.error('Tile trigger failed:', err));
     try {

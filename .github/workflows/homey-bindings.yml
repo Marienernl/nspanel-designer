@@ -1,0 +1,55 @@
+name: Homey component bindings
+on:
+  push:
+    branches: ['feature/homey-component-bindings']
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'drivers/**'
+      - 'settings/**'
+      - 'designer/**'
+      - 'tests/**'
+      - 'locales/**'
+      - '.github/workflows/homey-bindings.yml'
+      - 'tsconfig.json'
+permissions:
+  contents: read
+concurrency:
+  group: bindings-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install original app dependencies
+        run: bun install
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original icon-font test dependencies
+        run: |
+          python -m venv scripts/icon-font/.venv
+          scripts/icon-font/.venv/bin/python -m pip install fonttools skia-pathops picosvg
+      - name: Run runtime and regression tests
+        run: bun test
+      - name: Type check Homey app
+        run: bunx tsc --noEmit
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test Homey settings and designer exchange
+        run: python designer/test_bindings_browser.py
