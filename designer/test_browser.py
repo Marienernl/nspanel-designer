@@ -1,4 +1,5 @@
 """Headless browser test of the actual local editor and original Nextion data."""
+import os
 import socket
 import subprocess
 import sys
@@ -35,6 +36,12 @@ with tempfile.TemporaryDirectory() as work:
             assert page.locator("#pages button").count() == 9
             page.locator("#pages button").filter(has_text="climate").click()
             page.locator("#layers button").filter(has_text="tgt_txt").click()
+            screenshot = os.environ.get("NSPANEL_DESIGNER_SCREENSHOT")
+            if screenshot:
+                page.wait_for_function("document.querySelector('#background').naturalWidth > 0")
+                page.evaluate("document.fonts.ready")
+                Path(screenshot).parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=screenshot, full_page=True, animations="disabled")
             field = page.locator("#props input[type=number]").first
             old = int(field.input_value())
             field.fill(str(old + 2))
