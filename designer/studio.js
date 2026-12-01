@@ -95,6 +95,7 @@
     projectSaved(){loadProjects();},
     activeProjectId:()=>activeProject,
     runtimeState(){refresh();},
+    graphicsSaved(){const s=geometry()?.status();return !!s?.page&&!s.dirty&&!s.busy&&!switching&&!loading;},
     showTransfer(){setWorkspace("install",true);},
     setWorkspace(next){setWorkspace(next);}
   };
