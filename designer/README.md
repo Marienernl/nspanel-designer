@@ -6,23 +6,24 @@ Homey credentials or panel connection are required to edit or build.
 
 ## Windows
 
-From this repository in PowerShell, with Git and Python 3.11+ installed:
+For the complete Studio, install Git, Python 3.11+ and Bun. From this repository in PowerShell:
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc"
-.\.venv\Scripts\python.exe designer/server.py
+.\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe designer/server.py --studio
 ```
 
-Open http://127.0.0.1:8765 in Chrome or Edge. On Linux/macOS, substitute
+Open http://127.0.0.1:8765/studio in Chrome or Edge if needed. On Linux/macOS, substitute
 `python3 -m venv .venv` and `.venv/bin/python`.
 
 ## Artwork mode (optional dependencies)
 
-Install [Bun](https://bun.sh) and the Chromium renderer once, in addition to the native designer setup:
+The full setup above includes Chromium and the browser package. For native editing only, install `designer/requirements-native.txt` instead. To add artwork mode later, install [Bun](https://bun.sh) and:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install playwright
+.\.venv\Scripts\python.exe -m pip install -r designer/requirements-browser.txt
 .\.venv\Scripts\python.exe -m playwright install chromium
 ```
 
@@ -54,7 +55,7 @@ Open **Studio** or http://127.0.0.1:8765/studio to edit the saved graphics along
 
 ## Saved projects
 
-Save a local project copy from the runtime or Studio with the current validated manifest and saved graphics. Re-open it using the existing workspace argument and a fresh Homey catalog. See [project guide (Dutch)](../docs/projects-nl.md) and [Homey-first principles](../docs/homey-first-nl.md).
+Save a local project copy from the runtime or Studio with the current validated manifest and saved graphics. Re-open it in the Studio project selector or using the existing workspace argument, then load a fresh Homey catalog. See [project guide (Dutch)](../docs/projects-nl.md) and [Homey-first principles](../docs/homey-first-nl.md).
 
 ## Generic Homey controls
 
