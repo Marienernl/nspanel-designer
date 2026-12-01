@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from design_bundle import source_digest
-from projects import fingerprint, load_project_manifest, save_project, MANIFEST, list_projects, project_path
+from projects import fingerprint, load_project_manifest, project_revision, save_project, update_project, MANIFEST, list_projects, project_path
 from server import Designer
 from test_design_bundle import manifest
 
@@ -58,6 +58,23 @@ class ProjectTests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     save_project(d, manifest())
             self.assertEqual(list((d.work / "projects").iterdir()), before)
+
+    def test_update_active_manifest_with_revision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Designer(Path(tmp) / "work")
+            root = d.work / "projects"
+            project = Path(save_project(d, manifest(2))["path"])
+            initial = project_revision(project)
+            changed = {**manifest(2), "name": "Bijgewerkt"}
+            result = update_project(project, root, changed, initial)
+            self.assertEqual(result["revision"], project_revision(project))
+            self.assertEqual(load_project_manifest(project)["name"], "Bijgewerkt")
+            self.assertEqual(len(list_projects(root)), 1)
+            self.assertEqual(list_projects(root)[0]["name"], "Bijgewerkt")
+            with self.assertRaisesRegex(ValueError, "andere sessie"):
+                update_project(project, root, manifest(2), initial)
+            self.assertEqual(load_project_manifest(project)["name"], "Bijgewerkt")
+            self.assertTrue((project / MANIFEST).is_file())
 
 
 if __name__ == "__main__":

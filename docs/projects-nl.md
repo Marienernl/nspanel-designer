@@ -12,7 +12,15 @@ actieve werkruimte), met een unieke naam. De map bevat:
 - `project-manifest.json`: de gevalideerde Homey-koppelingen en ontwerpnaam;
 - `project.json`: versie en fingerprints van de momentopname.
 
-De originele werkruimte en eerdere kopieën blijven ongewijzigd. Geen
+De originele werkruimte en eerdere kopieën blijven ongewijzigd. Een geopend
+project kun je na **Opgeslagen koppelingen laden** met **Project bijwerken**
+opnieuw bewaren. Dit maakt geen nieuwe projectmap. De designer bewaart het
+nieuwe manifest apart en schakelt de projectmetadata pas na een volledige
+schrijfhandeling om. Een oudere editorsessie wordt met een revisiecontrole
+geweigerd; laad dan de koppelingen opnieuw. Oudere manifestbestanden blijven
+in de projectmap voor herstel beschikbaar.
+
+Geen
 Homey-catalogus, live apparaatstatus, tokens, credentials of oude builds
 worden als projectbestand meegenomen. De manifest-ID's en labels blijven
 privégegevens; deel de kopie niet openbaar. De gebruiker is verantwoordelijk
@@ -40,6 +48,7 @@ De manifestchecksum wordt gecontroleerd bij heropenen. De grafische bron
 mag na de momentopname worden bewerkt; de oorspronkelijke fingerprints zijn
 daarom geen verplichte actuele bronhash.
 
-Er is nog geen veilige functie om een bestaande projectkopie te overschrijven,
-geen automatische live catalogus of herbinding naar een ander paneel. Geen
+Grafische wijzigingen worden al in de actieve projectbron opgeslagen en moeten
+vóór **Project bijwerken** zijn afgerond. Er is nog geen automatische live
+catalogus of herbinding naar een ander paneel. Geen
 nieuwe Homey-intelligentie of firmware.

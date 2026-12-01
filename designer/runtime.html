@@ -27,7 +27,7 @@ body.studio[data-workspace="manage"] main{display:grid;grid-template-columns:rep
 const $=id=>document.getElementById(id),L=ComponentLibrary,M=DesignManifest;
 let catalog=null,components=[],rooms=[],selected=1,selectedRoom=0,demo=false,values=new Map(),buildingBundle=false;
 const studioMode=window.parent!==window&&new URLSearchParams(location.search).get("studio")==="1";
-let studioDraft=false,formPending=false,projectBusy=false,installBusy=false,screenOverride=null,screenPending=false;
+let studioDraft=false,formPending=false,projectBusy=false,installBusy=false,screenOverride=null,screenPending=false,projectRevision=null;
 const busy=()=>buildingBundle||projectBusy||installBusy;
 function reportBusy(){if(studioMode)window.parent.Studio?.runtimeState();}
 function notifyRuntime(){if(studioMode)window.parent.Studio?.runtimeState();}
@@ -49,7 +49,7 @@ if(studioMode){
  document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;$("download-manifest").disabled=!catalog||demo;}});
  document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;});
  window.StudioRuntime={
-  setWorkspace(next){document.body.dataset.workspace=next;},
+  setWorkspace(next){document.body.dataset.workspace=next;$("save-project").textContent=window.parent.Studio?.activeProjectId()==="base"?"Opslaan als nieuw project":"Project bijwerken";},
   showPage(page){document.body.dataset.page=page;$("studio-page").textContent=page==="moods"?"Sferen · kies een tegel":page==="climate"?"Klimaat · kies een ruimte":page==="screensaver"?"Schermbeveiliging · gedrag en helderheid":"Voor dit scherm blijven de oorspronkelijke Homey-instellingen actief.";},
   selectSlot(slot){if(!Number.isInteger(slot)||slot<1||slot>8)return false;if(slot===selected)return true;if(!discardPending())return false;selected=slot;render();return true;},
   isBusy:busy,
@@ -154,7 +154,7 @@ const clear=document.createElement("button");clear.textContent="Originele tegel 
 function load(raw,isDemo=false){if((studioMode&&(studioDraft||formPending)||screenPending)&&!confirm("Huidig runtime-ontwerp vervangen? Exporteer eerst als je het wilt bewaren."))return;if(!raw||raw.format!=="nspanel-design-catalog"||raw.version!==1||typeof raw.panelId!=="string"||!Array.isArray(raw.flows)||raw.flows.length>10000||!Array.isArray(raw.devices)||raw.devices.length>10000||!Array.isArray(raw.slots)||raw.slots.length!==8)throw Error("Ongeldige ontwerpcatalogus");
 const normalized=L.validateCatalog({...raw,format:"nspanel-device-catalog"});
 const nextCatalog={...normalized,devices:M.catalogDevices(raw.devices),flows:raw.flows.filter(f=>f&&typeof f.id==="string"&&typeof f.name==="string"&&typeof f.advanced==="boolean")};
-const manifest=raw.design?M.parse(raw.design,nextCatalog.panelId):null;nextCatalog.screen=raw.screen===undefined?null:M.parseScreen(raw.screen);catalog=nextCatalog;screenOverride=manifest?.screen??null;screenPending=false;components=manifest?.components??[];rooms=manifest?.climate?.rooms??[];selectedRoom=0;demo=isDemo;studioDraft=false;formPending=false;values=new Map();selected=1;$("name").value=manifest?.name||"Mijn dashboard";$("demoMark").textContent=demo?"DEMO · geen echte apparaten of acties":"";$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";$("simulation").textContent="";render();if(studioMode)$("catalog-json").open=false;status("Catalogus geladen.");return true}
+const manifest=raw.design?M.parse(raw.design,nextCatalog.panelId):null;nextCatalog.screen=raw.screen===undefined?null:M.parseScreen(raw.screen);catalog=nextCatalog;screenOverride=manifest?.screen??null;screenPending=false;components=manifest?.components??[];rooms=manifest?.climate?.rooms??[];selectedRoom=0;demo=isDemo;studioDraft=false;formPending=false;projectRevision=null;values=new Map();selected=1;$("name").value=manifest?.name||"Mijn dashboard";$("demoMark").textContent=demo?"DEMO · geen echte apparaten of acties":"";$("catalogInfo").textContent=catalog.devices.length+" apparaten · "+catalog.flows.length+" Flows";$("simulation").textContent="";render();if(studioMode)$("catalog-json").open=false;status("Catalogus geladen.");return true}
 
 function thermostats(){return catalog?.devices.filter(d=>d.capabilitiesObj?.measure_temperature?.type==="number"&&d.capabilitiesObj?.target_temperature?.type==="number"&&d.capabilitiesObj?.target_temperature?.setable===true)||[]}
 function renderRoomPreview(){
@@ -276,10 +276,13 @@ async function saveProject(){
  if(busy())return;
  try{
   const manifest=currentManifest();
+  const active=studioMode&&window.parent.Studio?.activeProjectId()!=="base";
+  if(active&&!projectRevision)throw Error("Laad eerst de opgeslagen koppelingen van dit project.");
   if(!studioMode&&!confirm("Zijn alle grafische wijzigingen opgeslagen? Er wordt een lokale kopie gemaakt."))return;
   projectBusy=true;reportBusy();document.querySelector("main").inert=true;
-  const response=await fetch("/api/project/save",{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":"__LOCAL_TOKEN__"},body:JSON.stringify({manifest})});
+  const response=await fetch(active?"/api/project/update":"/api/project/save",{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":"__LOCAL_TOKEN__"},body:JSON.stringify(active?{manifest,expectedRevision:projectRevision}:{manifest})});
   const result=await response.json();if(!response.ok)throw Error(result.error||"Project opslaan mislukt.");
+  if(active){projectRevision=result.revision;studioDraft=false;status("Project bijgewerkt.");window.parent.Studio?.projectSaved();return result;}
   $("project-path").textContent=result.path;
   studioDraft=false;status("Projectkopie opgeslagen. Kies het project bovenaan in Studio om het te openen.");if(studioMode)window.parent.Studio?.projectSaved();return result;
  }catch(e){status(e.message,true);return null}finally{projectBusy=false;document.querySelector("main").inert=false;reportBusy();}
@@ -297,7 +300,7 @@ $("restore-project").onclick=async()=>{
   const m=M.parse(result.manifest,catalog.panelId);
   M.validateTargets(m,catalog.devices,catalog.flows);
   components=m.components;rooms=m.climate?.rooms??[];screenOverride=m.screen??null;screenPending=false;selected=1;selectedRoom=0;values=new Map();$("name").value=m.name;
-  studioDraft=false;formPending=false;render();status("Projectkoppelingen geladen en gecontroleerd tegen de geladen Homey-catalogus.");
+  projectRevision=result.revision;studioDraft=false;formPending=false;render();status("Projectkoppelingen geladen en gecontroleerd tegen de geladen Homey-catalogus.");
  }catch(e){status(e.message,true)}finally{projectBusy=false;document.querySelector("main").inert=false;reportBusy();}
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("output").value);status("Gekopieerd.")}catch(e){$("output").focus();$("output").select();status("Kopieer de geselecteerde tekst handmatig.")}};renderTiles();renderRooms();renderScreen();if(studioMode)window.parent.Studio?.runtimeReady();
