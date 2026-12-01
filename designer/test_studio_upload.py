@@ -44,9 +44,9 @@ class StudioUploadTests(unittest.TestCase):
             (source / "file").write_text("graphics")
             fake = Mock()
             fake.poll.return_value = None
-            with patch("studio_upload.shutil.which", return_value="/fake/bun"), \
+            with patch("studio_upload.which", return_value="/fake/bun"), \
                  patch("studio_upload.ROOT", root), \
-                 patch("studio_upload.subprocess.Popen", return_value=fake) as launch:
+                 patch("studio_upload.Popen", return_value=fake) as launch:
                 (root / "firmware").mkdir()
                 (root / "firmware" / "secrets.yaml").write_text("fake")
                 self.assertTrue(manager.start(payload, source)["active"])
@@ -54,6 +54,8 @@ class StudioUploadTests(unittest.TestCase):
                 self.assertEqual((manager.folder / "display.tft").read_bytes(), display)
                 restarted = StudioUpload(root)
                 self.assertTrue(restarted.pending())
+                self.assertTrue(restarted.blocks_publication("panel-test"))
+                self.assertFalse(restarted.blocks_publication("other-panel"))
                 self.assertTrue(restarted.status()["restartUncertain"])
                 self.assertEqual(restarted.status()["state"], "recovery_required")
                 with self.assertRaises(ValueError):
@@ -75,6 +77,7 @@ class StudioUploadTests(unittest.TestCase):
                     manager.acknowledge("display_checked")
                 self.assertEqual(manager.acknowledge("recovery_checked")["state"], "closed")
                 self.assertFalse(restarted.pending())
+                self.assertFalse(restarted.blocks_publication("panel-test"))
                 self.assertFalse(manager.status()["hardwareVerified"])
                 with self.assertRaises(ValueError):
                     manager.start(payload, source)
