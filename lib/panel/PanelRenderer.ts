@@ -36,6 +36,17 @@ export class PanelRenderer {
     this.urgent.clear();
   }
 
+  // Optional display extensions must not survive a reconnect to a legacy TFT.
+  remove(keys:string[]):void {
+    this.epoch++;
+    for (const k of keys) {
+      this.desired.delete(k);
+      this.sent.delete(k);
+      this.invalidations.delete(k);
+      this.urgent.delete(k);
+    }
+  }
+
   forget(keys:string[]):void {
     for (const k of keys) {
       this.sent.delete(k);
