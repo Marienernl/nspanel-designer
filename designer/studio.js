@@ -22,6 +22,7 @@
     const runtimeBusy=!!runtime()?.isBusy();
     const blocked=switching||runtimeBusy||loading||!state?.page||state.busy;
     $("geometry-box").inert=switching||runtimeBusy;
+    $("open-setup").disabled=switching||runtimeBusy||loading||!runtime()||!!state?.busy;
     const gs=$("graphics-status"),rs=$("runtime-status"),r=runtime();
     gs.textContent=state?.busy?"Grafisch: bezig":state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
     gs.dataset.state=state?.dirty?"dirty":state?.page&&!state.busy?"saved":"";
