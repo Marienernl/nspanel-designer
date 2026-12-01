@@ -8,6 +8,10 @@ on:
   pull_request:
     paths:
       - 'designer/**'
+      - 'settings/designManifest.js'
+      - 'settings/componentLibrary.js'
+      - 'design/**'
+      - 'tft/**'
       - '.github/workflows/editable-artwork.yml'
 permissions:
   contents: read
