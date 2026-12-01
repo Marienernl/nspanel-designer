@@ -509,7 +509,7 @@
       const status = $('status');
       const url = $('cal-url').value.trim();
       const body = {
-        home: { thermostat: cfg.home.thermostat, chips: cfg.home.chips.map((c) => (c && c.deviceId && c.capability ? c : null)) },
+        home: { thermostat: cfg.home.thermostat, values: cfg.home.values, chips: cfg.home.chips.map((c) => (c && c.deviceId && c.capability ? c : null)) },
         moods: cfg.moods,
         calendar: url ? { url, daysAhead: Number($('cal-days').value) } : null,
         screen: { screensaverMinutes: Number($('ss-min').value), screensaverBrightness: Number($('ss-dim').value) },
