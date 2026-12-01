@@ -20,11 +20,34 @@ const DesignManifest = (() => {
   };
   function parse(raw, panelId) {
     const m = object(raw,'manifest');
-    fields(m,['format','version','template','panelId','name','pages','components'],'manifest');
-    if (m.format !== FORMAT || m.version !== 1 || m.template !== TEMPLATE) fail('Unsupported design format, version or display template');
+    fields(m,['format','version','template','panelId','name','pages','components',...(m.version===2?['climate']:[])],'manifest');
+    if (m.format !== FORMAT || ![1,2].includes(m.version) || m.template !== TEMPLATE) fail('Unsupported design format, version or display template');
     const id = string(m.panelId,200,'panel ID');
     if (panelId !== undefined && id !== panelId) fail('Design belongs to another panel');
-    if (!Array.isArray(m.pages) || m.pages.length !== 1 || m.pages[0] !== 'moods') fail('Only the existing Moods page is supported in v1');
+    const pages = m.version===2 ? ['moods','climate'] : ['moods'];
+    if (!Array.isArray(m.pages) || JSON.stringify(m.pages)!==JSON.stringify(pages)) fail('Unsupported page list');
+    let climate;
+    if (m.version===2) {
+      const c=object(m.climate,'climate');
+      fields(c,['rooms'],'climate');
+      if (!Array.isArray(c.rooms) || c.rooms.length<1 || c.rooms.length>8) fail('Choose 1 to 8 thermostats');
+      const used=new Set();
+      climate={rooms:c.rooms.map(rawRoom=>{
+        const room=object(rawRoom,'room');
+        fields(room,['deviceId','label','heatDemand'],'room');
+        const deviceId=string(room.deviceId,200,'thermostat ID');
+        if (used.has(deviceId)) fail('Duplicate thermostat');
+        used.add(deviceId);
+        const label=string(room.label,24,'room label');
+        let heatDemand=null;
+        if (room.heatDemand!==null && room.heatDemand!==undefined) {
+          const h=object(room.heatDemand,'heat demand');
+          fields(h,['deviceId','capability'],'heat demand');
+          heatDemand={deviceId:string(h.deviceId,200,'heat demand device'),capability:string(h.capability,160,'heat demand capability')};
+        }
+        return {deviceId,label,heatDemand};
+      })};
+    }
     if (!Array.isArray(m.components) || m.components.length > 8) fail('Too many components');
     const used = new Set();
     const components = m.components.map(rawComponent => {
@@ -62,7 +85,7 @@ const DesignManifest = (() => {
       } else fail('Unsupported action kind');
       return {slot:c.slot,label,icon,display,action};
     }).sort((a,b)=>a.slot-b.slot);
-    return {format:FORMAT,version:1,template:TEMPLATE,panelId:id,name:string(m.name,80,'design name'),pages:['moods'],components};
+    return {format:FORMAT,version:m.version,template:TEMPLATE,panelId:id,name:string(m.name,80,'design name'),pages,components,...(climate?{climate}:{})};
   }
   function validateTargets(manifest,devices,flows) {
     const byId = new Map(Object.values(devices).filter(d=>d && d.id).map(d=>[d.id,d]));
@@ -71,6 +94,17 @@ const DesignManifest = (() => {
       if (!d || d.driverId === 'nspanel' || String(d.driverId).endsWith(':nspanel')) fail('Device unavailable or is an NSPanel: ' + id);
       return d;
     };
+    for (const room of manifest.climate?.rooms??[]) {
+      const d=getDevice(room.deviceId);
+      const caps=d.capabilitiesObj??{};
+      if (!d.capabilities?.includes('measure_temperature') || caps.measure_temperature?.type!=='number' ||
+          !d.capabilities?.includes('target_temperature') || caps.target_temperature?.type!=='number' ||
+          caps.target_temperature?.setable!==true) fail('Thermostat needs readable temperature and writable target: '+room.label);
+      if (room.heatDemand) {
+        const h=getDevice(room.heatDemand.deviceId),cap=room.heatDemand.capability;
+        if (!h.capabilities?.includes(cap) || h.capabilitiesObj?.[cap]?.type!=='boolean') fail('Heat demand must be an explicitly selected boolean capability: '+room.label);
+      }
+    }
     for (const c of manifest.components) {
       if (c.display.kind === 'value') {
         const d = getDevice(c.display.deviceId);
@@ -85,8 +119,9 @@ const DesignManifest = (() => {
     }
     return manifest;
   }
-  function make(panelId,name,components) {
-    return parse({format:FORMAT,version:1,template:TEMPLATE,panelId,name,pages:['moods'],components},panelId);
+  function make(panelId,name,components,rooms=[]) {
+    const climate=rooms.length?{climate:{rooms}}:{};
+    return parse({format:FORMAT,version:rooms.length?2:1,template:TEMPLATE,panelId,name,pages:rooms.length?['moods','climate']:['moods'],components,...climate},panelId);
   }
   function formatValue(display,value,lang) {
     if (typeof value === 'number' && Number.isFinite(value * display.scale)) {
