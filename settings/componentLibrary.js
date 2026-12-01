@@ -23,7 +23,7 @@ const ComponentLibrary = (() => {
     const preset = PRESETS.find(p => p.id === presetId);
     if (!preset || !device) return [];
     return (Array.isArray(device.capabilities) ? device.capabilities : [])
-      .filter(id => typeof id === 'string' && id.length <= 160)
+      .filter(id => typeof id === 'string' && id.length <= 160 && device.capabilitiesObj?.[id]?.getable !== false)
       .map(id => ({ id, title: str(device.capabilitiesObj?.[id]?.title) || id,
         type: str(device.capabilitiesObj?.[id]?.type), units: str(device.capabilitiesObj?.[id]?.units) }))
       .filter(c => primitive.has(c.type) && (!preset.cap || (capMatch(c.id,preset.cap) && c.type === preset.type)));
