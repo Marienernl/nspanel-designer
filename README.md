@@ -1,4 +1,40 @@
-# NSPanel for Homey
+# NSPanel Designer for Homey
+
+A community fork of [Tim Broddin's NSPanel for Homey](https://github.com/TimBroddin/be.titansofindustry.nspanel), adding a local visual editor to his existing Homey dashboard, ESPHome firmware and Nextion display project.
+
+## Design your NSPanel visually
+
+**NSPanel Designer** is an optional browser-based development tool for the original Sonoff NSPanel EU (480 × 320). It complements Tim's Homey integration: Homey still manages devices, capabilities and Flows, ESPHome still handles communication, and the Nextion display still runs the compiled TFT. The designer runs locally on your computer, not on Homey or the panel.
+
+![NSPanel Designer for Homey: the original climate screen, component layers, alignment controls and property inspector](docs/nspanel-designer.png)
+
+<sub>Actual editor screenshot captured by Chromium using the original Nextion project. Dynamic fields use preview labels, not live Homey data.</sub>
+
+### Why use the designer?
+
+- Import the original HMI and edit its real Nextion components without manually copying coordinates into Nextion Editor.
+- Move and resize components with smart alignment guides, grid snapping, an EU safe-area guide and undo/redo.
+- Edit supported text, font, colour and placement properties; inspect touchzones and replace existing picture resources.
+- Save changes directly to Nextion source files, validate them with [nxwright](https://github.com/nixiewright/nxwright), and render an actual Nextion preview.
+- Build downloadable HMI and TFT files with the original TFT firmware while keeping component identities and existing event scripts intact.
+
+The original Homey configuration and firmware remain available as before. You can continue using Tim's original display workflow instead of the designer.
+
+### Start the designer
+
+Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc"
+.\.venv\Scripts\python.exe designer/server.py
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The original HMI is extracted into `.designer/source/` on the first run; edited source is reused on subsequent starts. Built files are saved in `.designer/build/`. See the [designer guide](designer/README.md) for setup, source ownership, testing and limitations.
+
+**Development status:** HMI import, component editing, native preview and TFT compilation have passed integration and browser tests. The rebuilt TFT is not byte-identical to the original and has not been verified on physical hardware. Static background artwork is not yet a freely editable layer; new functional components, live Homey data in the preview and direct Wi-Fi deployment are not yet supported. Keep the original TFT as a backup and verify the unmodified roundtrip on hardware before deploying edited designs.
+
+## Original NSPanel for Homey dashboard
 
 A Homey dashboard for the **Sonoff NSPanel (EU)**: a dark, image-based display design, a thin ESPHome firmware and a Homey Pro app that drives everything live.
 
@@ -26,7 +62,8 @@ The two physical buttons can switch their relays or only send flow triggers. The
 | `firmware/` | ESPHome firmware for the panel (`nspanel.yaml`, `nspanel_ui.h`) |
 | `tft/nextion/` | Nextion Editor project (`.HMI`), the compiled display file (`.tft`) and the generated fonts (`.zi`) |
 | `tft/` | Display design docs: component map (`COMPONENTS.md`), build guides, page images and fonts |
-| `design/` | The display design as code: layout → page images, component map, Editor guides |
+| `design/` | Tim's display design as code: layout → page images, component map, Editor guides |
+| `designer/` | Local visual editor, native Nextion preview, nxwright build integration and tests |
 | `drivers/`, `lib/`, `settings/`, `api.ts` | The Homey app |
 | `scripts/` | TFT upload helper, icon font pipeline |
 
@@ -110,6 +147,10 @@ Flow cards: show or clear a notification, go to a page, play a sound, wake the s
 
 ## Changing the display design
 
+Use [NSPanel Designer](designer/README.md) to edit the extracted Nextion project and compile an updated TFT, or follow Tim's original workflow below. The designer's working source is independent of the TypeScript artwork generator; changes are not automatically synchronized between them.
+
+### Original TypeScript and Nextion Editor workflow
+
 The display is image-based: every page is a picture with text fields on top. Pictures and the component map are generated from `design/layout.ts`:
 
 ```sh
@@ -135,6 +176,9 @@ bunx homey app validate
 
 ## Credits and license
 
+- Original Homey integration, ESPHome firmware, display design and architecture: [Tim Broddin / NSPanel for Homey](https://github.com/TimBroddin/be.titansofindustry.nspanel) and its contributors. This fork builds on his work rather than replacing it.
+- Visual designer and integration: [Marienernl / NSPanel Designer for Homey](https://github.com/Marienernl/nspanel-designer).
+- Nextion source conversion, validation, rendering and compilation: [nxwright by nixiewright](https://github.com/nixiewright/nxwright) (Apache 2.0; see its license for details).
 - Hardware support, the TFT boot page and the original Nextion project: [Blackymas/NSPanel_HA_Blueprint](https://github.com/Blackymas/NSPanel_HA_Blueprint) and its contributors.
 - Fonts: [Inter](https://rsms.me/inter/) (SIL OFL), plus the Ubuntu and Noto fonts that came with the Blackymas project.
 - Icons: [Homey icons](https://github.com/athombv/homey-vectors-public) by Athom, and [Material Design Icons](https://pictogrammers.com/library/mdi/) for the weather.
