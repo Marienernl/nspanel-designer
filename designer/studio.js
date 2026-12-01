@@ -3,7 +3,8 @@
   const $=id=>document.getElementById(id);
   const screens=["boot","home","moods","climate","calendar","notification","screensaver","media","timer"];
   const labels=["Opstarten","Startscherm","Sferen","Klimaat","Agenda","Melding","Screensaver","Media","Timer"];
-  let page="home",mode="native",loading=true,failed=false,selectedSlot=null,preview={};
+  let page="home",mode="native",loading=true,failed=false,selectedSlot=null,preview={},switching=false,activeProject="base";
+  const token=document.querySelector('meta[name="designer-token"]').content;
   const geometry=()=> $("geometry").contentWindow?.StudioGeometry;
   const runtime=()=> $("runtime").contentWindow?.StudioRuntime;
   const notice=(message,error=false)=>{$("notice").textContent=message;$("notice").classList.toggle("error",error)};
@@ -11,7 +12,10 @@
   $("screen").value=page;
   function refresh(){
     const g=geometry(), state=g?.status();
-    const blocked=loading||!state?.page||state.busy;
+    const blocked=switching||loading||!state?.page||state.busy;
+    $("graphics-status").textContent=state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
+    $("open-project").disabled=blocked||!!runtime()?.isBusy()||$("project-list").value===activeProject;
+    $("project-list").disabled=switching;
     $("screen").disabled=blocked;
     $("native").disabled=blocked&&!(failed&&mode==="artwork");
     $("artwork").disabled=blocked||page==="boot";
@@ -57,13 +61,39 @@
     },
     runtimeReady(){runtime()?.showPage(page);refresh();},
     runtimePreview(values){preview=values;geometry()?.preview(preview);},
-    beforeExport(){return clean();}
+    beforeExport(){return !switching&&clean();},
+    projectSaved(){loadProjects();},
+    runtimeState(){refresh();}
+  };
+  async function loadProjects(){
+    try{
+      const response=await fetch("/api/projects"),data=await response.json();
+      if(!response.ok)throw Error(data.error||"Projecten laden mislukt.");
+      activeProject=data.active;
+      const list=$("project-list");list.replaceChildren(new Option("Basiswerkruimte","base"));
+      for(const p of data.projects)list.add(new Option(p.name+" · v"+p.manifestVersion,p.id));
+      list.value=activeProject;$("active-project").textContent="Actief: "+(list.selectedOptions[0]?.textContent||"project");
+      refresh();
+    }catch(e){notice(e.message,true)}
+  }
+  $("project-list").onchange=refresh;
+  $("refresh-projects").onclick=loadProjects;
+  $("open-project").onclick=async()=>{
+    if(!clean()||runtime()?.isBusy())return;
+    if(!confirm("Wissel de werkruimte voor deze lokale server? Sluit andere editortabbladen. Laad daarna een nieuwe Homey-catalogus en de opgeslagen projectkoppelingen."))return;
+    if(runtime()?.hasDraft()&&!confirm("Niet-bewaarde Homey-koppelingen verwerpen? Bewaar anders eerst een projectkopie."))return;
+    switching=true;refresh();$("geometry-box").inert=true;$("runtime-box").inert=true;
+    try{
+      const response=await fetch("/api/project/open",{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":token},body:JSON.stringify({id:$("project-list").value})});
+      const result=await response.json();if(!response.ok)throw Error(result.error||"Openen mislukt.");
+      location.reload();
+    }catch(e){switching=false;$("geometry-box").inert=false;$("runtime-box").inert=false;notice(e.message,true);refresh();}
   };
   $("screen").onchange=()=>switchPage($("screen").value);
   $("native").onclick=()=>{if(mode!=="native"&&(failed||clean()))showMode("native")};
   $("artwork").onclick=()=>{if(mode!=="artwork"&&page!=="boot"&&clean())showMode("artwork")};
   $("save-graphics").onclick=async()=>{if(!geometry()?.status().busy)await geometry()?.save();refresh();};
   $("link").onclick=()=>{if(selectedSlot!==null&&runtime()?.selectSlot(selectedSlot))notice("Tegel "+selectedSlot+" geselecteerd bij Homey-koppelingen.");};
-  window.addEventListener("beforeunload",e=>{const state=geometry()?.status();if(state?.dirty||runtime()?.hasDraft()){e.preventDefault();e.returnValue="";}});
-  showMode("native");
+  window.addEventListener("beforeunload",e=>{const state=geometry()?.status();if(!switching&&(state?.dirty||runtime()?.hasDraft())){e.preventDefault();e.returnValue="";}});
+  showMode("native");loadProjects();
 })();
