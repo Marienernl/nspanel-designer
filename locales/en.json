@@ -78,6 +78,8 @@
     "designOverlap": "Existing tiles will be temporarily covered:",
     "designImported": "Design loaded. Review actions and click Save.",
     "designDisabled": "Original tiles restored. Click Save.",
-    "designOwned": "This tile is owned by the design."
+    "designOwned": "This tile is owned by the design.",
+    "designRooms": "rooms",
+    "roomsTftWarning": "Room selection requires the optional nspanel_rooms.tft. Temperature control is blocked without it. Install the matching Homey app first."
   }
 }
