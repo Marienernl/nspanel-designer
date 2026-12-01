@@ -1,0 +1,58 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from design_bundle import source_digest
+from projects import fingerprint, load_project_manifest, save_project, MANIFEST
+from server import Designer
+from test_design_bundle import manifest
+
+
+class ProjectTests(unittest.TestCase):
+    def test_editable_snapshot_and_duplicate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Designer(Path(tmp) / "work")
+            artwork = d.work / "artwork"
+            artwork.mkdir()
+            (artwork / "test.json").write_text('{"layers":[]}', encoding="utf-8")
+            (d.work / "build").mkdir()
+            (d.work / "build" / "old.tft").write_bytes(b"old")
+            (d.work / "catalog.json").write_text('{"token":"private"}', encoding="utf-8")
+            before = fingerprint(d.work)
+            first = Path(save_project(d, manifest(2))["path"])
+            second = Path(save_project(d, manifest(2))["path"])
+            self.assertNotEqual(first, second)
+            self.assertEqual(fingerprint(first), before)
+            self.assertEqual(fingerprint(second), before)
+            self.assertEqual(fingerprint(d.work), before)
+            self.assertEqual(load_project_manifest(first), manifest(2))
+            self.assertEqual(set(p.name for p in first.iterdir()), {"source", "artwork", "project.json", MANIFEST})
+            reopened = Designer(first)
+            self.assertEqual(reopened.app(), d.app())
+            (reopened.source / "local-test.txt").write_text("edited")
+            self.assertNotEqual(source_digest(reopened.source), source_digest(d.source))
+            self.assertEqual(load_project_manifest(first), manifest(2))
+            self.assertEqual(fingerprint(second), before)
+            self.assertEqual(fingerprint(d.work), before)
+
+    def test_refuse_demo_corruption_and_incomplete_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Designer(Path(tmp) / "work")
+            with self.assertRaises(ValueError):
+                save_project(d, {**manifest(), "panelId": "demo"})
+            with self.assertRaises(ValueError):
+                load_project_manifest(d.work)
+            first = Path(save_project(d, manifest())["path"])
+            (first / MANIFEST).write_text("{}")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                load_project_manifest(first)
+            before = list((d.work / "projects").iterdir())
+            with patch("projects.shutil.copytree", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    save_project(d, manifest())
+            self.assertEqual(list((d.work / "projects").iterdir()), before)
+
+
+if __name__ == "__main__":
+    unittest.main()
