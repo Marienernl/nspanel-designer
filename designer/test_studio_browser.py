@@ -52,6 +52,7 @@ with tempfile.TemporaryDirectory() as work:
             geom = page.frame_locator("#geometry")
             runtime = page.frame_locator("#runtime")
             expect(page.locator("#screen")).to_be_enabled(timeout=30000)
+            expect(page.locator("header .subtitle")).to_contain_text("v0.1.0-alpha")
             page.locator("#open-setup").click()
             expect(page.locator("#setup-dialog")).to_be_visible()
             expect(page.locator("#setup-checks .setup-check").first).to_be_visible(timeout=30000)

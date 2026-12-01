@@ -1,0 +1,58 @@
+# NSPanel Designer v0.1.0-alpha
+
+**Prerelease voor lokale softwaretests en begeleide fysieke praktijktests.**
+Geen stabiele release, geen Homey App Store-publicatie en geen bevestigde
+compatibiliteit met een werkelijk NSPanel.
+
+## Inhoud
+
+- Lokale Studio met oorspronkelijke Nextion-componenten, ontwerplagen,
+  zoekbare lagen, preview en oorspronkelijke Homey-iconen.
+- Bestaande acht Sferen-tegels: waardes, schakelaars, Flows, stateless
+  knoppen, vaste numerieke waarden en enum-keuzes, op basis van Homey-metadata.
+- Optioneel tot acht thermostaten op het bestaande klimaatscherm
+  (bijbehorende kamer-TFT nodig).
+- Screensaverinstellingen: klok/datum, donker scherm, wachttijd en
+  helderheid, uitschakelen of oorspronkelijke Homey-instellingen behouden.
+- Projectkopieën, offline simulatie, versiegebonden JSON-manifesten (v1–v4),
+  ontwerp-ZIP en installatiepreflight.
+- Windows-installatiestarter, Studio-starter, installatie-assistent en
+  fysiek testverslag.
+
+## Installatie
+
+Volg [de snelstart](quickstart-nl.md). De bron-ZIP bevat de bestaande Homey-app,
+firmware en TFT plus de lokale desktopsoftware. Git, Python en Bun worden
+niet gebundeld. Er wordt geen automatisch flashprogramma of kant-en-klare
+Homey-app-installatie geleverd. Internet is nodig om afhankelijkheden
+te installeren. De app-ID en appversie van upstream zijn bewust behouden.
+
+## Bekende beperkingen
+
+- Alleen de originele EU-variant valt binnen de scope.
+- Werkelijke Homey Pro, Pro mini, Self-Hosted, apparaatmetadata en webview
+  zijn nog niet fysiek gevalideerd. Geen compatibiliteitsbelofte.
+- De compiler heeft een softwarematig geteste roundtrip; het nieuwe TFT
+  is niet byte-identiek aan het origineel.
+- Geen gemeten hardwareprestaties. De originele communicatie en
+  gebeurtenisgestuurde Homey-abonnementen blijven leidend.
+- Donker scherm op 0% en eerste aanraking moeten fysiek worden getest.
+- Geen willekeurige nieuwe functionele schermen, sleepbare sliders,
+  automatische firmware/TFT-installatie of volledige automatische back-up.
+- Projectwisseling gebruikt één actieve werkruimte per lokale server.
+- Previewgegevens zijn fictief; de grafische voorbeeldmodus is geen
+  live of pixel-exacte render. De opgeslagen nxwright-preview is apart.
+- Windows-starters zijn geschreven voor Windows en nog niet handmatig
+  uitgevoerd op een echte Windows-installatie.
+- Directe desktopafhankelijkheden zijn vastgelegd; geen volledig
+  reproduceerbare lock van alle transitive afhankelijkheden en tools.
+
+De automatische controles en fysieke teststatus staan los van elkaar.
+De eerste fysieke test begint altijd met de originele implementatie,
+dan de ongewijzigde compilatie en dan een kleine wijziging.
+Zie [hardwarehandleiding](hardware-test-nl.md).
+
+## Credits
+
+Gebaseerd op [Tim Broddins NSPanel for Homey](https://github.com/TimBroddin/be.titansofindustry.nspanel),
+met behoud van de oorspronkelijke architectuur en GPL-3.0-licentie.

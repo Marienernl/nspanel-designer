@@ -7,6 +7,7 @@ on:
       - '.github/workflows/nxwright-compatibility.yml'
       - 'tft/nextion/**'
       - 'designer/requirements-native.txt'
+      - 'designer/VERSION'
   workflow_dispatch:
 permissions:
   contents: read

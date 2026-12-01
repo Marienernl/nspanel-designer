@@ -2,7 +2,7 @@
 
 A community fork of [Tim Broddin's NSPanel for Homey](https://github.com/TimBroddin/be.titansofindustry.nspanel), adding a local visual editor to his existing Homey dashboard, ESPHome firmware and Nextion display project.
 
-**Designer v0.1.0-alpha candidate** · [Scope, quality review and release gates](docs/alpha-readiness.md). Not yet released or verified on physical hardware.
+**Designer v0.1.0-alpha** · [Quickstart (Dutch)](docs/quickstart-nl.md) · [Release notes](docs/release-notes-alpha.md) · [Scope and validation gates](docs/alpha-readiness.md). Alpha software for testing; physical hardware and Windows setup remain unverified. Check GitHub Releases for publication status.
 
 ## Design your NSPanel visually
 

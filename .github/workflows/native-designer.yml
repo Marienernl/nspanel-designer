@@ -11,7 +11,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +24,10 @@ jobs:
       - name: Install browser test dependencies
         run: |
           python -m pip install -r designer/requirements-browser.txt
-          python -m playwright install --with-deps chromium
+          # Retry infrastructure downloads once; the browser test itself is never skipped.
+          if ! python -m playwright install --with-deps chromium; then
+            sudo apt-get -o Acquire::Retries=3 update
+            python -m playwright install --with-deps chromium
+          fi
       - name: Test browser workflow
         run: python designer/test_browser.py

@@ -228,7 +228,8 @@ def serve(designer, port, open_studio=False):
                 q = parse_qs(url.query)
                 if url.path == "/studio":
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
-                    return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                    from setup_check import VERSION
+                    return self.reply(html.replace("__LOCAL_TOKEN__", token).replace("__DESIGNER_VERSION__", VERSION).encode(), "text/html; charset=utf-8")
                 if url.path == "/api/setup/check":
                     from setup_check import report
                     return self.reply(report())
