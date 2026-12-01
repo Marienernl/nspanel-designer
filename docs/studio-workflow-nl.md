@@ -13,6 +13,11 @@ De Studio toont bij wijzigingen boven het werkgebied de eerstvolgende stap.
 huidige ontwerp. **Ontwerp opslaan** bewaart grafische wijzigingen. Bewaar
 daarna via **Homey en projecten** een projectkopie of werk het geopende
 project bij.
+In **Homey en projecten** staat de Homey-download direct in beeld.
+Open **Technische opties** alleen wanneer je de JSON wilt bekijken of een
+losse ontwerp-ZIP zonder installatiecontrole nodig hebt. Voor installatie
+gebruik je **Installeren**; de actuele catalogus en veiligheidscontroles
+blijven daar verplicht.
 
 Open **Homey en projecten**. De projectbalk toont het standaardontwerp en
 lokaal opgeslagen projectkopieën. Gebruik **Opslaan als nieuw project** om

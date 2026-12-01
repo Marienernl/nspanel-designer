@@ -43,8 +43,13 @@ if(studioMode){
  $("restore-project").textContent="Opgeslagen koppelingen laden";
  $("download-manifest").textContent="Homey-instellingen downloaden";
  $("export").textContent="JSON bekijken";
+ $("bundle").textContent="Ontwerp-ZIP zonder installatiecontrole";
  $("export").classList.remove("primary");$("download-manifest").classList.add("primary");
  $("manifest-json").open=false;
+ const technical=document.createElement("details"),technicalTitle=document.createElement("summary"),technicalActions=document.createElement("div");
+ technical.id="technical-export";technical.className="json-details";technicalTitle.textContent="Technische opties";technicalActions.className="actions";
+ const exportActions=$("export").parentElement,bundleHint=exportActions.nextElementSibling;
+ exportActions.after(technical);technicalActions.append($("export"),$("copy"),$("bundle"));technical.append(technicalTitle,technicalActions,$("manifest-json"),bundleHint);
  document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;$("download-manifest").disabled=!catalog||demo;}notifyRuntime();});
  document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;notifyRuntime();});
  window.StudioRuntime={
@@ -122,7 +127,7 @@ const genericCap=select("generic-capability",[],a?.capability);
 const genericChoice=select("generic-choice",[],"");
 const genericNumber=input("generic-number","",40);genericNumber.type="number";genericNumber.step="any";
 const genericHint=document.createElement("p");genericHint.className="hint";
-const choiceBox=field("Homey-keuze",genericChoice),numberBox=field("Vaste waarde",genericNumber);
+const choiceBox=field("Keuze",genericChoice),numberBox=field("Vaste waarde",genericNumber);
 const genericBox=document.createElement("div");genericBox.append(field("Apparaat",genericDevice),field("Apparaatfunctie",genericCap),choiceBox,numberBox,genericHint);const genericField=genericDevice.parentElement;genericField.append(searchOptions(genericDevice,"Zoek bedienbaar apparaat"));p.append(genericBox);
 const advanced=document.createElement("details"),advancedTitle=document.createElement("summary"),advancedValues=document.createElement("div");advanced.id="tile-advanced";advancedTitle.textContent="Extra instellingen";advancedValues.append(field("Eenheid",unit),field("Decimalen",decimals),field("Schaal",scale));advanced.append(advancedTitle,field("Icoon (optioneel)",icon),iconPicker(icon),advancedValues);advanced.open=Boolean(c?.icon||d?.scale===100||(d?.decimals!==undefined&&d.decimals!==1));p.append(advanced);
 function fillGenericValue(previous){
@@ -137,7 +142,7 @@ function fillGenericValue(previous){
  genericHint.textContent=mode==="toggle"?"Schakelt de actuele Homey-status om.":mode==="press"?"Voert een stateless Homey-knop uit.":mode==="set"?"Stelt één door Homey toegestane waarde in. Geen sleepbare slider op het paneel.":"Geen bruikbare actiemetadata.";
 }
 function fillGenericCaps(preferred,previous){
- genericCap.replaceChildren(new Option("Kies een capability",""));
+ genericCap.replaceChildren(new Option("Kies een apparaatfunctie",""));
  const device=dev(genericDevice.value);
  for(const id of device?.capabilities??[]){const meta=device.capabilitiesObj[id];if(M.actionMode(meta))genericCap.add(new Option(meta.title+" · "+id,id));}
  genericCap.value=preferred||"";fillGenericValue(previous);
@@ -145,7 +150,7 @@ function fillGenericCaps(preferred,previous){
 genericDevice.onchange=()=>fillGenericCaps("");
 genericCap.onchange=()=>fillGenericValue();
 fillGenericCaps(a?.kind==="capability"?a.capability:"",a?.kind==="capability"?a.value:undefined);
-function fillCaps(preferred){cap.replaceChildren(new Option("Kies capability",""));for(const m of L.capabilities(dev(displayDevice.value)))cap.add(new Option(m.title+" · "+m.id,m.id));cap.value=preferred||"";if(!cap.value&&cap.options.length===2)cap.selectedIndex=1}
+function fillCaps(preferred){cap.replaceChildren(new Option("Kies een apparaatfunctie",""));for(const m of L.capabilities(dev(displayDevice.value)))cap.add(new Option(m.title+" · "+m.id,m.id));cap.value=preferred||"";if(!cap.value&&cap.options.length===2)cap.selectedIndex=1}
 function defaults(){const meta=L.capabilities(dev(displayDevice.value)).find(m=>m.id===cap.value);if(!meta)return;const f=L.defaults(meta);unit.value=f.unit;decimals.value=String(f.decimals);scale.value=String(f.scale);if(!label.value)label.value=dev(displayDevice.value).name.slice(0,10)}
 function visibility(){valueBox.hidden=display.value!=="value";advancedValues.hidden=display.value!=="value";targetBox.hidden=action.value!=="toggle";flowBox.hidden=action.value!=="flow";genericBox.hidden=action.value!=="capability"}
 display.onchange=action.onchange=visibility;displayDevice.onchange=()=>{fillCaps("");defaults()};cap.onchange=defaults;fillCaps(d?.capability);visibility();
@@ -190,7 +195,7 @@ function renderRooms(){
   const heatCap=select("heat-cap",[],r.heatDemand?.capability);
   function fillHeat(preferred){heatCap.replaceChildren(new Option("Selecteer expliciet warmtevraag",""));for(const c of L.capabilities(dev(heatDev.value)).filter(c=>c.type==="boolean"))heatCap.add(new Option(c.title+" · "+c.id,c.id));heatCap.value=preferred||""}
   heatDev.onchange=()=>fillHeat("");fillHeat(r.heatDemand?.capability);
-  form.append(field("Ruimtenaam",label),field("Thermostaat",device),field("Warmtevraagsignaal (optioneel)",heatDev),field("Boolean capability",heatCap));
+  form.append(field("Ruimtenaam",label),field("Thermostaat",device),field("Warmtevraagsignaal (optioneel)",heatDev),field("Aan/uit-signaal",heatCap));
   const apply=document.createElement("button");apply.textContent=studioMode?"Ruimte toepassen":"Ruimte opslaan";apply.onclick=()=>{try{const next={label:label.value,deviceId:device.value,heatDemand:heatDev.value?{deviceId:heatDev.value,capability:heatCap.value}:null};const copy=rooms.map((x,i)=>i===selectedRoom?next:x);const m=M.make(catalog.panelId,$("name").value,components,copy);M.validateTargets(m,catalog.devices,catalog.flows);rooms=m.climate.rooms;roomChanged();status(studioMode?"Ruimte toegepast in het ontwerp.":"Ruimte opgeslagen.")}catch(e){status(e.message,true)}};const cancel=document.createElement("button");cancel.textContent="Annuleren";cancel.onclick=()=>{formPending=false;renderRooms();status("Niet-toegepaste wijzigingen verworpen.")};form.append(apply,cancel);
  }
  renderRoomPreview();
