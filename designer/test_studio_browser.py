@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory() as work:
             # Mock the local Homey connection, not the editor's catalog handling.
             fake = {"panelId": CATALOG["panelId"], "devices": {d["id"]: d for d in CATALOG["devices"]},
                     "flows": [], "moods": [None] * 8, "screen": {"screensaverMinutes": 0, "screensaverBrightness": 10},
-                    "design": None}
+                    "design": None, "revision": "a" * 64}
             def panels(route):
                 assert route.request.post_data_json["address"] == "192.168.1.20"
                 assert route.request.post_data_json["key"] == "test-key"
@@ -228,11 +228,38 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#catalogInfo")).to_contain_text("2 apparaten")
             runtime.locator("#export").click()
             assert json.loads(runtime.locator("#output").input_value()) == manifest
+            sent = []
+            def publish_response(route):
+                body = route.request.post_data_json
+                assert body["panelId"] == "test-panel"
+                assert body["revision"] == fake["revision"]
+                assert body["manifest"] == manifest
+                sent.append(body["manifest"])
+                fake["revision"] = "b" * 64
+                fake["design"] = body["manifest"]
+                route.fulfill(json={"revision": fake["revision"], "design": fake["design"]})
+            page.route("**/api/homey/publish", publish_response)
+            page.once("dialog", lambda d: d.dismiss())
+            runtime.locator("#homey-publish").click()
+            assert not sent
+            page.once("dialog", lambda d: d.accept())
+            runtime.locator("#homey-publish").click()
+            expect(runtime.locator("#homey-publish-status")).to_contain_text("gepubliceerd en bevestigd")
+            assert sent == [manifest]
+            fake["design"] = {**manifest, "name": "Gewijzigd in Homey"}
+            fake["revision"] = "c" * 64
+            runtime.locator("#homey-load").click()
+            expect(runtime.locator("#homey-publish-status")).to_contain_text("Publicatie geblokkeerd")
+            expect(runtime.locator("#homey-publish")).to_be_disabled()
+            page.unroute("**/api/homey/publish", publish_response)
             runtime.locator("#homey-disconnect").click()
             expect(runtime.locator("#homey-connection-status")).to_contain_text("Niet verbonden")
             expect(runtime.locator("#homey-key")).to_have_value("")
             page.unroute("**/api/homey/panels", panels)
             page.unroute("**/api/homey/catalog", catalog_response)
+            # Refresh invalidates the exported JSON; regenerate it before checking view switching.
+            runtime.locator("#export").click()
+            assert json.loads(runtime.locator("#output").input_value()) == manifest
             page.locator("#open-design").click()
             # Switching editing engines preserves the runtime draft and reloads the same saved source.
             page.locator("#artwork").click()

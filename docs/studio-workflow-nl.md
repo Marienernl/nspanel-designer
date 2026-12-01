@@ -45,7 +45,15 @@ opgeslagen zoals voorheen.
 1. Maak in de Homey Web App onder **Instellingen → API-sleutels** een sleutel met de benodigde toegang tot de NSPanel-app.
 2. Open **Homey en projecten** in Studio. Vul het lokale IPv4-adres (bijvoorbeeld 192.168.1.20) en de API-sleutel in. Klik **Verbinden met Homey**.
 3. Kies je NSPanel en klik **Homey-gegevens ophalen**. Via **Gegevens vernieuwen** haal je een nieuwe momentopname van apparaten en Flows op, zonder het lokale ontwerp te vervangen. Niet-toegepaste formulieren moeten eerst worden verwerkt. Ongeldige koppelingen blokkeren vernieuwing.
-4. De verbinding gebruikt de officiële Homey-HTTPS-hostnaam met het gekozen LAN-adres en controleert het certificaat. De sleutel blijft alleen in de actieve browsersessie en wordt niet opgeslagen in projecten of bestanden. Verbreek de verbinding als je klaar bent. Ook de installatiecontrole kan met **Haal actuele Homey-gegevens op** de benodigde verse catalogus ophalen. Alleen uitlezen is in deze versie rechtstreeks beschikbaar; manifestimport en TFT-upload blijven handmatig. Bij een verbindingsfout blijft het bestandspad beschikbaar.
+4. De verbinding gebruikt de officiële Homey-HTTPS-hostnaam met het gekozen LAN-adres en controleert het certificaat. De sleutel blijft alleen in de actieve browsersessie en wordt niet opgeslagen in projecten of bestanden. Verbreek de verbinding als je klaar bent. Ook de installatiecontrole kan met **Haal actuele Homey-gegevens op** de benodigde verse catalogus ophalen. Met de bijgewerkte NSPanel-app kun je instellingen ook rechtstreeks publiceren; TFT-upload blijft handmatig. Bij een verbindingsfout blijft het bestandspad beschikbaar.
+
+### Instellingen publiceren
+
+Pas gewijzigde tegels, ruimtes en schermbeveiliging eerst toe en bewaar eventuele grafische wijzigingen. Kies in **Homey en projecten** voor **Instellingen publiceren naar Homey**. Controleer het geselecteerde paneel en bevestig alleen als de fysieke basistests zijn afgerond en het passende TFT-bestand op het paneel staat.
+
+Homey controleert de revisie van de volledige bestaande configuratie en valideert de koppelingen opnieuw. Alleen het ontwerpmanifest wordt vervangen; onderliggende tegels, agenda, fysieke knoppen en overige instellingen blijven behouden. Een gelijktijdige wijziging wordt geweigerd. Als het ontwerp intussen in Homey is aangepast, bewaar het lokale project en laad in een nieuwe sessie eerst het actuele ontwerp.
+
+Voor wijzigingen aan de grafische indeling of het toevoegen/verwijderen van de klimaatuitbreiding gebruik je **Installeren**. Studio kan niet zelfstandig controleren welk TFT-bestand daadwerkelijk op het paneel staat. Publicatie bevestigt opslag in Homey, niet de werking op een fysiek paneel. De handmatige import blijft beschikbaar.
 
 ### Handmatige uitwisseling
 
@@ -101,7 +109,7 @@ Er zijn geen firmwarewijzigingen, nieuwe schermen of nieuwe touchacties.
 
 ## Grenzen
 
-Dit is een lokale editor, geen live Homey- of hardwareverbinding.
+Dit is een lokale editor met optionele Homey-API-verbinding, geen directe verbinding met het fysieke scherm.
 Projectwisselen is bedoeld voor één actieve Studio-sessie. De gebruikte
 Homey-webview en Windows-starter moeten nog op een echte Windows/Homey-
 installatie worden gecontroleerd. De browserintegratietests gebruiken

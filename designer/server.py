@@ -309,11 +309,13 @@ def serve(designer, port, open_studio=False):
                 if not 0 < int(self.headers.get("Content-Length", "0")) <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                if self.path in ("/api/homey/panels", "/api/homey/catalog"):
+                if self.path in ("/api/homey/panels", "/api/homey/catalog", "/api/homey/publish"):
                     from homey_connection import HomeyClient
                     client = HomeyClient(body.get("address"), body.get("key"))
                     if self.path == "/api/homey/panels":
                         return self.reply({"panels": client.panels(client.devices())})
+                    if self.path == "/api/homey/publish":
+                        return self.reply(client.publish(body.get("panelId"), body.get("manifest"), body.get("revision")))
                     return self.reply(client.catalog(body.get("panelId")))
                 if self.path == "/api/artwork/save":
                     return self.reply(get_artwork().save(body["page"], body["revision"], body["operations"], body.get("overwrite", False)))

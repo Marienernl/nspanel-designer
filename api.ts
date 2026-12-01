@@ -1,11 +1,13 @@
 'use strict';
 
-import { DashboardConfig, loadConfig, normalizeConfig } from './lib/config';
-import { parseDesign, validateDesignTargets } from './lib/design/DesignRuntime';
-import homeyIcons from './lib/homeyIcons.json';
-import { fetchCalendar, parseUpcoming } from './lib/sources/calendar';
+import type { DashboardConfig } from './lib/config';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-var-requires, global-require */
+const { createHash }: typeof import('crypto') = require('crypto');
+const { loadConfig, normalizeConfig }: typeof import('./lib/config') = require('./lib/config');
+const { parseDesign, validateDesignTargets }: typeof import('./lib/design/DesignRuntime') = require('./lib/design/DesignRuntime');
+const homeyIcons: Record<string, string> = require('./lib/homeyIcons.json');
+const { fetchCalendar, parseUpcoming }: typeof import('./lib/sources/calendar') = require('./lib/sources/calendar');
 
 async function appApi(homey: any): Promise<any> {
   const { HomeyAPI } = require('homey-api');
@@ -54,7 +56,54 @@ async function listFlows(homey: any): Promise<Array<{ id: string; name: string; 
     ].sort((a, b) => a.name.localeCompare(b.name));
   }
 
+// Serialize configuration writes for each panel. The design-only endpoint
+// never accepts a full dashboard config from the desktop.
+const writes = new Map<string, Promise<unknown>>();
+async function withPanelWrite<T>(id: string, work: () => Promise<T>): Promise<T> {
+  const prior = writes.get(id) ?? Promise.resolve();
+  const next = prior.catch(() => undefined).then(work);
+  writes.set(id, next);
+  try { return await next; } finally { if (writes.get(id) === next) writes.delete(id); }
+}
+function panelConfig(device: any): DashboardConfig {
+  return loadConfig({ dashboardConfig: device.getStoreValue('dashboardConfig'), nspanelConfig: device.getStoreValue('nspanelConfig') });
+}
+function designState(config: DashboardConfig) {
+  return {
+    revision: createHash('sha256').update(JSON.stringify(config)).digest('hex'),
+    design: config.design ?? null, moods: config.moods, screen: config.screen,
+  };
+}
+
 module.exports = {
+  async getDesignState({ homey, params }: { homey: any; params: { deviceId: string } }) {
+    return designState(panelConfig(findPanel(homey, params.deviceId)));
+  },
+
+  async putDesignState({ homey, params, body }: { homey: any; params: { deviceId: string }; body: unknown }) {
+    const raw = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    if (typeof raw.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(raw.expectedRevision)) throw new Error('Invalid design revision');
+    const design = parseDesign(raw.design, params.deviceId);
+    return withPanelWrite(params.deviceId, async () => {
+      const device = findPanel(homey, params.deviceId);
+      const previous = panelConfig(device);
+      if (designState(previous).revision !== raw.expectedRevision) throw new Error('Homey settings changed; reload and review the current design first');
+      // Adding or removing the room layout changes the required TFT variant.
+      if (Boolean(previous.design?.climate) !== Boolean(design.climate)) throw new Error('Climate display variant changed; use the manual installation workflow');
+      const [devices, flows] = await Promise.all([
+        listDevices(homey),
+        design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),
+      ]);
+      validateDesignTargets(design, devices, flows);
+      const latest = panelConfig(device);
+      if (designState(latest).revision !== raw.expectedRevision) throw new Error('Homey settings changed; reload and review the current design first');
+      const config = normalizeConfig({ ...latest, design });
+      await device.setStoreValue('dashboardConfig', config);
+      await device.onConfigUpdated();
+      return designState(panelConfig(device));
+    });
+  },
+
   async getDevices({ homey }: { homey: any }): Promise<Record<string, unknown>> { return listDevices(homey); },
 
   // Icons a chip or mood tile can use: the Homey icon font on the panel (lib/homeyIcons.json).
@@ -68,22 +117,24 @@ module.exports = {
   },
 
   async putConfig({ homey, params, body }: { homey: any; params: { deviceId: string }; body: unknown }): Promise<DashboardConfig> {
-    const device = findPanel(homey, params.deviceId);
-    const previous = loadConfig({ dashboardConfig: device.getStoreValue('dashboardConfig'), nspanelConfig: device.getStoreValue('nspanelConfig') });
-    const raw = body && typeof body === 'object' ? body as Record<string, unknown> : {};
-    const hasDesign = Object.prototype.hasOwnProperty.call(raw, 'design');
-    const design = hasDesign ? (raw.design === null ? null : parseDesign(raw.design, params.deviceId)) : previous.design;
-    if (design && JSON.stringify(design) !== JSON.stringify(previous.design)) {
-      const [devices, flows] = await Promise.all([
-        listDevices(homey),
-        design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),
-      ]);
-      validateDesignTargets(design, devices, flows);
-    }
-    const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}) });
-    await device.setStoreValue('dashboardConfig', config);
-    await device.onConfigUpdated();
-    return config;
+    return withPanelWrite(params.deviceId, async () => {
+      const device = findPanel(homey, params.deviceId);
+      const previous = loadConfig({ dashboardConfig: device.getStoreValue('dashboardConfig'), nspanelConfig: device.getStoreValue('nspanelConfig') });
+      const raw = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+      const hasDesign = Object.prototype.hasOwnProperty.call(raw, 'design');
+      const design = hasDesign ? (raw.design === null ? null : parseDesign(raw.design, params.deviceId)) : previous.design;
+      if (design && JSON.stringify(design) !== JSON.stringify(previous.design)) {
+        const [devices, flows] = await Promise.all([
+          listDevices(homey),
+          design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),
+        ]);
+        validateDesignTargets(design, devices, flows);
+      }
+      const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}) });
+      await device.setStoreValue('dashboardConfig', config);
+      await device.onConfigUpdated();
+      return config;
+    });
   },
 
   async getMoods({ homey }: { homey: any }): Promise<Array<{ id: string; name: string; zone: string }>> {
