@@ -92,23 +92,24 @@ def patch_climate(designer: Designer):
     lines=code(k)
     if not any("climate,target," in l for l in lines):
         raise ValueError("Original target timer changed.")
-    replacements[k]=["tm_send.en=0", *guarded([
+    submit=[
         "covx zz_room.val,tmp.txt,0,0",
         'csv.txt="climate,target_room,"+tmp.txt',
         'csv.txt+=":"',
         "covx tgt.val,tmp.txt,0,0",
         "csv.txt+=tmp.txt",
         *SEND,
-    ],"zz_room.val>0")]
-    # The pending local 700 ms target debounce is cancelled on switching.
-    # No target event can then be emitted with the next room's token.
+    ]
+    replacements[k]=["tm_send.en=0", *guarded(submit,"zz_room.val>0")]
+    # Flush a pending debounced adjustment using the OLD room token, then
+    # disable the timer before selecting the next room.
     next_lines=[
-        "tm_send.en=0",
         "if(zz_room.val>0)", "{",
+        *["  "+line for line in guarded(["tm_send.en=0", *submit],"tm_send.en==1")],
         "  covx zz_room.val,tmp.txt,0,0",
         '  csv.txt="climate,room_next,"+tmp.txt',
         "}else", "{", '  csv.txt="climate,rooms_ready,"', "}",
-        "zz_room.val=0", *SEND,
+        "tm_send.en=0", "zz_room.val=0", *SEND,
     ]
 
     def render(k, lines):
