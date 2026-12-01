@@ -27,10 +27,11 @@ body.studio[data-workspace="manage"] main{display:grid;grid-template-columns:rep
 const $=id=>document.getElementById(id),L=ComponentLibrary,M=DesignManifest;
 let catalog=null,components=[],rooms=[],selected=1,selectedRoom=0,demo=false,values=new Map(),buildingBundle=false;
 const studioMode=window.parent!==window&&new URLSearchParams(location.search).get("studio")==="1";
+if(!studioMode)$("manual-catalog").open=true;
 let studioDraft=false,formPending=false,projectBusy=false,installBusy=false,screenOverride=null,screenPending=false,projectRevision=null;
 let homeyBusy=false,homeySession=null;
 const busy=()=>buildingBundle||projectBusy||installBusy||homeyBusy;
-function reportBusy(){if(studioMode){$("save-project").disabled=busy()||!catalog||demo;$("restore-project").disabled=busy()||!catalog||demo;window.parent.Studio?.runtimeState();}}
+function reportBusy(){$("save-project").disabled=busy()||!catalog||demo;$("restore-project").disabled=busy()||!catalog||demo;if(studioMode)window.parent.Studio?.runtimeState();}
 function notifyRuntime(){if(studioMode)window.parent.Studio?.runtimeState();}
 function discardPending(){if(!studioMode||!formPending)return true;if(!confirm("Niet-toegepaste instellingen verwerpen?"))return false;formPending=false;return true;}
 if(studioMode){
