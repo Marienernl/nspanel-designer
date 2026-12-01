@@ -594,7 +594,7 @@
         try {
           const base = ComponentLibrary.catalog($('panel').value,devices,cfg.moods);
           const catalog = {format:'nspanel-design-catalog',version:1,panelId:base.panelId,
-            devices:base.devices.map(d=>({...d,capabilitiesObj:Object.fromEntries(Object.entries(d.capabilitiesObj).map(([id,c])=>[id,{...c,getable:devices[d.id]?.capabilitiesObj?.[id]?.getable,setable:devices[d.id]?.capabilitiesObj?.[id]?.setable===true,min:devices[d.id]?.capabilitiesObj?.[id]?.min,max:devices[d.id]?.capabilitiesObj?.[id]?.max,step:devices[d.id]?.capabilitiesObj?.[id]?.step}]))})),
+            devices:DesignManifest.catalogDevices(devices),
             flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,design:cfg.design??null};
           $('design-data').value = JSON.stringify(catalog,null,2);
           $('design-data').focus(); $('design-data').select();
