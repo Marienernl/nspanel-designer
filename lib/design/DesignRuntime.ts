@@ -1,0 +1,99 @@
+import type { CapabilityRef, MoodTile } from '../config';
+import type { Lang } from '../i18n';
+import type { HomeyActions, ActionResult } from '../actions/ActionRunner';
+import type { UiEvent } from '../panel/uiEvents';
+import type { TilePictures } from '../panel/moodsView';
+import { pad2 } from '../panel/text';
+
+export type DisplayBinding = {kind:'label'} | {
+  kind:'value'; deviceId:string; capability:string; unit:string; decimals:number; scale:1|100;
+};
+export type DesignAction = {kind:'none'} | {kind:'toggle';deviceId:string} | {kind:'flow';flowId:string;advanced:boolean};
+export interface DesignComponent {slot:number; label:string; icon:string; display:DisplayBinding; action:DesignAction}
+export interface DesignManifest {
+  format:'nspanel-design'; version:1; template:'soft-dark-eu-v1'; panelId:string; name:string;
+  pages:['moods']; components:DesignComponent[];
+}
+interface ManifestContract {
+  parse(raw:unknown,panelId?:string):DesignManifest;
+  tileLabel(component:DesignComponent,value:unknown,lang:Lang):string;
+  validateTargets(manifest:DesignManifest,devices:Record<string,unknown>,flows:unknown[]):DesignManifest;
+}
+// One data contract runs in the browser and the Homey runtime.
+const contract: ManifestContract = require('../../settings/designManifest.js');
+export const parseDesign = (raw:unknown,panelId?:string):DesignManifest => contract.parse(raw,panelId);
+export const validateDesignTargets = (manifest:DesignManifest,devices:Record<string,unknown>,flows:unknown[]):DesignManifest =>
+  contract.validateTargets(manifest,devices,flows);
+export const storedDesign = (raw:unknown):DesignManifest|null => {
+  if (raw === null || raw === undefined) return null;
+  try { return parseDesign(raw); } catch { return null; }
+};
+const keyOf = (ref:CapabilityRef):string => ref.deviceId + ':' + ref.capability;
+export function designRefs(design:DesignManifest|null|undefined):CapabilityRef[] {
+  const refs = new Map<string,CapabilityRef>();
+  for (const c of design?.components ?? []) {
+    if (c.display.kind==='value') {
+      const ref={deviceId:c.display.deviceId,capability:c.display.capability};
+      refs.set(keyOf(ref),ref);
+    }
+    if (c.action.kind==='toggle') {
+      const ref={deviceId:c.action.deviceId,capability:'onoff'};
+      refs.set(keyOf(ref),ref);
+    }
+  }
+  return [...refs.values()];
+}
+
+// Compile once per config change. Runtime never evaluates designer-supplied code.
+// Unowned slots still use Tim's original view and ActionRunner.
+export class DesignRuntime {
+  private readonly slots = new Map<number,DesignComponent>();
+  private readonly busy = new Set<number>();
+  constructor(design:DesignManifest|null|undefined) {
+    for (const c of design?.components ?? []) this.slots.set(c.slot,c);
+  }
+  owns(slot:number):boolean { return this.slots.has(slot); }
+  props(values:ReadonlyMap<string,unknown>,lang:Lang,pics:TilePictures|null,momentary:ReadonlySet<number>):Record<string,string> {
+    const p:Record<string,string>={};
+    for (const [slot,c] of this.slots) {
+      const n=pad2(slot);
+      const value=c.display.kind==='value'?values.get(keyOf(c.display)):null;
+      p['moods.i'+n+'.txt']=c.icon;
+      p['moods.l'+n+'.txt']=contract.tileLabel(c,value,lang);
+      if (pics) {
+        const active=c.action.kind==='toggle'?values.get(c.action.deviceId+':onoff')===true:
+          c.action.kind==='flow'&&momentary.has(slot-1);
+        p['moods.i'+n+'.picc']=p['moods.l'+n+'.picc']=String(active?pics.on:pics.off);
+      }
+    }
+    return p;
+  }
+  // Returns null only for events outside the manifest. Owned slots never fall
+  // through to a legacy action, including on failure or repeated touches.
+  async handle(ev:UiEvent,homey:HomeyActions):Promise<ActionResult|null> {
+    if (ev.type!=='touch'||ev.page!=='moods'||ev.action!=='tile') return null;
+    if (!/^[1-8]$/.test(ev.component)) return {};
+    const slot=Number(ev.component),c=this.slots.get(slot);
+    if (!c) return null;
+    const revert={revertTile:slot-1};
+    if (c.action.kind==='none'||this.busy.has(slot)) return revert;
+    this.busy.add(slot);
+    try {
+      if (c.action.kind==='toggle') {
+        const current=homey.getCapability(c.action.deviceId,'onoff');
+        if (typeof current!=='boolean') return {...revert,error:'Device state unavailable'};
+        await homey.setCapability(c.action.deviceId,'onoff',!current);
+        // Return to confirmed state until Homey publishes the new value.
+        return revert;
+      }
+      await homey.triggerFlow(c.action.flowId,c.action.advanced);
+      return {momentaryTile:slot-1};
+    } catch (error) {
+      return {...revert,error:(error as Error).message||String(error)};
+    } finally { this.busy.delete(slot); }
+  }
+}
+export function legacyTiles(moods:Array<MoodTile|null>,design:DesignManifest|null|undefined):Array<MoodTile|null> {
+  const owned=new Set(design?.components.map(c=>c.slot)??[]);
+  return moods.map((tile,i)=>owned.has(i+1)?null:tile);
+}

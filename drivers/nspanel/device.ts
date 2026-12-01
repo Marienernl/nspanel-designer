@@ -9,6 +9,7 @@ import {
   Lang, formatDate, t, timerLabels, toLang,
 } from '../../lib/i18n';
 import homeyIcons from '../../lib/homeyIcons.json';
+import { DesignRuntime } from '../../lib/design/DesignRuntime';
 import { CoverLoader } from '../../lib/media/coverLoader';
 import { CoverSender } from '../../lib/media/coverSender';
 import { MediaSource, albumArt, deviceIconKey } from '../../lib/media/mediaSource';
@@ -62,6 +63,8 @@ class NSPanelDevice extends Homey.Device {
   private capabilities: CapabilitySource | null = null;
   private runner!: ActionRunner;
   private config!: DashboardConfig;
+  private designRuntime = new DesignRuntime(null);
+  private renderQueued = false;
   private weather: WeatherNow | null = null;
   private events: CalEvent[] | null = null;
   private calendarUrl = '';
@@ -84,6 +87,7 @@ class NSPanelDevice extends Homey.Device {
     }
 
     this.config = this.readConfig();
+    this.designRuntime = new DesignRuntime(this.config.design);
     this.renderer = new PanelRenderer(
       (keys, values) => this.panel.call('set_props', { keys, values }),
       (fn, ms) => {
@@ -98,7 +102,7 @@ class NSPanelDevice extends Homey.Device {
       const { HomeyAPI } = require('homey-api');
       this.api = await HomeyAPI.createAppAPI({ homey: this.homey });
       const provider: DeviceProvider = { getDevice: (id) => this.api.devices.getDevice({ id }) };
-      this.capabilities = new CapabilitySource(provider, () => this.render(), (...a) => this.error(...a));
+      this.capabilities = new CapabilitySource(provider, () => this.queueRender(), (...a) => this.error(...a));
       this.media = new MediaSource(
         { getDevice: (id) => this.api.devices.getDevice({ id }) },
         (driverId) => ICONS[deviceIconKey(driverId)] ?? '',
@@ -184,10 +188,12 @@ class NSPanelDevice extends Homey.Device {
   }
 
   private readConfig(): DashboardConfig {
-    return loadConfig({
+    const config = loadConfig({
       dashboardConfig: this.getStoreValue('dashboardConfig'),
       nspanelConfig: this.getStoreValue('nspanelConfig'),
     });
+    if (config.design && config.design.panelId !== this.getData().id) config.design = null;
+    return config;
   }
 
   private connect(): void {
@@ -313,6 +319,14 @@ class NSPanelDevice extends Homey.Device {
     return toLang(this.getSettings().language);
   }
 
+  // Bursts of Homey capability events share one render pass. Touch and page
+  // feedback still call render directly; no sensor queue can block an action.
+  private queueRender(): void {
+    if (this.renderQueued) return;
+    this.renderQueued = true;
+    this.homey.setTimeout(() => { this.renderQueued = false; this.render(); }, 16);
+  }
+
   private render(): void {
     if (!this.panel?.connected) return;
     const s = this.getSettings();
@@ -348,6 +362,7 @@ class NSPanelDevice extends Homey.Device {
         h24,
       }),
       ...buildMoodsProps(this.config, tileStates, lang, pics, values),
+      ...this.designRuntime.props(values, lang, pics, this.momentary),
       ...buildClimateProps({
         lang,
         current: valueOf('measure_temperature'),
@@ -407,7 +422,10 @@ class NSPanelDevice extends Homey.Device {
   }
 
   private onSensor(name: string, value: unknown): void {
-    if (name === 'Current page' && typeof value === 'string') this.page = value;
+    if (name === 'Current page' && typeof value === 'string') {
+      this.page = value;
+      this.renderer.setVisiblePage(value);
+    }
     if (name === 'Temperature' && typeof value === 'number') {
       this.panelTemperature = value;
       this.setCapabilityValue('measure_temperature', value).catch(this.error);
@@ -425,13 +443,21 @@ class NSPanelDevice extends Homey.Device {
       await this.homey.flow.getDeviceTriggerCard('physical_button_pressed').trigger(this, state, state);
       return;
     }
-    const result = await this.runner.handle(ev);
+    if (ev.type === 'page') {
+      this.page = ev.page;
+      this.renderer.setVisiblePage(ev.page);
+    }
+    const runtime = this.designRuntime;
+    const custom = await runtime.handle(ev, this.homeyActions());
+    const result = custom ?? await this.runner.handle(ev);
+    if (runtime !== this.designRuntime) return;
     if (result.momentaryTile !== undefined) {
       const index = result.momentaryTile;
       this.momentary.add(index);
       this.renderer.forget(tileKeys(index));
       this.render();
       this.homey.setTimeout(() => {
+        if (runtime !== this.designRuntime) return;
         this.momentary.delete(index);
         this.render();
       }, MOMENTARY_MS);
@@ -455,6 +481,9 @@ class NSPanelDevice extends Homey.Device {
 
   async onConfigUpdated(): Promise<void> {
     this.config = this.readConfig();
+    this.designRuntime = new DesignRuntime(this.config.design);
+    this.momentary.clear();
+    this.renderer.reset();
     this.refreshCalendar().catch(this.error);
     if (!this.panel?.connected) return;
     await this.pushPanelSettings();

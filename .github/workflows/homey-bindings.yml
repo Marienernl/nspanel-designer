@@ -1,7 +1,7 @@
-name: Homey component bindings
+name: Homey runtime and component bindings
 on:
   push:
-    branches: ['feature/homey-component-bindings']
+    branches: ['feature/homey-component-bindings', 'feature/design-runtime']
   pull_request:
     paths:
       - 'lib/**'
@@ -51,5 +51,5 @@ jobs:
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
-      - name: Test Homey settings and designer exchange
+      - name: Test Homey settings, designer exchange and manifest simulator
         run: python designer/test_bindings_browser.py

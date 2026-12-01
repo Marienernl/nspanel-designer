@@ -1,3 +1,5 @@
+import { DesignManifest, storedDesign, designRefs, legacyTiles } from './design/DesignRuntime';
+
 export const CHIP_SLOTS = 7;
 export const VALUE_SLOTS = 4;
 export const MOOD_SLOTS = 8;
@@ -25,6 +27,7 @@ export interface ScreenConfig { screensaverMinutes: number; screensaverBrightnes
 
 export interface DashboardConfig {
   version: 1;
+  design?: DesignManifest | null;
   home: {
     thermostat: { deviceId: string } | null;
     chips: Array<ChipConfig | null>;
@@ -112,6 +115,7 @@ export function normalizeConfig(raw: unknown): DashboardConfig {
   const thermostatId = str(obj(home.thermostat).deviceId);
   return {
     version: 1,
+    ...(r.design !== undefined ? { design: storedDesign(r.design) } : {}),
     home: {
       thermostat: thermostatId ? { deviceId: thermostatId } : null,
       chips: slots(home.chips, CHIP_SLOTS, parseChip),
@@ -154,10 +158,11 @@ export function watchedCapabilities(config: DashboardConfig): CapabilityRef[] {
   const refs: CapabilityRef[] = config.home.chips
     .filter((s): s is ChipConfig => s !== null)
     .map(({ deviceId, capability }) => ({ deviceId, capability }));
-  for (const tile of config.moods) {
+  for (const tile of legacyTiles(config.moods, config.design)) {
     if (tile?.type === 'toggle') refs.push({ deviceId: tile.deviceId, capability: 'onoff' });
     if (tile?.type === 'value') refs.push({ deviceId: tile.deviceId, capability: tile.capability });
   }
+  refs.push(...designRefs(config.design));
   const t = config.home.thermostat;
   if (t) {
     refs.push({ deviceId: t.deviceId, capability: 'measure_temperature' }, { deviceId: t.deviceId, capability: 'target_temperature' });

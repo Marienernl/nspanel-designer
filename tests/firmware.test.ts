@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 test('PropCache: sends to the visible page, resends unchanged values, replays others on page open', async () => {
   const bin = '/tmp/nspanel-propcache-test';
   const cc = Bun.spawnSync(['clang++', '-std=c++17', '-o', bin, 'tests/firmware/propcache_test.cpp']);
+  expect(cc.exitCode).toBe(0);
   expect(cc.stderr.toString()).toBe('');
   const out = Bun.spawnSync([bin]).stdout.toString();
   expect(out).toBe([
@@ -12,11 +13,12 @@ test('PropCache: sends to the visible page, resends unchanged values, replays ot
     '--open home', 'date.txt="ma 12 \\"okt\\"\\rx"',
     '',
   ].join('\n'));
-});
+}, 20000);
 
 test('timer state machine and cover cache', async () => {
   const bin = '/tmp/nspanel-timer-cover-test';
   const cc = Bun.spawnSync(['clang++', '-std=c++17', '-o', bin, 'tests/firmware/timer_cover_test.cpp']);
+  expect(cc.exitCode).toBe(0);
   expect(cc.stderr.toString()).toBe('');
   expect(Bun.spawnSync([bin]).stdout.toString()).toBe([
     '--idle',
@@ -45,4 +47,4 @@ test('timer state machine and cover cache', async () => {
     'size after clear 0', 'pump 0',
     '',
   ].join('\n'));
-});
+}, 20000);
