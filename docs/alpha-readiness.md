@@ -1,6 +1,6 @@
-# NSPanel Designer v0.1.0-alpha candidate
+# NSPanel Designer v0.1.0-alpha readiness
 
-Status: candidate only, not a released or physically verified build.
+Status: alpha software for testing. Publication status is recorded in GitHub Releases; physical validation is not completed.
 
 The designer version labels the local tool and its documentation. The upstream
 Homey app ID, version (1.0.0 at the reviewed commit), author and firmware
@@ -47,7 +47,7 @@ No measured real-panel latency or new hardware compatibility claim is made.
 Full visual review of the generated Studio screenshot and real Homey webview
 remains outstanding. Browser screenshot artifacts use synthetic devices.
 
-## Candidate setup
+## Alpha setup
 
 The Windows setup starter and local configuration assistant are described in [setup-assistant-nl.md](setup-assistant-nl.md). The assistant does not perform hardware tests or installation.
 
@@ -65,9 +65,10 @@ workflow need Bun and Chromium. The direct desktop dependencies are pinned;
 transitive Python packages and Bun are not a fully locked environment.
 Homey app installation and ESPHome installation remain separate.
 
-## Release gates
+## Publication and hardware support gates
 
-- [ ] All candidate CI workflows pass, including source boundary guard.
+For an explicitly marked alpha prerelease, require all final software CI workflows to pass, inspect the source archive and confirm the release commit. The remaining items are required before declaring physical compatibility or stable support:
+
 - [ ] Review actual Studio screenshot and test real Windows launch.
 - [ ] Confirm real Homey metadata and file exchange in the Homey interface.
 - [ ] Complete physical A/B/C baseline with original and compiled TFT.
@@ -89,3 +90,7 @@ The simulator uses sample data. The browser compiler and previews are local
 and not required when the installed Homey app and panel are operating.
 No automatic installation or full backup is provided. Project switching
 uses one active workspace per server; don't edit concurrently in old tabs.
+
+## Source publication
+
+The alpha-package workflow builds an archive from the checked-out Git commit, validates required tracked files and rejects known local/private paths. It publishes only a CI artifact, not a GitHub Release. After final CI and merge, create a prerelease tag `v0.1.0-alpha` on the merged commit and use GitHub's generated source ZIP. If adding a custom ZIP from CI, generate it on the final commit, not a pull-request merge snapshot. The source commit and SHA256 accompany the CI artifact. See [quickstart](quickstart-nl.md) and [release notes](release-notes-alpha.md).
