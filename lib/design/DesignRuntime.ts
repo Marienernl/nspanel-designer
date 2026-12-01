@@ -71,7 +71,8 @@ export class DesignRuntime {
   // Returns null only for events outside the manifest. Owned slots never fall
   // through to a legacy action, including on failure or repeated touches.
   async handle(ev:UiEvent,homey:HomeyActions):Promise<ActionResult|null> {
-    if (ev.type!=='touch'||ev.page!=='moods'||ev.action!=='tile'||!/^[1-8]$/.test(ev.component)) return null;
+    if (ev.type!=='touch'||ev.page!=='moods'||ev.action!=='tile') return null;
+    if (!/^[1-8]$/.test(ev.component)) return {};
     const slot=Number(ev.component),c=this.slots.get(slot);
     if (!c) return null;
     const revert={revertTile:slot-1};
