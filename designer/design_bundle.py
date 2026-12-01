@@ -92,7 +92,7 @@ def _pack(manifest, display, source_sha, base_sha):
     return out.getvalue()
 
 
-def inspect_bundle(raw):
+def _verified_bundle(raw):
     """Validate integrity and schema only, not provenance or physical display compatibility.
     Never extract archive paths or execute any content.
     """
@@ -129,7 +129,11 @@ def inspect_bundle(raw):
                 for name in ("manifest.json", "display.tft")}
     if meta["files"] != expected:
         raise ValueError("Bundle checksum or size mismatch")
-    return {"metadata": meta, "manifest": manifest}
+    return {"metadata": meta, "manifest": manifest}, files
+
+
+def inspect_bundle(raw):
+    return _verified_bundle(raw)[0]
 
 
 def build_bundle(designer, raw_manifest):
