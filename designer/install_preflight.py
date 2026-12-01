@@ -21,21 +21,26 @@ def bounded_read(path, limit):
     return raw
 
 
-def preflight(bundle, catalog, reference):
-    result, files = _verified_bundle(bundle)
-    if result["metadata"]["baseTftSha256"] != sha(reference):
-        raise ValueError("Bundle reference TFT does not match this repository")
+def validate_catalog(manifest, catalog):
+    """Check targets before compilation as well as when inspecting a built ZIP."""
     runtime = shutil.which("bun") or shutil.which("node")
     if not runtime:
         raise ValueError("Install Bun or Node.js")
-    payload = json_bytes({"manifest": result["manifest"], "catalog": catalog})
+    payload = json_bytes({"manifest": manifest, "catalog": catalog})
     if len(payload) > MAX_CATALOG + 256 * 1024:
         raise ValueError("Catalog too large")
     check = subprocess.run([runtime, str(Path(__file__).with_name("validate_install.cjs"))],
                            input=payload, capture_output=True, timeout=15, cwd=ROOT)
     if check.returncode:
         raise ValueError(check.stderr.decode("utf-8", errors="replace").strip())
-    checked = load_json(check.stdout)
+    return load_json(check.stdout)
+
+
+def preflight(bundle, catalog, reference):
+    result, files = _verified_bundle(bundle)
+    if result["metadata"]["baseTftSha256"] != sha(reference):
+        raise ValueError("Bundle reference TFT does not match this repository")
+    checked = validate_catalog(result["manifest"], catalog)
     previous = checked.pop("previous")
     report = {
         "format": "nspanel-install-preflight", "version": 1,
@@ -60,6 +65,23 @@ def preflight(bundle, catalog, reference):
     if previous is not None:
         output["previous-manifest.json"] = json_bytes(previous)
     return report, output
+
+
+def build_installation(designer, manifest, catalog):
+    """Reject invalid targets before the expensive TFT compilation."""
+    import io
+    import zipfile
+    from design_bundle import build_bundle, validate_manifest
+    from server import FIRMWARE
+    manifest = validate_manifest(manifest)
+    validate_catalog(manifest, catalog)
+    raw = build_bundle(designer, manifest)
+    report, files = preflight(raw, catalog, FIRMWARE.read_bytes())
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return out.getvalue()
 
 
 def prepare(bundle_path, catalog_path, output_path):
