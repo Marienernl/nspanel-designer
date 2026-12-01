@@ -101,6 +101,12 @@ with tempfile.TemporaryDirectory() as work:
             expect(geom.locator("#objects")).to_contain_text("22,0°")
             runtime.locator("#export").click()
             assert json.loads(runtime.locator("#output").input_value())["version"] == 2
+            runtime.locator("#save-project").click()
+            expect(runtime.locator("#status")).to_contain_text("Projectkopie opgeslagen", timeout=60000)
+            saved_project = Path(runtime.locator("#project-path").inner_text())
+            assert saved_project.is_relative_to(Path(work))
+            assert (saved_project / "source" / "app.toml").is_file()
+            assert json.loads((saved_project / "project-manifest.json").read_text(encoding="utf-8"))["version"] == 2
             assert not errors, errors
             browser.close()
         print("Studio: shared navigation, tile selection, sample preview, dirty guards, save, artwork switch and retained room/manifest passed.")

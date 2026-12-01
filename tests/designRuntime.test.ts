@@ -38,6 +38,18 @@ describe('versioned design contract',()=>{
     expect(()=>validateDesignTargets(parseDesign(raw([{...base,action:{kind:'toggle',deviceId:'readonly'}}])),devices,flows)).toThrow();
     expect(()=>validateDesignTargets(parseDesign(raw([{...base,action:{kind:'flow',flowId:'night',advanced:false}}])),devices,flows)).toThrow();
   });
+  test('Homey read/write metadata excludes stateless toggles and values, including custom capabilities',()=>{
+    const stateless={...lamp,id:'stateless',capabilitiesObj:{onoff:{type:'boolean',setable:true,getable:false}}};
+    const custom={id:'custom',driverId:'virtual',capabilities:['custom.value','custom.command'],capabilitiesObj:{
+      'custom.value':{type:'number',getable:true,setable:false},
+      'custom.command':{type:'boolean',getable:false,setable:true}
+    }};
+    const current={...devices,stateless,custom};
+    const value=(capability:string)=>parseDesign(raw([{...base,display:{...display,deviceId:'custom',capability}}]));
+    expect(validateDesignTargets(value('custom.value'),current,flows)).toEqual(value('custom.value'));
+    expect(()=>validateDesignTargets(value('custom.command'),current,flows)).toThrow();
+    expect(()=>validateDesignTargets(parseDesign(raw([{...base,action:{kind:'toggle',deviceId:'stateless'}}])),current,flows)).toThrow();
+  });
   test('config retains underlying legacy actions and restores them when manifest disabled',()=>{
     const original={type:'toggle',deviceId:'old',label:'Old',icon:''};
     const c=normalizeConfig({moods:[original],design:manifest()});

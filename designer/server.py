@@ -250,6 +250,9 @@ def serve(designer, port):
                     name = url.path.split("/")[-1]
                     if name in ("materialdesignicons-webfont.ttf", "Inter-Regular.ttf", "Inter-ExtraLight.ttf", "Inter-Light.ttf", "Inter-Medium.ttf"):
                         return self.reply((ROOT / "design/fonts" / name).read_bytes(), "font/ttf")
+                if url.path == "/api/project/manifest":
+                    from projects import load_project_manifest
+                    return self.reply({"manifest": load_project_manifest(designer.work)})
                 if url.path == "/api/state":
                     return self.reply(designer.state(q.get("page", ["home"])[0]))
                 if url.path == "/api/preview":
@@ -284,6 +287,9 @@ def serve(designer, port):
                     return self.reply({"ok": True})
                 if self.path == "/api/build":
                     return self.reply(designer.build())
+                if self.path == "/api/project/save":
+                    from projects import save_project
+                    return self.reply(save_project(designer, body["manifest"]))
                 if self.path == "/api/design-bundle":
                     from design_bundle import build_bundle
                     return self.reply(build_bundle(designer, body["manifest"]), "application/zip",

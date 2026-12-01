@@ -23,6 +23,14 @@ describe('Homey component library', () => {
     expect(L.capabilities(device,'generic').map(c=>c.id)).not.toContain('secret');
     expect(L.defaults(L.capabilities(device,'dim')[0])).toEqual({unit:'%',decimals:0,scale:100});
   });
+  test('does not expose write-only Homey capabilities as sensor values', () => {
+    const stateless={...device,capabilities:['onoff','measure_temperature'],capabilitiesObj:{
+      onoff:{type:'boolean',getable:false,setable:true},
+      measure_temperature:{type:'number',getable:true,setable:false}
+    }};
+    expect(L.capabilities(stateless).map(c=>c.id)).toEqual(['measure_temperature']);
+    expect(L.catalog('panel',{sensor:stateless},[]).devices[0].capabilities).toEqual(['measure_temperature']);
+  });
   test('catalog contains metadata only, does not export actions or secrets', () => {
     const c = L.catalog('panel',devices,[null,action,value]);
     expect(c.slots[1]).toEqual({type:'locked',label:'Lights'});
