@@ -97,23 +97,23 @@ const DesignManifest = (() => {
     for (const room of manifest.climate?.rooms??[]) {
       const d=getDevice(room.deviceId);
       const caps=d.capabilitiesObj??{};
-      if (!d.capabilities?.includes('measure_temperature') || caps.measure_temperature?.type!=='number' ||
+      if (!d.capabilities?.includes('measure_temperature') || caps.measure_temperature?.type!=='number' || caps.measure_temperature?.getable===false ||
           !d.capabilities?.includes('target_temperature') || caps.target_temperature?.type!=='number' ||
-          caps.target_temperature?.setable!==true) fail('Thermostat needs readable temperature and writable target: '+room.label);
+          (caps.target_temperature?.setable!==true || caps.target_temperature?.getable===false)) fail('Thermostat needs readable temperature and writable target: '+room.label);
       if (room.heatDemand) {
         const h=getDevice(room.heatDemand.deviceId),cap=room.heatDemand.capability;
-        if (!h.capabilities?.includes(cap) || h.capabilitiesObj?.[cap]?.type!=='boolean') fail('Heat demand must be an explicitly selected boolean capability: '+room.label);
+        if (!h.capabilities?.includes(cap) || (h.capabilitiesObj?.[cap]?.type!=='boolean' || h.capabilitiesObj?.[cap]?.getable===false)) fail('Heat demand must be an explicitly selected boolean capability: '+room.label);
       }
     }
     for (const c of manifest.components) {
       if (c.display.kind === 'value') {
         const d = getDevice(c.display.deviceId);
         const id = c.display.capability, meta=d.capabilitiesObj?.[id];
-        if (!d.capabilities?.includes(id) || !['number','boolean','string','enum'].includes(meta?.type)) fail('Value capability unavailable in tile ' + c.slot);
+        if (!d.capabilities?.includes(id) || (!['number','boolean','string','enum'].includes(meta?.type) || meta?.getable===false)) fail('Value capability unavailable in tile ' + c.slot);
       }
       if (c.action.kind === 'toggle') {
         const d = getDevice(c.action.deviceId);
-        if (!d.capabilities?.includes('onoff') || d.capabilitiesObj?.onoff?.type !== 'boolean' || d.capabilitiesObj?.onoff?.setable !== true) fail('Device is not a writable on/off switch in tile ' + c.slot);
+        if (!d.capabilities?.includes('onoff') || d.capabilitiesObj?.onoff?.type !== 'boolean' || (d.capabilitiesObj?.onoff?.setable !== true || d.capabilitiesObj?.onoff?.getable === false)) fail('Device is not a writable on/off switch in tile ' + c.slot);
       }
       if (c.action.kind === 'flow' && !flows.some(f=>f.id===c.action.flowId && f.advanced===c.action.advanced)) fail('Flow unavailable in tile ' + c.slot);
     }
