@@ -65,6 +65,19 @@
     "exportCatalog": "Catalogus exporteren",
     "importBindings": "Koppelingen importeren",
     "catalogReady": "Kopieer de JSON naar de lokale editor.",
-    "bindingsImported": "Koppelingen ingelezen. Controleer ze en klik Opslaan om ze toe te passen."
+    "bindingsImported": "Koppelingen ingelezen. Controleer ze en klik Opslaan om ze toe te passen.",
+    "designTitle": "Optioneel designer-ontwerp",
+    "designHint": "Exporteer de catalogus naar de lokale runtime-editor. Het bestand bevat apparaat- en Flow-namen en ID's. Houd het privé. Acties worden pas actief na Opslaan.",
+    "designCatalog": "Ontwerpcatalogus exporteren",
+    "designImport": "Ontwerp importeren",
+    "designDisable": "Origineel dashboard herstellen",
+    "designSlots": "designer-tegels",
+    "designLegacy": "Origineel dashboard actief",
+    "designCatalogReady": "Kopieer naar de runtime-editor.",
+    "designConfirm": "Dit ontwerp kan apparaten schakelen en Flows starten. Controleer de acties. Importeren?",
+    "designOverlap": "Bestaande tegels worden tijdelijk afgedekt:",
+    "designImported": "Ontwerp geladen. Controleer de acties en klik Opslaan.",
+    "designDisabled": "Originele tegels hersteld. Klik Opslaan.",
+    "designOwned": "Deze tegel wordt door het ontwerp beheerd."
   }
 }
