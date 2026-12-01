@@ -54,6 +54,8 @@ with tempfile.TemporaryDirectory() as work:
             expect(page.locator("#screen")).to_be_enabled(timeout=30000)
             expect(page.locator("header .subtitle")).to_contain_text("v0.1.0-alpha")
             expect(page.locator("#artwork")).to_have_attribute("aria-pressed", "true")
+            assert geom.locator("#resource-details").evaluate("el => el.open") is False
+            expect(geom.locator("#variant")).to_be_hidden()
             expect(page.locator("#runtime-box")).to_be_hidden()
             expect(runtime.locator(".source")).to_be_hidden()
             screenshot = os.getenv("NSPANEL_STUDIO_SCREENSHOT")
@@ -85,6 +87,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator(".source")).to_be_hidden()
             page.locator("#native").click()
             expect(page.locator("#native")).to_have_attribute("aria-pressed", "true")
+            assert geom.locator("#picture-details").evaluate("el => el.open") is False
             page.locator("#open-install").click()
             expect(page.locator("#setup-dialog")).to_be_visible()
             with page.expect_download() as report_download:
@@ -252,6 +255,15 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#catalogInfo")).to_contain_text("1 apparaten")
             runtime.locator("#restore-project").click()
             expect(runtime.locator("#status")).to_contain_text("Projectkoppelingen geladen")
+            previous_revision = page.request.get(url + "/api/project/manifest").json()["revision"]
+            expect(runtime.locator("#save-project")).to_have_text("Project bijwerken")
+            runtime.locator("#name").fill("Bijgewerkt")
+            runtime.locator("#save-project").click()
+            expect(runtime.locator("#status")).to_contain_text("Project bijgewerkt")
+            assert page.request.get(url + "/api/project/manifest").json()["manifest"]["name"] == "Bijgewerkt"
+            assert len(page.request.get(url + "/api/projects").json()["projects"]) == 1
+            stale_update = page.request.post(url + "/api/project/update", headers={"X-Designer-Token": page.locator('meta[name="designer-token"]').get_attribute("content")}, data={"manifest": exported, "expectedRevision": previous_revision})
+            assert stale_update.status == 400
             with page.expect_download() as downloaded_manifest:
                 runtime.locator("#download-manifest").click()
             assert json.loads(Path(downloaded_manifest.value.path()).read_text(encoding="utf-8"))["screen"] == {"screensaverMinutes": 3, "screensaverBrightness": 0}

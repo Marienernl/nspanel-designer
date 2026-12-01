@@ -86,6 +86,7 @@
     runtimePreview(values){preview=values;geometry()?.preview(preview);},
     beforeExport(){return !switching&&clean();},
     projectSaved(){loadProjects();},
+    activeProjectId:()=>activeProject,
     runtimeState(){refresh();},
     setWorkspace(next){setWorkspace(next);}
   };

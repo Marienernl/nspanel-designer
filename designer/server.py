@@ -280,8 +280,9 @@ def serve(designer, port, open_studio=False):
                     return self.reply({"active": "base" if designer.work == base_work else designer.work.name,
                                        "projects": list_projects(project_root)})
                 if url.path == "/api/project/manifest":
-                    from projects import load_project_manifest
-                    return self.reply({"manifest": load_project_manifest(designer.work)})
+                    from projects import load_project_manifest, project_revision
+                    return self.reply({"manifest": load_project_manifest(designer.work),
+                                       "revision": project_revision(designer.work)})
                 if url.path == "/api/state":
                     return self.reply(designer.state(q.get("page", ["home"])[0]))
                 if url.path == "/api/preview":
@@ -337,6 +338,11 @@ def serve(designer, port, open_studio=False):
                 if self.path == "/api/project/save":
                     from projects import save_project
                     return self.reply(save_project(designer, body["manifest"], project_root))
+                if self.path == "/api/project/update":
+                    from projects import update_project
+                    if designer.work == base_work:
+                        raise ValueError("Open eerst een opgeslagen project")
+                    return self.reply(update_project(designer.work, project_root, body["manifest"], body["expectedRevision"]))
                 if self.path == "/api/design-bundle":
                     from design_bundle import build_bundle
                     return self.reply(build_bundle(designer, body["manifest"]), "application/zip",

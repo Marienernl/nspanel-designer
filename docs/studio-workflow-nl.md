@@ -20,9 +20,12 @@ voordat je wisselt. De server maakt oude schrijfsessies ongeldig; herlaad een
 oud tabblad voordat je verder werkt. Andere tabbladen kunnen nog oude inhoud
 tonen. Projecten buiten de vaste projectmap van deze server zijn niet zichtbaar.
 Gebruik daarvoor de bestaande werkruimteoptie bij het starten van de server.
-Opslaan blijft een nieuwe projectkopie maken, niet het overschrijven van een
-eerder manifest. Grafische wijzigingen in een geopende werkruimte worden wel
-direct in de bron opgeslagen zoals voorheen.
+In het standaardontwerp maakt **Opslaan als nieuw project** een onafhankelijke
+kopie. In een geopend project werkt **Project bijwerken** het gevalideerde
+manifest bij, na het opnieuw laden van de opgeslagen koppelingen. Een
+revisiecontrole voorkomt dat een oudere sessie nieuwe instellingen overschrijft.
+Grafische wijzigingen in een geopende werkruimte worden direct in de bron
+opgeslagen zoals voorheen.
 
 ## Homey en bestanden
 

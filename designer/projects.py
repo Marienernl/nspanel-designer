@@ -53,19 +53,64 @@ def save_project(designer, raw_manifest, root=None):
 
 def load_project_manifest(work):
     """Read the saved bindings only; current graphics may have since been edited."""
-    path = work / MANIFEST
     meta_path = work / METADATA
-    if not path.is_file() or not meta_path.is_file():
+    if not meta_path.is_file():
         raise ValueError("No saved project in this workspace. Open a project copy using the existing --work option.")
-    if path.is_symlink() or meta_path.is_symlink():
+    if meta_path.is_symlink():
         raise ValueError("Invalid project metadata")
-    if path.stat().st_size > MAX_MANIFEST or meta_path.stat().st_size > 8192:
+    if meta_path.stat().st_size > 8192:
         raise ValueError("Project metadata too large")
-    data = path.read_bytes()
     meta = load_json(meta_path.read_bytes())
+    name = meta.get("manifestFile", MANIFEST) if isinstance(meta, dict) else None
+    if name != MANIFEST and (not isinstance(name, str) or not re.fullmatch(r"project-manifest-[a-f0-9]{32}\.json", name)):
+        raise ValueError("Invalid project manifest name")
+    path = work / name
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_MANIFEST:
+        raise ValueError("Invalid project manifest")
+    data = path.read_bytes()
     if not isinstance(meta, dict) or meta.get("format") != "nspanel-editor-project" or type(meta.get("version")) is not int or meta["version"] != 1 or meta.get("manifestSha256") != sha(data):
         raise ValueError("Invalid project metadata or manifest checksum")
     return validate_manifest(load_json(data))
+
+
+def project_revision(work):
+    """Revision of the validated active manifest for optimistic writes."""
+    load_project_manifest(work)
+    meta = load_json((work / METADATA).read_bytes())
+    return meta["manifestSha256"]
+
+
+def update_project(work, root, raw_manifest, expected_sha):
+    """Atomically publish a new manifest pointer; keep older data for recovery."""
+    original = Path(work)
+    work = project_path(root, original.name)
+    if original.resolve() != work.resolve():
+        raise ValueError("Invalid active project")
+    current = load_project_manifest(work)
+    if not isinstance(expected_sha, str) or expected_sha != project_revision(work):
+        raise ValueError("Project is in een andere sessie gewijzigd. Laad de opgeslagen koppelingen opnieuw.")
+    manifest = validate_manifest(raw_manifest)
+    if manifest["panelId"] != current["panelId"]:
+        raise ValueError("Project hoort bij een ander Homey-paneel")
+    before = fingerprint(work)
+    data = json_bytes(manifest)
+    name = "project-manifest-" + uuid.uuid4().hex + ".json"
+    path = work / name
+    with path.open("xb") as output:
+        output.write(data)
+    if fingerprint(work) != before or project_revision(work) != expected_sha:
+        path.unlink()
+        raise ValueError("Project is tijdens opslaan gewijzigd")
+    metadata = {"format": "nspanel-editor-project", "version": 1,
+                "manifestFile": name, "manifestSha256": sha(data), "savedGraphics": before}
+    with tempfile.NamedTemporaryFile(prefix=".project-", dir=work, delete=False) as tmp:
+        tmp.write(json_bytes(metadata))
+        temp = Path(tmp.name)
+    try:
+        temp.replace(work / METADATA)
+    finally:
+        temp.unlink(missing_ok=True)
+    return {"name": manifest["name"], "revision": sha(data)}
 
 
 def project_path(root, project_id):
@@ -93,10 +138,7 @@ def list_projects(root):
             break
         try:
             path = project_path(root, path.name)
-            m = path / MANIFEST
-            if m.is_symlink() or m.stat().st_size > MAX_MANIFEST:
-                continue
-            raw = load_json(m.read_bytes())
+            raw = load_project_manifest(path)
             name = raw.get("name")
             if not isinstance(name, str) or len(name) > 80:
                 continue
