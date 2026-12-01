@@ -1,5 +1,6 @@
 """Exercise the actual shared workspace with a synthetic Homey catalog."""
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -108,6 +109,11 @@ with tempfile.TemporaryDirectory() as work:
             expect(geom.locator("#objects")).to_contain_text("22,0°")
             runtime.locator("#export").click()
             assert json.loads(runtime.locator("#output").input_value())["version"] == 2
+            screenshot = os.getenv("NSPANEL_STUDIO_SCREENSHOT")
+            if screenshot:
+                output = Path(screenshot)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(output), animations="disabled")
             runtime.locator("#save-project").click()
             expect(runtime.locator("#status")).to_contain_text("Projectkopie opgeslagen", timeout=60000)
             saved_project = Path(runtime.locator("#project-path").inner_text())
