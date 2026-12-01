@@ -84,5 +84,5 @@ function updatePictureLink(){$("pictureLink").href=picURL($("picture").value)}
 $("picture").onchange=updatePictureLink;
 $("replace").onclick=async()=>{const file=$("replacement").files[0];if(!file)return status("Selecteer eerst een afbeelding.",true);if(!confirm("Vervang dit gedeelde Nextion-beeldbestand? De originele HMI blijft intact."))return;if(dirty()&&!await save())return;busy=true;setButtons();try{const data=await new Promise((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(",")[1]);f.onerror=fail;f.readAsDataURL(file)});await api("/api/replace-picture",{name:$("picture").value,data});rev++;invalidateBuild();updatePictureLink();renderCanvas();togglePreview(false);status("Afbeelding vervangen en gevalideerd.")}catch(e){status(e.message,true)}finally{busy=false;setButtons()}};
 window.addEventListener("beforeunload",e=>{if(dirty()){e.preventDefault();e.returnValue=""}});
-(async()=>{await load(studioMode?new URLSearchParams(location.search).get("page")||"home":"home");if(studioMode&&state)window.parent.Studio?.geometryReady(studioStatus());})();
+(async()=>{await load(studioMode?new URLSearchParams(location.search).get("page")||"home":"home");if(studioMode){if(state)window.parent.Studio?.geometryReady(studioStatus());else window.parent.Studio?.geometryFailed($("status").textContent);}})();
 </script></body></html>
