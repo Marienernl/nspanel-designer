@@ -8,6 +8,12 @@ De starter installeert niets en heeft geen verbinding met Homey nodig.
 
 ## Projecten en ontwerpen
 
+De Studio toont bij wijzigingen boven het werkgebied de eerstvolgende stap.
+**Tegel toepassen** en **Ruimte toepassen** verwerken de instellingen in het
+huidige ontwerp. **Ontwerp opslaan** bewaart grafische wijzigingen. Bewaar
+daarna via **Homey en projecten** een projectkopie of werk het geopende
+project bij.
+
 Open **Homey en projecten**. De projectbalk toont het standaardontwerp en
 lokaal opgeslagen projectkopieën. Gebruik **Opslaan als nieuw project** om
 een nieuwe, onafhankelijke kopie te maken.

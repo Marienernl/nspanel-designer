@@ -50,6 +50,7 @@ body.studio #catalogInfo{background:#252f3a;border:1px solid var(--border);borde
 body.studio #status:empty{display:none}
 body.studio #status:not(:empty){border:1px solid var(--border);background:var(--surface)}
 body.studio .inspector-caption{font-size:11px;color:var(--muted);margin:0 0 8px}
+#save-guide{background:#242d3b;border-bottom:1px solid var(--border);color:var(--accent-text);font-size:12px;padding:7px 14px}
 @font-face{font-family:StudioHomeyIcons;src:url('/studio-icons.woff2') format('woff2');font-display:block}
 .homey-glyph{font-family:StudioHomeyIcons!important;font-size:22px;font-weight:normal}
 .icon-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:245px;overflow:auto;margin:8px 0}
