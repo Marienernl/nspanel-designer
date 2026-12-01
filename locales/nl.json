@@ -41,7 +41,7 @@
     "loading": "Laden…",
     "noEventsAhead": "Geen afspraken in de komende 14 dagen.",
     "screensaverDesignActive": "Het actieve ontwerp bepaalt deze instellingen. Wijzigingen hier worden in het ontwerp opgeslagen. Het oorspronkelijke schermgedrag blijft bewaard.",
-    "screensaverBaseHint": "0 minuten schakelt de schermbeveiliging uit. Helderheid 0% maakt de schermbeveiliging donker.",
+    "screensaverBaseHint": "0 minuten schakelt de schermbeveiliging uit. Helderheid 0% vraagt een donker scherm aan.",
     "screensaverDesignConfirm": "Dit ontwerp overschrijft tijdelijk de schermbeveiligingsinstellingen.",
     "screensaverInvalid": "Vul geldige gehele getallen in voor de schermbeveiliging.",
     "screensaverMinutes": "Schermbeveiliging na (minuten, 0 = nooit)",
