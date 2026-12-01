@@ -296,11 +296,12 @@ def serve(designer, port):
                 if self.path == "/api/build":
                     return self.reply(designer.build())
                 if self.path == "/api/project/open":
-                    from projects import project_path, load_project_manifest
+                    from projects import project_path, load_project_manifest, fingerprint
                     project_id = body["id"]
                     target = base_work if project_id == "base" else project_path(project_root, project_id)
                     if project_id != "base":
                         load_project_manifest(target)
+                        fingerprint(target)
                     next_designer = Designer(target)
                     next_designer.app()
                     designer = next_designer
