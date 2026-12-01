@@ -24,6 +24,8 @@
     $("geometry-box").inert=switching||runtimeBusy;
     $("open-setup").disabled=switching||runtimeBusy||loading||!runtime()||!!state?.busy;
     $("open-install").disabled=switching||runtimeBusy||loading||!runtime()||!!state?.busy;
+    $("open-design").disabled=runtimeBusy||switching;
+    $("open-manage").disabled=runtimeBusy||switching;
     const gs=$("graphics-status"),rs=$("runtime-status"),r=runtime();
     gs.textContent=state?.busy?"Grafisch: bezig":state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
     gs.dataset.state=state?.dirty?"dirty":state?.page&&!state.busy?"saved":"";
@@ -128,7 +130,7 @@
   }
   $("focus-preview").onclick=()=>setFocusPreview(!focusPreview);
   function setWorkspace(next){
-    if(!["design","manage","install"].includes(next)||switching)return;
+    if(!["design","manage","install"].includes(next)||switching||runtime()?.isBusy())return;
     if(focusPreview)setFocusPreview(false);
     workspace=next;document.body.classList.toggle("manage-view",next==="manage");document.body.classList.toggle("install-view",next==="install");
     for(const [id,value] of [["open-design","design"],["open-manage","manage"],["open-install","install"]]){$(id).classList.toggle("active",next===value);$(id).setAttribute("aria-pressed",String(next===value));}
