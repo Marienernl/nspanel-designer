@@ -71,13 +71,13 @@ export class PanelRenderer {
   private async drain():Promise<void> {
     const epoch=this.epoch;
     // Fixed work budget per flush: sensor bursts cannot extend it indefinitely.
-    let pending=new Set(this.dirtyKeys());
-    while (pending.size && epoch===this.epoch) {
-      const keys=[...pending].filter(k=>this.sent.get(k)!==this.desired.get(k));
-      keys.sort((a,b)=>this.priority(b)-this.priority(a));
+    const budget = Math.ceil(this.dirtyKeys().length / MAX_BATCH) + 1;
+    for (let i=0; i<budget && epoch===this.epoch; i++) {
+      // Recalculate between batches: a new visible-page or touch correction
+      // can overtake background traffic instead of waiting for the whole flush.
+      const keys=this.dirtyKeys().sort((a,b)=>this.priority(b)-this.priority(a));
       const batch=keys.slice(0,MAX_BATCH);
       if (!batch.length) break;
-      batch.forEach(k=>pending.delete(k));
       const values=batch.map(k=>this.desired.get(k)!);
       const revisions=batch.map(k=>this.invalidations.get(k)??0);
       await this.send(batch,values);
