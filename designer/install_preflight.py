@@ -72,6 +72,7 @@ def preflight(bundle, catalog, reference, installed_display_sha=None):
         "format": "nspanel-install-preflight", "version": 1,
         **checked, "variant": result["metadata"]["variant"],
         "displaySha256": result["metadata"]["files"]["display.tft"]["sha256"],
+        "sourceSha256": result["metadata"]["sourceSha256"],
         "referenceSha256": sha(reference),
         "previousManifestPresent": previous is not None,
         "offlineOnly": True,

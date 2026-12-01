@@ -26,6 +26,7 @@ CATALOG = {
 }
 
 subprocess.run([sys.executable, str(Path(__file__).with_name("test_homey_connection.py"))], check=True)
+subprocess.run([sys.executable, str(Path(__file__).with_name("test_studio_upload.py"))], check=True)
 
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
@@ -376,6 +377,39 @@ with tempfile.TemporaryDirectory() as work:
                 assert report["updatePlan"]["hardwareVerified"] is False
             expect(runtime.locator("#update-plan-status")).to_contain_text("TFT-bestand en de instellingen verschillen")
             expect(runtime.locator("#status")).to_contain_text("Nog niets geïnstalleerd")
+            expect(runtime.locator("#upload-controls")).to_be_visible()
+            expect(runtime.locator("#upload-start")).to_be_disabled()
+            runtime.locator("#upload-panel-ip").fill("192.168.1.152")
+            runtime.locator("#upload-host-ip").fill("192.168.1.100")
+            runtime.locator("#upload-confirm-ip").fill("192.168.1.152")
+            for box in runtime.locator("[data-upload-check]").all():
+                box.check()
+            expect(runtime.locator("#upload-start")).to_be_enabled()
+            simulated = {"state": "transferring", "active": True, "hardwareVerified": False, "requestedOffset": 50, "size": 100}
+            def start_upload(route):
+                body = route.request.post_data_json
+                assert body["stageId"] and body["panelIp"] == "192.168.1.152"
+                assert all(body["checks"].values())
+                route.fulfill(json=simulated)
+            def upload_status(route):
+                route.fulfill(json=simulated)
+            def acknowledge(route):
+                assert route.request.post_data_json["outcome"] == "display_checked"
+                route.fulfill(json={"state": "closed", "active": False, "hardwareVerified": False, "requestedOffset": 0})
+            page.route("**/api/tft/start", start_upload)
+            page.route("**/api/tft/status", upload_status)
+            page.route("**/api/tft/acknowledge", acknowledge)
+            runtime.locator("#upload-start").click()
+            expect(runtime.locator("#upload-dialog")).to_be_visible()
+            expect(runtime.locator("#upload-progress-text")).to_contain_text("50%")
+            expect(runtime.locator("#upload-close")).to_be_disabled()
+            simulated.update(state="verify_display", active=False)
+            runtime.locator("#upload-status-refresh").click()
+            expect(runtime.locator("#upload-display-checked")).to_be_visible()
+            runtime.locator("#upload-display-checked").click()
+            expect(runtime.locator("#upload-close")).to_be_enabled()
+            runtime.locator("#upload-close").click()
+            expect(runtime.locator("#upload-dialog")).to_be_hidden()
             assert not errors, errors
             browser.close()
         print("Studio: shared navigation, tile selection, sample preview, dirty guards, save, artwork switch and retained room/manifest passed.")
