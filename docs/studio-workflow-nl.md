@@ -40,6 +40,10 @@ direct in de bron opgeslagen zoals voorheen.
 Kopiëren en plakken van JSON blijft als alternatief beschikbaar. Een demo
 kan niet worden geëxporteerd of geïnstalleerd.
 
+## Schermbeveiliging
+
+Selecteer Screensaver om klok, donker scherm, wachttijd en helderheid in het ontwerp te regelen. De bestaande Homey-instellingen kunnen worden behouden. Zie [schermbeveiliging](screensaver-nl.md). Bij alleen instellingen is manifestimport voldoende; grafische wijzigingen vereisen een passend TFT.
+
 ## Installatie voorbereiden vanuit Studio
 
 Sla de grafische wijzigingen op en pas de koppelingen toe. Download een
