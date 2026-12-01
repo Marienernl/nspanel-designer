@@ -1,4 +1,4 @@
-import type { CapabilityRef, MoodTile } from '../config';
+import type { CapabilityRef, MoodTile, ScreenConfig } from '../config';
 import type { Lang } from '../i18n';
 import type { HomeyActions, ActionResult } from '../actions/ActionRunner';
 import type { UiEvent } from '../panel/uiEvents';
@@ -13,9 +13,10 @@ export type DesignAction = CapabilityAction | {kind:'none'} | {kind:'toggle';dev
 export interface DesignComponent {slot:number; label:string; icon:string; display:DisplayBinding; action:DesignAction}
 export interface ClimateRoom {deviceId:string; label:string; heatDemand:CapabilityRef|null}
 export interface DesignManifest {
-  format:'nspanel-design'; version:1|2|3; template:'soft-dark-eu-v1'; panelId:string; name:string;
-  pages:['moods']|['moods','climate']; components:DesignComponent[];
+  format:'nspanel-design'; version:1|2|3|4; template:'soft-dark-eu-v1'; panelId:string; name:string;
+  pages:['moods']|['moods','climate']|['moods','screensaver']|['moods','climate','screensaver']; components:DesignComponent[];
   climate?: {rooms:ClimateRoom[]};
+  screen?: ScreenConfig;
 }
 interface ManifestContract {
   parse(raw:unknown,panelId?:string):DesignManifest;

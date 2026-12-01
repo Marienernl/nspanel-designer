@@ -18,5 +18,7 @@ try {
   const newSlots=new Set(m.components.map(c=>c.slot));
   const replacedDesignSlots=[...oldSlots].filter(s=>newSlots.has(s));
   const restoredLegacySlots=[...oldSlots].filter(s=>!newSlots.has(s));
-  process.stdout.write(JSON.stringify({panelId:m.panelId,occupied,replacedDesignSlots,restoredLegacySlots,previous,manifestVersion:m.version}));
+  const baseScreen=catalog.screen===undefined?null:M.parseScreen(catalog.screen);
+  const screenChange=(m.screen||previous?.screen)?{before:previous?.screen??baseScreen,after:m.screen??baseScreen,override:!!m.screen}:null;
+  process.stdout.write(JSON.stringify({panelId:m.panelId,occupied,replacedDesignSlots,restoredLegacySlots,previous,manifestVersion:m.version,...(screenChange?{screenChange}:{})}));
 } catch(e) {console.error(e.message);process.exitCode=1;}

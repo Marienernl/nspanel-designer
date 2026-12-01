@@ -43,6 +43,10 @@ The integrated Studio shares graphics and Homey bindings. Save an editable local
 
 Existing tiles can trigger metadata-validated Homey capabilities: boolean toggles, stateless buttons, fixed numeric values and enum choices. No firmware or new touch protocol is required. See [generic controls](docs/generic-controls-nl.md).
 
+### Screensaver settings (v4)
+
+Configure clock/date, dark screen, timeout and brightness in Studio using the original Homey and Nextion screen controls. The original settings remain recoverable. See [screensaver guide](docs/screensaver-nl.md). Physical wake at 0% brightness remains unverified.
+
 ### Offline installation preparation
 
 Validate a trusted design bundle against a freshly exported Homey catalog and stage the display and manifest locally. No automatic flashing or live compatibility claim. See [installation preflight](docs/install-preflight-nl.md).

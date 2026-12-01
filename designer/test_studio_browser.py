@@ -114,12 +114,24 @@ with tempfile.TemporaryDirectory() as work:
                 output = Path(screenshot)
                 output.parent.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(output), animations="disabled")
+            page.locator("#screen").select_option("screensaver")
+            expect(runtime.locator("#screen-section")).to_be_visible(timeout=30000)
+            runtime.locator("#screen-mode").select_option("black")
+            runtime.locator("#screen-minutes").fill("3")
+            expect(runtime.locator("#screen-preview")).to_have_attribute("data-mode", "black")
+            page.locator("#screen").select_option("home")
+            expect(page.locator("#screen")).to_have_value("screensaver")
+            runtime.locator("#screen-apply").click()
+            runtime.locator("#export").click()
+            exported = json.loads(runtime.locator("#output").input_value())
+            assert exported["version"] == 4 and exported["screen"] == {"screensaverMinutes": 3, "screensaverBrightness": 0}
+            assert len(exported["climate"]["rooms"]) == 1
             runtime.locator("#save-project").click()
             expect(runtime.locator("#status")).to_contain_text("Projectkopie opgeslagen", timeout=60000)
             saved_project = Path(runtime.locator("#project-path").inner_text())
             assert saved_project.is_relative_to(Path(work))
             assert (saved_project / "source" / "app.toml").is_file()
-            assert json.loads((saved_project / "project-manifest.json").read_text(encoding="utf-8"))["version"] == 2
+            assert json.loads((saved_project / "project-manifest.json").read_text(encoding="utf-8"))["version"] == 4
             # The project browser opens an independent saved workspace and revokes old write tokens.
             expect(page.locator("#project-list option").filter(has_text="Mijn dashboard")).to_have_count(1, timeout=30000)
             old_token = page.locator('meta[name="designer-token"]').get_attribute("content")
@@ -138,7 +150,7 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator("#export").click()
             with page.expect_download() as downloaded_manifest:
                 runtime.locator("#download-manifest").click()
-            assert json.loads(Path(downloaded_manifest.value.path()).read_text(encoding="utf-8"))["version"] == 2
+            assert json.loads(Path(downloaded_manifest.value.path()).read_text(encoding="utf-8"))["screen"] == {"screensaverMinutes": 3, "screensaverBrightness": 0}
             # Actual server compiles a fresh room TFT and validates against a supplied catalog.
             runtime.locator("#install-catalog").set_input_files({"name": "fresh.json", "mimeType": "application/json", "buffer": json.dumps(CATALOG).encode()})
             with page.expect_download(timeout=180000) as downloaded_install:

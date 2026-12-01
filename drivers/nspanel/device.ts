@@ -3,7 +3,7 @@
 import Homey from 'homey';
 import { ActionRunner, HomeyActions, ThermostatTarget } from '../../lib/actions/ActionRunner';
 import {
-  DashboardConfig, capKey, loadConfig, watchedCapabilities,
+  DashboardConfig, capKey, loadConfig, watchedCapabilities, effectiveScreen,
 } from '../../lib/config';
 import {
   Lang, formatDate, t, timerLabels, toLang,
@@ -263,8 +263,9 @@ class NSPanelDevice extends Homey.Device {
     await this.panel.call('set_clock_format', { h24: s.timeFormat !== 'h:mm A' });
     await this.panel.call('set_button_mode', { button: 'left', relay: this.config.buttons.left === 'relay' });
     await this.panel.call('set_button_mode', { button: 'right', relay: this.config.buttons.right === 'relay' });
-    await this.panel.call('send_command', { cmd: `ss_min=${this.config.screen.screensaverMinutes}` });
-    await this.panel.call('send_command', { cmd: `ss_dim=${this.config.screen.screensaverBrightness}` });
+    const screen = effectiveScreen(this.config);
+    await this.panel.call('send_command', { cmd: `ss_min=${screen.screensaverMinutes}` });
+    await this.panel.call('send_command', { cmd: `ss_dim=${screen.screensaverBrightness}` });
   }
 
   private sleep(ms: number): Promise<void> {

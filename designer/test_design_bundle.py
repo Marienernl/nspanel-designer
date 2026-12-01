@@ -57,6 +57,16 @@ class BundleContractTest(unittest.TestCase):
             self.assertEqual(result["manifest"], m)
             self.assertEqual(result["metadata"]["variant"], "rooms" if v == 2 else "standard")
 
+    def test_screen_variant_depends_only_on_climate(self):
+        for v in (1, 2):
+            m = manifest(v)
+            m["version"] = 4
+            m["pages"].append("screensaver")
+            m["screen"] = {"screensaverMinutes": 5, "screensaverBrightness": 0}
+            result = inspect_bundle(_pack(m, b"display", "a" * 64, "b" * 64))
+            self.assertEqual(result["manifest"], m)
+            self.assertEqual(result["metadata"]["variant"], "rooms" if v == 2 else "standard")
+
     def test_invalid_manifest(self):
         for override in ({"template": "unknown"}, {"version": 3}, {"script": "malicious"}, {"panelId": "demo"}):
             with self.subTest(override=override), self.assertRaises(ValueError):
