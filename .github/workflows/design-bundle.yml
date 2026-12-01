@@ -21,3 +21,6 @@ jobs:
         run: python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc'
       - name: Test bundle schema, archive safety and actual HMI/TFT builds
         run: python designer/test_design_bundle.py -v
+
+      - name: Test saved project duplication and reopening
+        run: python designer/test_projects.py -v
