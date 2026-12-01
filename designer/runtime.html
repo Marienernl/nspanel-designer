@@ -414,7 +414,8 @@ function refreshInstallGuide(){
  const manage=()=>studioMode?window.parent.Studio?.setWorkspace("manage"):$("homey-connect-button").scrollIntoView({block:"center"});
  const focusFile=()=>{$("install-catalog").scrollIntoView({block:"center"});$("install-catalog").focus();};
  const sameTarget=installTarget&&catalog?.panelId===installTarget.panelId;
- const current=sameTarget&&!formPending&&!screenPending&&JSON.stringify(M.make(catalog.panelId,$("name").value,components,rooms,screenOverride))===JSON.stringify(installTarget);
+ let current=false;
+ try{current=!!sameTarget&&!formPending&&!screenPending&&(!studioMode||window.parent.Studio?.graphicsSaved())&&JSON.stringify(M.make(catalog.panelId,$("name").value,components,rooms,screenOverride))===JSON.stringify(installTarget);}catch(e){current=false;}
  if(installTransferState==="recovery_required"||installDisplayOutcome==="recovery_checked"){
    marks.display="controleer";choose("De vorige TFT-overdracht is onzeker of hersteld. Maak eerst een nieuwe controle met de werkelijk geïnstalleerde back-up.","Opnieuw voorbereiden",()=>{resetInstallGuide();clearUploadStage();focusFile();});
  }else if(uploadBusy){
