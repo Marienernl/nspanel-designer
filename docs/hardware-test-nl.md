@@ -283,6 +283,10 @@ Met klimaatuitbreiding blijft de kamer-TFT vereist. Zie
 - Verwijder het manifest en herstel de vorige bewezen configuratie.
   Controleer alle oorspronkelijke tegels.
 
+### Aanvullende test: schermbeveiliging (v4)
+
+Volg [schermbeveiliging](screensaver-nl.md). Begin met een zichtbare klok, controleer de wachttijd en helderheid en tik terug naar home. Test daarna pas 0% helderheid en controleer de eerste aanraking, ook als Homey tijdelijk niet verbonden is. Controleer uitschakelen, herstel van de oorspronkelijke waarden en werking met de designer gesloten. Noteer afzonderlijk bij fase F of elke controle werkelijk is geslaagd. De bestaande JSON-kernchecklist is ongewijzigd.
+
 ## 11. Snelheid en reproduceerbaar verslag
 
 Gebruik voor vergelijkingen dezelfde hardware, netwerkverbinding, appversie,
