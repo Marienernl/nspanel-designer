@@ -35,7 +35,7 @@ let uploadStage=null,uploadBackupSha=null,uploadBusy=false,uploadTimer=null,uplo
 let installPlan=null,installTarget=null,installDisplayOutcome=null,installTransferState=null,installNextAction=null;
 const busy=()=>buildingBundle||projectBusy||installBusy||homeyBusy||uploadBusy;
 function reportBusy(){$("save-project").disabled=busy()||!catalog||demo;$("restore-project").disabled=busy()||!catalog||demo;connectionButtons();refreshInstallGuide();if(studioMode)window.parent.Studio?.runtimeState();}
-function notifyRuntime(){if(studioMode)window.parent.Studio?.runtimeState();}
+function notifyRuntime(){refreshInstallGuide();if(studioMode)window.parent.Studio?.runtimeState();}
 function discardPending(){if(!studioMode||!formPending)return true;if(!confirm("Niet-toegepaste instellingen verwerpen?"))return false;formPending=false;return true;}
 if(studioMode){
  document.body.classList.add("studio");
@@ -58,6 +58,7 @@ if(studioMode){
  document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;$("download-manifest").disabled=!catalog||demo;}notifyRuntime();});
  document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;notifyRuntime();});
  window.StudioRuntime={
+  invalidateInstallPlan(){if(!uploadBusy&&installPlan){resetInstallGuide();clearUploadStage();}},
   setWorkspace(next){document.body.dataset.workspace=next;refreshInstallGuide();$("save-project").textContent=window.parent.Studio?.activeProjectId()==="base"?"Opslaan als nieuw project":"Project bijwerken";},
   showPage(page){document.body.dataset.page=page;$("studio-page").textContent=page==="moods"?"Sferen · kies een tegel":page==="climate"?"Klimaat · kies een ruimte":page==="screensaver"?"Schermbeveiliging · gedrag en helderheid":"Voor dit scherm blijven de oorspronkelijke Homey-instellingen actief.";},
   selectSlot(slot){if(!Number.isInteger(slot)||slot<1||slot>8)return false;if(slot===selected)return true;if(!discardPending())return false;selected=slot;render();return true;},
@@ -288,7 +289,7 @@ $("homey-fresh-install").onclick=()=>runHomey(async()=>{
 });
 $("installed-display").onchange=()=>{resetInstallGuide();clearUploadStage();$("installed-display-confirm").checked=false;$("update-plan-status").textContent="";};
 $("install-catalog").addEventListener("change",()=>{resetInstallGuide();clearUploadStage();});
-$("install-catalog").onchange=()=>{$("prepare-install").disabled=!catalog||demo||!$("install-catalog").files.length||busy();};
+$("install-catalog").onchange=()=>{$("prepare-install").disabled=!catalog||demo||!$("install-catalog").files.length||busy();refreshInstallGuide();};
 $("load").onclick=()=>{try{load(JSON.parse($("catalog").value))}catch(e){status(e.message,true)}};
 $("demo").onclick=()=>load({format:"nspanel-design-catalog",version:1,panelId:"demo",slots:[null,{type:"locked",label:"Avond"},null,null,null,null,null,null],design:null,flows:[{id:"evening",name:"Avondlicht",advanced:false}],devices:[{id:"th",name:"Adaptive Thermostat",zoneName:"Woonkamer",capabilities:["measure_temperature","target_temperature"],capabilitiesObj:{measure_temperature:{title:"Temperatuur",type:"number",units:"°C"},target_temperature:{title:"Doel",type:"number",units:"°C",setable:true,min:5,max:30,step:.5}}},{id:"trv",name:"Sonoff TRV",zoneName:"Slaapkamer",capabilities:["measure_temperature","target_temperature","alarm_heat"],capabilitiesObj:{measure_temperature:{title:"Temperatuur",type:"number",units:"°C"},target_temperature:{title:"Doel",type:"number",units:"°C",setable:true,min:5,max:30,step:.5},alarm_heat:{title:"Warmtevraag (voorbeeld)",type:"boolean"}}},{id:"light",name:"Hue lamp",zoneName:"Woonkamer",capabilities:["onoff","dim"],capabilitiesObj:{onoff:{title:"Aan/uit",type:"boolean",getable:true,setable:true},dim:{title:"Dim",type:"number",getable:true,setable:true,min:0,max:1,step:.05}}}]},true);
 $("simulate").onclick=()=>{const c=current();if(!c)return;if(c.action.kind==="toggle"){const id=c.action.deviceId,v=!sample(id,"onoff");values.set(key(id,"onoff"),v);$("simulation").textContent="SIMULATIE: "+dev(id)?.name+" → "+(v?"Aan":"Uit")}else if(c.action.kind==="capability"){const a=c.action;if(a.mode==="press")$("simulation").textContent="SIMULATIE: "+a.capability+" ingedrukt";else{const v=a.mode==="toggle"?!sample(a.deviceId,a.capability):a.value;values.set(key(a.deviceId,a.capability),v);$("simulation").textContent="SIMULATIE: "+a.capability+" → "+String(v)}}else if(c.action.kind==="flow")$("simulation").textContent="SIMULATIE: Flow "+catalog.flows.find(f=>f.id===c.action.flowId)?.name+" gestart";else $("simulation").textContent="SIMULATIE: geen actie";renderTiles()};
@@ -434,7 +435,9 @@ function refreshInstallGuide(){
    }else if(installPlan==="no-change"){
      marks.display=marks.settings="niet nodig";choose("Geen verschillen met de opgegeven back-up en de catalogus. Er is geen update voorgesteld.","Terug naar ontwerpen",()=>studioMode?window.parent.Studio?.setWorkspace("design"):$("runtime-controls").scrollIntoView());
    }else if(installPlan.startsWith("display")&&installDisplayOutcome!=="display_checked"){
-     marks.display="volgende";choose("Installeer het gecontroleerde TFT-bestand en controleer daarna het echte scherm.","Scherm installeren",()=>$("upload-controls").scrollIntoView({block:"start"}));
+     marks.display="volgende";
+     if(uploadStage)choose("Installeer het gecontroleerde TFT-bestand en controleer daarna het echte scherm.","Scherm installeren",()=>$("upload-controls").scrollIntoView({block:"start"}));
+     else choose("Het voorbereide uploadpakket is niet meer beschikbaar. Controleer het ontwerp opnieuw.","Update opnieuw controleren",()=>$("prepare-install").click());
    }else{
      marks.display=installDisplayOutcome==="display_checked"?"gereed":"niet nodig";
      if(installPlan==="display-only"){
