@@ -52,6 +52,10 @@ In /runtime, choose **Bouw ontwerp-ZIP** to compile the saved graphics and the c
 
 Open **Studio** or http://127.0.0.1:8765/studio to edit the saved graphics alongside Homey bindings and simulated values. Screen selection, graphical save guards and export are shared. See [Studio guide (Dutch)](../docs/studio-nl.md). The standalone editors still work.
 
+## Saved projects
+
+Save a local project copy from the runtime or Studio with the current validated manifest and saved graphics. Re-open it using the existing workspace argument and a fresh Homey catalog. See [project guide (Dutch)](../docs/projects-nl.md) and [Homey-first principles](../docs/homey-first-nl.md).
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
