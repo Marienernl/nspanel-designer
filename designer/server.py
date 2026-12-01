@@ -191,7 +191,7 @@ class Designer:
                 "hmi": "/download/" + ORIGINAL.name, "tft": "/download/" + FIRMWARE.name}
 
 
-def serve(designer, port):
+def serve(designer, port, open_studio=False):
     token = secrets.token_urlsafe(24)
     artwork = None
     base_work = designer.work
@@ -332,6 +332,9 @@ def serve(designer, port):
 
     server = HTTPServer(("127.0.0.1", port), Handler)
     print(f"NSPanel Designer: http://127.0.0.1:{port} | source: {designer.source}", flush=True)
+    if open_studio:
+        import webbrowser
+        webbrowser.open(f"http://127.0.0.1:{port}/studio")
     server.serve_forever()
 
 
@@ -339,5 +342,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", type=Path, default=ROOT / ".designer")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--studio", action="store_true", help="Open Studio in the default browser")
     args = parser.parse_args()
-    serve(Designer(args.work), args.port)
+    serve(Designer(args.work), args.port, args.studio)
