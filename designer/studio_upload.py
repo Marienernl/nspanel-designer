@@ -21,6 +21,7 @@ class StudioUpload:
         self.process = None
         self.folder = None
         self.outcome = None
+        self.transfer_id = None
         self.marker = self.base_work / "tft-transfer-pending.json"
 
     def pending(self):
@@ -95,6 +96,7 @@ class StudioUpload:
             shutil.rmtree(folder, ignore_errors=True)
             raise
         self.folder, self.process, self.outcome = folder, process, None
+        self.transfer_id = stage["id"]
         self.stage = None  # one-shot; no retry
         return self.status()
 
@@ -125,7 +127,7 @@ class StudioUpload:
         return {"state": ("transferring" if last == "request" else last) if code is None else
                 ("closed" if self.outcome else "verify_display" if code == 0 else "recovery_required"),
                 "active": code is None, "hardwareVerified": False, "requestedOffset": offset, "size": size,
-                "lastEvent": last, "exitCode": code, "outcome": self.outcome}
+                "lastEvent": last, "exitCode": code, "outcome": self.outcome, "transferId": self.transfer_id}
 
     def acknowledge(self, outcome):
         if self.active() or outcome not in ("display_checked", "recovery_checked"):
