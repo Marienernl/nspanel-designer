@@ -3,26 +3,43 @@
   const $=id=>document.getElementById(id);
   const screens=["boot","home","moods","climate","calendar","notification","screensaver","media","timer"];
   const labels=["Opstarten","Startscherm","Sferen","Klimaat","Agenda","Melding","Screensaver","Media","Timer"];
-  let page="home",mode="native",loading=true,failed=false,selectedSlot=null,preview={},switching=false,activeProject="base";
+  let page="home",mode="native",loading=true,failed=false,selectedSlot=null,preview={},switching=false,activeProject="base",focusPreview=false;
   const token=document.querySelector('meta[name="designer-token"]').content;
   const geometry=()=> $("geometry").contentWindow?.StudioGeometry;
   const runtime=()=> $("runtime").contentWindow?.StudioRuntime;
   const notice=(message,error=false)=>{$("notice").textContent=message;$("notice").classList.toggle("error",error)};
-  for(let i=0;i<screens.length;i++) $("screen").add(new Option(labels[i],screens[i]));
+  const paths=["M12 3v9 M7 5a8 8 0 1 0 10 0","M3 11l9-8 9 8 M5 10v10h14V10 M10 20v-6h4v6","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z","M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0z M12 8v9","M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18","M5 18h14l-2-3V9a5 5 0 0 0-10 0v6z M10 21h4","M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11z","M9 18V5l11-2v13 M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0 M20 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0","M9 2h6 M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16 M12 10v5l3 2"];
+  const navButtons=new Map();
+  for(let i=0;i<screens.length;i++){
+    const name=screens[i];$("screen").add(new Option(labels[i],name));
+    const b=document.createElement("button"),svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS(svg.namespaceURI,"path");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");p.setAttribute("d",paths[i]);svg.append(p);
+    b.append(svg,document.createTextNode(labels[i]));b.dataset.screen=name;b.onclick=()=>switchPage(name);$("screen-nav").append(b);navButtons.set(name,b);
+  }
   $("screen").value=page;
   function refresh(){
     const g=geometry(), state=g?.status();
     const runtimeBusy=!!runtime()?.isBusy();
     const blocked=switching||runtimeBusy||loading||!state?.page||state.busy;
     $("geometry-box").inert=switching||runtimeBusy;
-    $("graphics-status").textContent=state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
+    const gs=$("graphics-status"),rs=$("runtime-status"),r=runtime();
+    gs.textContent=state?.busy?"Grafisch: bezig":state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
+    gs.dataset.state=state?.dirty?"dirty":state?.page&&!state.busy?"saved":"";
+    const info=r?.summary();rs.textContent=!info?"Homey: laden":info.busy?"Homey: bezig":info.pending?"Homey: toepassen":info.draft?"Homey: ontwerp gewijzigd":info.demo?"Homey: demo":info.loaded?"Homey: catalogus geladen":"Homey: niet gekoppeld";
+    rs.dataset.state=info?.pending||info?.draft?"dirty":info?.loaded&&!info.demo?"saved":"";
+    $("geometry-heading").textContent=labels[screens.indexOf(page)];
+    $("geometry-mode").textContent=mode==="native"?"Componenten":"Ontwerplagen";
+    for(const [name,b] of navButtons){b.disabled=blocked;b.classList.toggle("active",name===page);if(name===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
+    $("focus-preview").disabled=blocked;
+    $("focus-preview").setAttribute("aria-pressed",String(focusPreview));
+    $("focus-preview").textContent=focusPreview?"Terug naar editor":"Voorbeeldmodus";
     $("open-project").disabled=blocked||$("project-list").value===activeProject;
     $("project-list").disabled=switching;
     $("screen").disabled=blocked;
-    $("native").disabled=blocked&&!(failed&&mode==="artwork");
-    $("artwork").disabled=blocked||page==="boot";
-    $("save-graphics").disabled=blocked||!state?.dirty;
-    $("link").disabled=blocked||page!=="moods"||selectedSlot===null||!runtime();
+    $("native").disabled=focusPreview||(blocked&&!(failed&&mode==="artwork"));
+    $("artwork").disabled=focusPreview||blocked||page==="boot";
+    $("save-graphics").disabled=focusPreview||blocked||!state?.dirty;
+    $("link").disabled=focusPreview||blocked||page!=="moods"||selectedSlot===null||!runtime();
     $("native").classList.toggle("active",mode==="native");
     $("artwork").classList.toggle("active",mode==="artwork");
     $("screen").value=page;
@@ -50,7 +67,7 @@
   window.Studio={
     geometryReady(info){
       page=info.page;loading=false;selectedSlot=info.slot??null;
-      geometry()?.preview(preview);
+      geometry()?.preview(preview);geometry()?.setCleanPreview(focusPreview);
       runtime()?.showPage(page);
       notice("Grafisch ontwerp en Homey-voorbeeldwaarden delen deze werkruimte. Alleen opgeslagen grafische wijzigingen worden geëxporteerd.");
       refresh();
@@ -91,6 +108,15 @@
       location.reload();
     }catch(e){switching=false;$("geometry-box").inert=false;$("runtime-box").inert=false;notice(e.message,true);refresh();}
   };
+  function setFocusPreview(next){
+    const g=geometry();if(!g||g.status().busy)return;
+    focusPreview=next;document.body.classList.toggle("focus-preview",next);
+    g.setCleanPreview(next);
+    notice(next?"Voorbeeldmodus: fictieve waarden, geen bediening of opslag.":"Terug in de editor. Je ontwerp en selectie zijn behouden.");
+    refresh();
+  }
+  $("focus-preview").onclick=()=>setFocusPreview(!focusPreview);
+  window.addEventListener("keydown",e=>{if(e.key==="Escape"&&focusPreview)setFocusPreview(false);});
   $("screen").onchange=()=>switchPage($("screen").value);
   $("native").onclick=()=>{if(mode!=="native"&&(failed||clean()))showMode("native")};
   $("artwork").onclick=()=>{if(mode!=="artwork"&&page!=="boot"&&clean())showMode("artwork")};
