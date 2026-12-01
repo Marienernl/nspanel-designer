@@ -482,7 +482,7 @@
     }
 
     function renderAll() {
-      $('design-state').textContent = cfg.design ? cfg.design.name + ' · ' + cfg.design.components.length + ' ' + tr('designSlots') : tr('designLegacy');
+      $('design-state').textContent = cfg.design ? cfg.design.name + ' · ' + cfg.design.components.length + ' ' + tr('designSlots') + (cfg.design.climate ? ' · ' + cfg.design.climate.rooms.length + ' ' + tr('designRooms') : '') : tr('designLegacy');
       $('design-disable').disabled = !cfg.design;
       renderThermostat();
       renderChips();
@@ -594,7 +594,7 @@
         try {
           const base = ComponentLibrary.catalog($('panel').value,devices,cfg.moods);
           const catalog = {format:'nspanel-design-catalog',version:1,panelId:base.panelId,
-            devices:base.devices.map(d=>({...d,capabilitiesObj:Object.fromEntries(Object.entries(d.capabilitiesObj).map(([id,c])=>[id,{...c,setable:devices[d.id]?.capabilitiesObj?.[id]?.setable===true}]))})),
+            devices:base.devices.map(d=>({...d,capabilitiesObj:Object.fromEntries(Object.entries(d.capabilitiesObj).map(([id,c])=>[id,{...c,setable:devices[d.id]?.capabilitiesObj?.[id]?.setable===true,min:devices[d.id]?.capabilitiesObj?.[id]?.min,max:devices[d.id]?.capabilitiesObj?.[id]?.max,step:devices[d.id]?.capabilitiesObj?.[id]?.step}]))})),
             flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,design:cfg.design??null};
           $('design-data').value = JSON.stringify(catalog,null,2);
           $('design-data').focus(); $('design-data').select();
@@ -606,7 +606,7 @@
           const manifest = DesignManifest.parse(JSON.parse($('design-data').value),$('panel').value);
           DesignManifest.validateTargets(manifest,devices,flows);
           const occupied = manifest.components.filter(c=>cfg.moods[c.slot-1]).map(c=>c.slot);
-          if (!window.confirm(tr('designConfirm')+(occupied.length?' '+tr('designOverlap')+' '+occupied.join(', '):''))) return;
+          if (!window.confirm(tr('designConfirm')+(manifest.climate?' '+tr('roomsTftWarning'):'')+(occupied.length?' '+tr('designOverlap')+' '+occupied.join(', '):''))) return;
           cfg.design=manifest; renderAll();
           $('design-status').textContent = tr('designImported');
         } catch(e) { $('design-status').textContent = e.message || String(e); }
