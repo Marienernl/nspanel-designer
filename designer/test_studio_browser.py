@@ -108,6 +108,10 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator("#homey-load").click()
             expect(runtime.locator("#homey-connection-status")).to_contain_text("Homey-gegevens geladen")
             expect(runtime.locator("#catalogInfo")).to_contain_text("1 apparaten")
+            # The same authenticated source can provide the preflight catalog.
+            runtime.locator("#homey-fresh-install").evaluate("el => el.click()")
+            expect(runtime.locator("#homey-install-status")).to_contain_text("Actuele catalogus opgehaald")
+            assert runtime.locator("#install-catalog").evaluate("el => el.files.length") == 1
             page.locator("#open-design").click()
             expect(runtime.locator(".source")).to_be_hidden()
             page.locator("#native").click()
