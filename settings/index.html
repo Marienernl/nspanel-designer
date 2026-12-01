@@ -160,6 +160,7 @@
         <div class="homey-form-group">
           <label class="homey-form-label" for="ss-dim" data-i18n="settings.screensaverBrightness"></label>
           <input class="homey-form-input" id="ss-dim" type="number" min="0" max="100" value="10">
+          <p class="hint" id="ss-design-note" role="status"></p>
         </div>
       </fieldset>
       <fieldset class="homey-form-fieldset">
@@ -495,6 +496,17 @@
       renderPreview('moods');
     }
 
+    function renderScreenSettings() {
+      const s=cfg.design?.screen??cfg.screen;
+      $('ss-min').value=s?.screensaverMinutes??0;
+      $('ss-dim').value=s?.screensaverBrightness??10;
+      $('ss-design-note').textContent=tr(cfg.design?.screen?'screensaverDesignActive':'screensaverBaseHint');
+    }
+    function readScreenSettings() {
+      if(!$('ss-min').value.trim()||!$('ss-dim').value.trim())throw Error(tr('screensaverInvalid'));
+      return DesignManifest.parseScreen({screensaverMinutes:Number($('ss-min').value),screensaverBrightness:Number($('ss-dim').value)});
+    }
+
     // ---------- load / save ----------
     async function loadPanel(id) {
       cfg = await api('GET', `/config/${encodeURIComponent(id)}`);
@@ -502,8 +514,7 @@
       $('design-data').value = ''; $('design-status').textContent = '';
       $('cal-url').value = cfg.calendar?.url ?? '';
       $('cal-days').value = cfg.calendar?.daysAhead ?? 7;
-      $('ss-min').value = cfg.screen?.screensaverMinutes ?? 0;
-      $('ss-dim').value = cfg.screen?.screensaverBrightness ?? 10;
+      renderScreenSettings();
       $('btn-left').value = cfg.buttons.left;
       $('btn-right').value = cfg.buttons.right;
       $('form').hidden = false;
@@ -529,18 +540,20 @@
     async function save() {
       const status = $('status');
       const url = $('cal-url').value.trim();
+      try {
+      const screen=readScreenSettings();
+      const design=cfg.design?.screen?{...cfg.design,screen}:cfg.design;
       const body = {
         home: { thermostat: cfg.home.thermostat, values: cfg.home.values, chips: cfg.home.chips.map((c) => (c && c.deviceId && c.capability ? c : null)) },
         moods: cfg.moods,
-        ...(cfg.design !== undefined ? { design: cfg.design } : {}),
+        ...(design !== undefined ? { design } : {}),
         calendar: url ? { url, daysAhead: Number($('cal-days').value) } : null,
-        screen: { screensaverMinutes: Number($('ss-min').value), screensaverBrightness: Number($('ss-dim').value) },
+        screen: cfg.design?.screen?cfg.screen:screen,
         buttons: { left: $('btn-left').value, right: $('btn-right').value },
         media: { players: cfg.media.players },
       };
-      try {
         cfg = await api('PUT', `/config/${encodeURIComponent($('panel').value)}`, body);
-        renderAll();
+        renderAll();renderScreenSettings();
         status.className = '';
         status.textContent = tr('saved');
       } catch (e) {
@@ -597,7 +610,7 @@
           const base = ComponentLibrary.catalog($('panel').value,devices,cfg.moods);
           const catalog = {format:'nspanel-design-catalog',version:1,panelId:base.panelId,
             devices:DesignManifest.catalogDevices(devices),
-            flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,design:cfg.design??null};
+            flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,screen:cfg.screen,design:cfg.design??null};
           return JSON.stringify(catalog,null,2);
       }
       $('design-catalog').onclick = () => {
@@ -630,13 +643,17 @@
           const manifest = DesignManifest.parse(JSON.parse($('design-data').value),$('panel').value);
           DesignManifest.validateTargets(manifest,devices,flows);
           const occupied = manifest.components.filter(c=>cfg.moods[c.slot-1]).map(c=>c.slot);
-          if (!window.confirm(tr('designConfirm')+(manifest.climate?' '+tr('roomsTftWarning'):'')+(occupied.length?' '+tr('designOverlap')+' '+occupied.join(', '):''))) return;
-          cfg.design=manifest; renderAll();
+          if (!window.confirm(tr('designConfirm')+(manifest.climate?' '+tr('roomsTftWarning'):'')+(manifest.screen?' '+tr('screensaverDesignConfirm'):'')+(occupied.length?' '+tr('designOverlap')+' '+occupied.join(', '):''))) return;
+          if(!cfg.design?.screen)cfg.screen=readScreenSettings();
+          cfg.design=manifest; renderAll();renderScreenSettings();
           $('design-status').textContent = tr('designImported');
         } catch(e) { $('design-status').textContent = e.message || String(e); }
       };
       $('design-disable').onclick = () => {
-        cfg.design=null; renderAll(); $('design-status').textContent = tr('designDisabled');
+        try {
+          if(!cfg.design?.screen)cfg.screen=readScreenSettings();
+          cfg.design=null; renderAll();renderScreenSettings(); $('design-status').textContent = tr('designDisabled');
+        } catch(e) { $('design-status').textContent=e.message||String(e); }
       };
       $('cal-test').onclick = testCalendar;
       window.addEventListener('resize', () => { if (cfg) { renderPreview('home'); renderPreview('moods'); } });
