@@ -41,8 +41,11 @@ class StudioUpload:
             display = archive.read("display.tft")
         if sha(display) != report["displaySha256"] or manifest["panelId"] != report["panelId"]:
             raise ValueError("Installatiepakket komt niet overeen met de controle.")
+        fingerprint = source_digest(source)
+        if report.get("sourceSha256") != fingerprint:
+            raise ValueError("Grafische bron gewijzigd sinds de build; bouw opnieuw.")
         self.stage = {"id": secrets.token_urlsafe(24), "manifest": manifest, "display": display,
-                      "backup": plan["installedDisplaySha256"], "source": source_digest(source)}
+                      "backup": plan["installedDisplaySha256"], "source": fingerprint}
         return self.stage["id"]
 
     def start(self, body, source):
@@ -57,7 +60,9 @@ class StudioUpload:
                 or source_digest(source) != stage["source"]
                 or body.get("backupSha256") != stage["backup"]):
             raise ValueError("Ontwerp of back-up is gewijzigd; bouw opnieuw.")
-        panel, host = local_ip(body.get("panelIp")), local_ip(body.get("hostIp"))
+        if not isinstance(body.get("panelIp"), str) or not isinstance(body.get("hostIp"), str):
+            raise ValueError("Vul lokale IPv4-adressen in.")
+        panel, host = local_ip(body["panelIp"]), local_ip(body["hostIp"])
         if panel == host or body.get("confirmIp") != panel:
             raise ValueError("Controleer en bevestig het IP-adres van het paneel.")
         checks = body.get("checks")
@@ -101,7 +106,8 @@ class StudioUpload:
                             offset, size = max(offset, n), total
                     if kind in {"connecting", "command_sent", "request", "connection_failed", "no_requests",
                                 "verify_display", "command_uncertain", "setup_failed"}:
-                        last = kind
+                        if kind != "command_sent" or last != "request":
+                            last = kind
                 except (ValueError, UnicodeError):
                     continue
         return {"state": ("transferring" if last == "request" else last) if code is None else
