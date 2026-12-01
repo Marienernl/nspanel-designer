@@ -10,11 +10,12 @@ beschikbaar.
 
 - Kies links een bestaand scherm. De oorspronkelijke schermnamen en
   component-ID's blijven ongewijzigd.
-- Wissel tussen Componenten (echte Nextion-objecten) en Ontwerplagen
-  (achtergrondkaarten, knoppen en gekoppelde touchzones).
+- **Visueel ontwerpen** opent standaard wanneer de benodigde onderdelen
+  beschikbaar zijn. Wissel naar **Geavanceerde editor** voor de echte
+  Nextion-objecten.
 - Zoek in de component- of lagenlijst op naam, type of label.
-- Gebruik Koppel geselecteerde tegel om de bestaande Sferen-tegel in de
-  Homey-inspector te openen.
+- Gebruik **Apparaat koppelen** om de bestaande Sferen-tegel in de
+  instellingen te openen.
 - De grafische statusbalk toont laden, bezig, opgeslagen of wijzigingen.
   De Homey-status toont catalogus, demo, niet-toegepaste instellingen of
   gewijzigde ontwerpgegevens. Opslag van het grafische ontwerp is iets
@@ -22,11 +23,11 @@ beschikbaar.
 
 ## Homey-componentenbibliotheek
 
-Bij Sferen toont de inspector keuzekaarten voor Sensorwaarde, Schakelaar,
-Flow, Capability en Tekst. Dit zijn formulierpresets voor de bestaande
+Bij Sferen toont de inspector keuzekaarten voor Actuele waarde, Schakelaar,
+Flow, Apparaatfunctie en Vaste tekst. Dit zijn formulierpresets voor de bestaande
 acht tegels, geen nieuwe Nextion-objecten. Kies vervolgens het echte
-apparaat en de beschikbare capability. De bestaande validatie blijft
-verplicht en pas Component toepassen legt de koppeling in het ontwerp vast.
+apparaat en de beschikbare apparaatfunctie. De bestaande validatie blijft
+verplicht en **Tegel opslaan** legt de koppeling in het ontwerp vast.
 
 De icoonkiezer laadt bij openen de bestaande Homey-glyphlijst en het
 meegeleverde Homey-lettertype. Zoek op de oorspronkelijke icoonsleutel.
@@ -37,12 +38,12 @@ weergave van de live Homey-status.
 
 ## Voorbeeldmodus
 
-Klik Voorbeeldmodus om de grafische weergave te vergroten. De
+Klik **Voorbeeld** om de grafische weergave te vergroten. De
 Homey-inspector, lagenlijst, touchzones, selectiehandvatten, raster en
 EU-hulplijn verdwijnen. De getoonde gegevens zijn fictief. Het canvas
 is niet interactief en de voorbeeldmodus slaat niets op, ook niet
 wanneer een ontwerp nog gewijzigde grafische eigenschappen bevat.
-Klik Terug naar editor of druk Escape in de Studio om verder te werken.
+Klik **Terug naar ontwerpen** of druk Escape in de Studio om verder te werken.
 De selectie en niet-opgeslagen wijzigingen blijven behouden.
 Schermwisselen blijft geblokkeerd zolang er niet-opgeslagen of
 niet-toegepaste wijzigingen zijn. De bestaande Echte preview blijft

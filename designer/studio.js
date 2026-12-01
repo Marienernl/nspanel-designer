@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);
   const screens=["boot","home","moods","climate","calendar","notification","screensaver","media","timer"];
   const labels=["Opstarten","Startscherm","Sferen","Klimaat","Agenda","Melding","Screensaver","Media","Timer"];
-  let page="home",mode="native",loading=true,failed=false,selectedSlot=null,preview={},switching=false,activeProject="base",focusPreview=false;
+  let page="home",mode="artwork",loading=true,failed=false,selectedSlot=null,preview={},switching=false,activeProject="base",focusPreview=false,workspace="design";
   const token=document.querySelector('meta[name="designer-token"]').content;
   const geometry=()=> $("geometry").contentWindow?.StudioGeometry;
   const runtime=()=> $("runtime").contentWindow?.StudioRuntime;
@@ -23,17 +23,19 @@
     const blocked=switching||runtimeBusy||loading||!state?.page||state.busy;
     $("geometry-box").inert=switching||runtimeBusy;
     $("open-setup").disabled=switching||runtimeBusy||loading||!runtime()||!!state?.busy;
+    $("open-install").disabled=switching||runtimeBusy||loading||!runtime()||!!state?.busy;
     const gs=$("graphics-status"),rs=$("runtime-status"),r=runtime();
     gs.textContent=state?.busy?"Grafisch: bezig":state?.dirty?"Grafisch: wijzigingen":state?.page?"Grafisch: opgeslagen":"Grafisch: laden";
     gs.dataset.state=state?.dirty?"dirty":state?.page&&!state.busy?"saved":"";
     const info=r?.summary();rs.textContent=!info?"Homey: laden":info.busy?"Homey: bezig":info.pending?"Homey: toepassen":info.draft?"Homey: ontwerp gewijzigd":info.demo?"Homey: demo":info.loaded?"Homey: catalogus geladen":"Homey: niet gekoppeld";
     rs.dataset.state=info?.pending||info?.draft?"dirty":info?.loaded&&!info.demo?"saved":"";
     $("geometry-heading").textContent=labels[screens.indexOf(page)];
-    $("geometry-mode").textContent=mode==="native"?"Componenten":"Ontwerplagen";
+    $("geometry-mode").textContent=mode==="native"?"Geavanceerde editor":"Visueel ontwerpen";
+    document.body.classList.toggle("no-context",!["moods","climate","screensaver"].includes(page));
     for(const [name,b] of navButtons){b.disabled=blocked;b.classList.toggle("active",name===page);if(name===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
     $("focus-preview").disabled=focusPreview?switching:blocked;
     $("focus-preview").setAttribute("aria-pressed",String(focusPreview));
-    $("focus-preview").textContent=focusPreview?"Terug naar editor":"Voorbeeldmodus";
+    $("focus-preview").textContent=focusPreview?"Terug naar ontwerpen":"Voorbeeld";
     $("open-project").disabled=focusPreview||blocked||$("project-list").value===activeProject;
     $("project-list").disabled=switching||focusPreview;
     $("screen").disabled=blocked;
@@ -74,24 +76,25 @@
       notice("Grafisch ontwerp en Homey-voorbeeldwaarden delen deze werkruimte. Alleen opgeslagen grafische wijzigingen worden geëxporteerd.");
       refresh();
     },
-    geometryFailed(message){loading=false;failed=true;notice("Grafische editor kon niet laden: "+message,true);refresh();},
+    geometryFailed(message){loading=false;failed=true;if(mode==="artwork"){notice("Visueel ontwerpen is hier niet beschikbaar. De geavanceerde editor wordt geopend.");showMode("native");return;}notice("Grafische editor kon niet laden: "+message,true);refresh();},
     geometryState(info){
       if(loading)return;
       if(info.page!==page){page=info.page;runtime()?.showPage(page);}
       selectedSlot=info.slot??null;refresh();
     },
-    runtimeReady(){runtime()?.showPage(page);refresh();},
+    runtimeReady(){runtime()?.showPage(page);runtime()?.setWorkspace(workspace);refresh();},
     runtimePreview(values){preview=values;geometry()?.preview(preview);},
     beforeExport(){return !switching&&clean();},
     projectSaved(){loadProjects();},
-    runtimeState(){refresh();}
+    runtimeState(){refresh();},
+    setWorkspace(next){setWorkspace(next);}
   };
   async function loadProjects(){
     try{
       const response=await fetch("/api/projects"),data=await response.json();
       if(!response.ok)throw Error(data.error||"Projecten laden mislukt.");
       activeProject=data.active;
-      const list=$("project-list");list.replaceChildren(new Option("Basiswerkruimte","base"));
+      const list=$("project-list");list.replaceChildren(new Option("Standaardontwerp","base"));
       for(const p of data.projects)list.add(new Option(p.name+" · v"+p.manifestVersion,p.id));
       list.value=activeProject;$("active-project").textContent="Actief: "+(list.selectedOptions[0]?.textContent||"project");
       refresh();
@@ -118,6 +121,18 @@
     refresh();
   }
   $("focus-preview").onclick=()=>setFocusPreview(!focusPreview);
+  function setWorkspace(next){
+    if(!["design","manage","install"].includes(next)||switching)return;
+    if(focusPreview)setFocusPreview(false);
+    workspace=next;document.body.classList.toggle("manage-view",next==="manage");document.body.classList.toggle("install-view",next==="install");
+    for(const [id,value] of [["open-design","design"],["open-manage","manage"],["open-install","install"]]){$(id).classList.toggle("active",next===value);$(id).setAttribute("aria-pressed",String(next===value));}
+    $("runtime-heading").textContent=next==="design"?"Instellingen van dit scherm":next==="manage"?"Homey en projecten":"Installatie voorbereiden";
+    runtime()?.setWorkspace(next);
+    notice(next==="design"?"Kies links een scherm om te ontwerpen.":next==="manage"?"Homey-gegevens en projectkopieën blijven lokaal op deze computer.":"Controleer de actuele Homey-gegevens voordat je installatiebestanden downloadt.");
+    refresh();
+  }
+  $("open-design").onclick=()=>setWorkspace("design");
+  $("open-manage").onclick=()=>setWorkspace("manage");
   window.addEventListener("keydown",e=>{if(e.key==="Escape"&&focusPreview)setFocusPreview(false);});
   $("screen").onchange=()=>switchPage($("screen").value);
   $("native").onclick=()=>{if(mode!=="native"&&(failed||clean()))showMode("native")};
@@ -125,5 +140,5 @@
   $("save-graphics").onclick=async()=>{if(!geometry()?.status().busy)await geometry()?.save();refresh();};
   $("link").onclick=()=>{if(selectedSlot!==null&&runtime()?.selectSlot(selectedSlot))notice("Tegel "+selectedSlot+" geselecteerd bij Homey-koppelingen.");};
   window.addEventListener("beforeunload",e=>{const state=geometry()?.status();if(!switching&&(state?.dirty||runtime()?.hasDraft())){e.preventDefault();e.returnValue="";}});
-  showMode("native");loadProjects();
+  showMode("artwork");loadProjects();
 })();
