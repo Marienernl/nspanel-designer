@@ -45,6 +45,10 @@ Existing tiles can trigger metadata-validated Homey capabilities: boolean toggle
 
 Validate a trusted design bundle against a freshly exported Homey catalog and stage the display and manifest locally. No automatic flashing or live compatibility claim. See [installation preflight](docs/install-preflight-nl.md).
 
+### Studio workflow
+
+Open and save local projects, exchange Homey JSON files, search device names and prepare installation files from Studio. After setup, Windows users can launch `designer/start-windows.cmd`. See [the Studio workflow](docs/studio-workflow-nl.md). Physical testing is still required.
+
 ### Start the designer
 
 Install Git and Python 3.11 or later. From the repository directory on Windows (PowerShell):
