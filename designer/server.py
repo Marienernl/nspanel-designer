@@ -229,6 +229,12 @@ def serve(designer, port, open_studio=False):
                 if url.path == "/studio":
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                if url.path == "/studio-theme.css":
+                    return self.reply((Path(__file__).parent / "studio-theme.css").read_bytes(), "text/css; charset=utf-8")
+                if url.path == "/studio-icons.json":
+                    return self.reply(json.loads((ROOT / "lib/homeyIcons.json").read_text(encoding="utf-8")))
+                if url.path == "/studio-icons.woff2":
+                    return self.reply((ROOT / "settings/homey-icons.woff2").read_bytes(), "font/woff2")
                 if url.path == "/studio.js":
                     return self.reply((Path(__file__).parent / "studio.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/":
