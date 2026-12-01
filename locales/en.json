@@ -58,6 +58,13 @@
     "addPlayer": "Add player",
     "noPlayers": "No players yet. Any device that can play media (Sonos, Apple TV, …) works.",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "typeValue": "Device value (read only)",
+    "bindingExchange": "NSPanel Designer bindings",
+    "bindingHint": "Export device names, capabilities and tile bindings to the local editor. No passwords or live values. Keep this data private. Import only the changed value tiles, then click Save.",
+    "exportCatalog": "Export catalog",
+    "importBindings": "Import bindings",
+    "catalogReady": "Copy this JSON into the local editor.",
+    "bindingsImported": "Bindings imported. Review them, then click Save to apply."
   }
 }
