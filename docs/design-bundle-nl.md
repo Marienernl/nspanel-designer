@@ -2,8 +2,8 @@
 
 De designer bouwt een ZIP met precies drie bestanden:
 
-- `manifest.json`: het bestaande Homey Design Manifest v1 of v2.
-- `display.tft`: vers gecompileerd TFT voor de opgeslagen werkruimte. Manifest v1 kiest de standaardvariant, v2 de kameruitbreiding.
+- `manifest.json`: het bestaande Homey Design Manifest v1, v2 of v3.
+- `display.tft`: vers gecompileerd TFT voor de opgeslagen werkruimte. Manifest v1 kiest de standaardvariant, v2 de kameruitbreiding. Bij v3 bepaalt de aanwezigheid van climate de TFT-variant.
 - `bundle.json`: formaat, bundelversie, template, variant, bronfingerprint, hash van het referentie-TFT, SHA-256 en grootte van beide payloads.
 
 Open de bestaande editor, sla de grafische wijzigingen op, ga naar /runtime,
