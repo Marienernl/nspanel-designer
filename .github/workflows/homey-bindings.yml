@@ -12,6 +12,10 @@ on:
       - 'locales/**'
       - '.github/workflows/homey-bindings.yml'
       - 'tsconfig.json'
+      - 'api.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - '.homeycompose/**'
 permissions:
   contents: read
 concurrency:
