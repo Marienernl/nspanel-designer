@@ -211,7 +211,10 @@ def serve(designer, port):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("X-Frame-Options", "DENY")
+            embedded = (urlsplit(self.path).path in ("/", "/artwork", "/runtime")
+                        and parse_qs(urlsplit(self.path).query).get("studio") == ["1"])
+            self.send_header("X-Frame-Options", "SAMEORIGIN" if embedded else "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'self'" if embedded else "frame-ancestors 'none'")
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
@@ -221,6 +224,10 @@ def serve(designer, port):
             try:
                 url = urlsplit(self.path)
                 q = parse_qs(url.query)
+                if url.path == "/studio":
+                    return self.reply((Path(__file__).parent / "studio.html").read_bytes(), "text/html; charset=utf-8")
+                if url.path == "/studio.js":
+                    return self.reply((Path(__file__).parent / "studio.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/":
                     html = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")

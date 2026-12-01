@@ -14,7 +14,7 @@ permissions:
 jobs:
   artwork:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,3 +33,6 @@ jobs:
         run: |
           python designer/test_native.py -v
           python designer/test_browser.py
+
+      - name: Test integrated Studio with real local editor and simulated Homey catalog
+        run: python designer/test_studio_browser.py
