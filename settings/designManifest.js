@@ -96,6 +96,7 @@ const DesignManifest = (() => {
       } else fail('Unsupported action kind');
       return {slot:c.slot,label,icon,display,action};
     }).sort((a,b)=>a.slot-b.slot);
+    if(m.version===3&&!components.some(c=>c.action.kind==='capability')) fail('Version 3 requires a capability action');
     return {format:FORMAT,version:m.version,template:TEMPLATE,panelId:id,name:string(m.name,80,'design name'),pages,components,...(climate?{climate}:{})};
   }
   // Match actual Homey metadata. No brand-specific actions or inferred limits.
