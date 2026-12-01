@@ -273,6 +273,29 @@ with sync_playwright() as pw:
     settings.locator("#save").click()
     settings.wait_for_function("window.savedConfig.design?.version === 3")
     assert settings.evaluate("window.savedConfig.moods")==saved["moods"]
+    # V4 applies only the screen overlay. Homey remains able to edit it and restore base values.
+    designer.locator("#screen-mode").select_option("clock")
+    designer.locator("#screen-minutes").fill("5")
+    designer.locator("#screen-apply").click()
+    designer.locator("#export").click()
+    v4=designer.locator("#output").input_value()
+    assert json.loads(v4)["screen"]=={"screensaverMinutes":5,"screensaverBrightness":10}
+    settings.locator("#design-data").fill(v4)
+    settings.locator("#design-import").click()
+    assert settings.locator("#ss-min").input_value()=="5"
+    assert settings.locator("#ss-dim").input_value()=="10"
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design?.version === 4")
+    assert settings.evaluate("window.savedConfig.screen")==config["screen"]
+    settings.evaluate("document.getElementById('ss-dim').value='0'")
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design?.screen.screensaverBrightness === 0")
+    assert settings.evaluate("window.savedConfig.screen")==config["screen"]
+    settings.locator("#design-disable").click()
+    assert settings.locator("#ss-min").input_value()==str(config["screen"]["screensaverMinutes"])
+    settings.locator("#save").click()
+    settings.wait_for_function("window.savedConfig.design === null")
+    assert settings.evaluate("window.savedConfig.screen")==config["screen"]
     assert not errors,errors
     browser.close()
     print("Homey settings and designer browser exchange passed: real UI, simulated devices, import, explicit save, protected actions and stale patch refusal.")
