@@ -64,6 +64,10 @@ Choose Homey-capability bedienen in the runtime inspector to configure a validat
 
 Use the existing design ZIP and a fresh Homey catalog to validate and prepare local installation files. See [installation preflight (Dutch)](../docs/install-preflight-nl.md).
 
+## Studio workflow and Windows launcher
+
+After the initial setup, double-click `designer/start-windows.cmd` or run `python designer/server.py --studio` in the configured environment. See [the Dutch Studio workflow](../docs/studio-workflow-nl.md) for projects, catalog files and installation preparation.
+
 ## Workflow
 
 1. On first start, the original HMI is extracted to `.designer/source/`.
