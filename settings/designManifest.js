@@ -18,14 +18,23 @@ const DesignManifest = (() => {
     if (typeof v !== 'string' || v.length > max || (!empty && !v.trim()) || /[\x00-\x1f\x7f]/.test(v)) fail('Invalid ' + name);
     return v;
   };
+  function parseScreen(raw) {
+    const s=object(raw,'screen');
+    fields(s,['screensaverMinutes','screensaverBrightness'],'screen');
+    if(!Number.isInteger(s.screensaverMinutes)||s.screensaverMinutes<0||s.screensaverMinutes>240||
+       !Number.isInteger(s.screensaverBrightness)||s.screensaverBrightness<0||s.screensaverBrightness>100)
+      fail('Invalid screensaver settings');
+    return {screensaverMinutes:s.screensaverMinutes,screensaverBrightness:s.screensaverBrightness};
+  }
   function parse(raw, panelId) {
     const m = object(raw,'manifest');
-    fields(m,['format','version','template','panelId','name','pages','components',...(m.version>=2?['climate']:[])],'manifest');
-    if (m.format !== FORMAT || ![1,2,3].includes(m.version) || m.template !== TEMPLATE) fail('Unsupported design format, version or display template');
+    fields(m,['format','version','template','panelId','name','pages','components',...(m.version>=2?['climate']:[]),...(m.version===4?['screen']:[])],'manifest');
+    if (m.format !== FORMAT || ![1,2,3,4].includes(m.version) || m.template !== TEMPLATE) fail('Unsupported design format, version or display template');
     const id = string(m.panelId,200,'panel ID');
     if (panelId !== undefined && id !== panelId) fail('Design belongs to another panel');
-    const hasClimate=m.version===2||(m.version===3&&m.climate!==undefined);
-    const pages = hasClimate ? ['moods','climate'] : ['moods'];
+    const hasClimate=m.version===2||(m.version>=3&&m.climate!==undefined);
+    const screen=m.version===4?parseScreen(m.screen):undefined;
+    const pages = [...(hasClimate ? ['moods','climate'] : ['moods']),...(screen?['screensaver']:[])];
     if (!Array.isArray(m.pages) || JSON.stringify(m.pages)!==JSON.stringify(pages)) fail('Unsupported page list');
     let climate;
     if (hasClimate) {
@@ -83,7 +92,7 @@ const DesignManifest = (() => {
         fields(a,['kind','flowId','advanced'],'action');
         if (typeof a.advanced !== 'boolean') fail('Invalid Flow type');
         action = {kind:'flow',flowId:string(a.flowId,200,'Flow ID'),advanced:a.advanced};
-      } else if (a.kind==='capability' && m.version===3) {
+      } else if (a.kind==='capability' && m.version>=3) {
         if (!['toggle','press','set'].includes(a.mode)) fail('Unsupported capability action');
         fields(a,['kind','deviceId','capability','mode',...(a.mode==='set'?['value']:[])],'action');
         action={kind:'capability',deviceId:string(a.deviceId,200,'action device ID'),
@@ -97,7 +106,7 @@ const DesignManifest = (() => {
       return {slot:c.slot,label,icon,display,action};
     }).sort((a,b)=>a.slot-b.slot);
     if(m.version===3&&!components.some(c=>c.action.kind==='capability')) fail('Version 3 requires a capability action');
-    return {format:FORMAT,version:m.version,template:TEMPLATE,panelId:id,name:string(m.name,80,'design name'),pages,components,...(climate?{climate}:{})};
+    return {format:FORMAT,version:m.version,template:TEMPLATE,panelId:id,name:string(m.name,80,'design name'),pages,components,...(climate?{climate}:{}),...(screen?{screen}:{})};
   }
   // Match actual Homey metadata. No brand-specific actions or inferred limits.
   function enumOptions(meta) {
@@ -192,9 +201,9 @@ const DesignManifest = (() => {
     }
     return manifest;
   }
-  function make(panelId,name,components,rooms=[]) {
+  function make(panelId,name,components,rooms=[],screen=null) {
     const climate=rooms.length?{climate:{rooms}}:{};
-    return parse({format:FORMAT,version:components.some(c=>c.action?.kind==='capability')?3:rooms.length?2:1,template:TEMPLATE,panelId,name,pages:rooms.length?['moods','climate']:['moods'],components,...climate},panelId);
+    return parse({format:FORMAT,version:screen!==null?4:components.some(c=>c.action?.kind==='capability')?3:rooms.length?2:1,template:TEMPLATE,panelId,name,pages:[...(rooms.length?['moods','climate']:['moods']),...(screen!==null?['screensaver']:[])],components,...climate,...(screen!==null?{screen}:{})},panelId);
   }
   function formatValue(display,value,lang) {
     if (typeof value === 'number' && Number.isFinite(value * display.scale)) {
@@ -209,6 +218,6 @@ const DesignManifest = (() => {
     const short = v => v.length>10?v.slice(0,9)+'…':v;
     return [component.label,short(s)].filter(Boolean).join('\n');
   }
-  return {FORMAT,TEMPLATE,parse,make,validateTargets,validateCapabilityAction,actionMode,enumOptions,catalogDevices,formatValue,tileLabel};
+  return {FORMAT,TEMPLATE,parse,parseScreen,make,validateTargets,validateCapabilityAction,actionMode,enumOptions,catalogDevices,formatValue,tileLabel};
 })();
 if (typeof module !== 'undefined') module.exports = DesignManifest;
