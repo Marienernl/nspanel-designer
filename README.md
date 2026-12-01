@@ -46,7 +46,7 @@ The designer is an optional desktop tool. Homey remains responsible for devices 
 1. Connect locally to Homey with its IP address and an API key to retrieve the design catalog, or export the catalog manually from the NSPanel app. The direct connection is experimental and does not store the API key. With the updated Homey app, compatible settings can be published directly after confirmation; graphical changes still require manual TFT installation.
 2. Edit the existing graphics and Homey bindings in Studio.
 3. Export the manifest or build the matching display and installation files.
-4. Follow the hardware guide to install the appropriate TFT (when required), import the manifest in Homey and test the result.
+4. Compare a confirmed backup of the installed TFT with the compiled design in the installation preflight. Use the verified local uploader helper when a TFT update is needed, then activate the matching Homey settings and test the result. Physical verification is still manual.
 
 The original dashboard is preserved beneath the optional design overlay. Restoring it does not automatically restore a previously flashed TFT.
 
