@@ -55,6 +55,10 @@ Validate a trusted design bundle against a freshly exported Homey catalog and st
 
 Open and save local projects, exchange Homey JSON files, search device names and prepare installation files from Studio. After setup, Windows users can launch `designer/start-windows.cmd`. See [the Studio workflow](docs/studio-workflow-nl.md). Physical testing is still required.
 
+### Studio visual workflow
+
+Screen navigation, searchable layers, existing Homey component presets and icons, and a read-only focus preview. See [visual workflow](docs/studio-visual-nl.md). The panel runtime is unchanged.
+
 ### Start the designer
 
 Install Git, Python 3.11 or later and [Bun](https://bun.sh). From the repository directory on Windows (PowerShell):
