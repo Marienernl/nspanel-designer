@@ -224,6 +224,10 @@ def serve(designer, port):
                 if url.path == "/":
                     html = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                if url.path == "/runtime":
+                    return self.reply((Path(__file__).parent / "runtime.html").read_bytes(), "text/html; charset=utf-8")
+                if url.path == "/design-manifest.js":
+                    return self.reply((ROOT / "settings/designManifest.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/bindings":
                     html = (Path(__file__).parent / "bindings.html").read_bytes()
                     return self.reply(html, "text/html; charset=utf-8")
