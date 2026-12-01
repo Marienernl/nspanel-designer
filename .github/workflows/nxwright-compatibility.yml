@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/nxwright-compatibility.yml'
       - 'tft/nextion/**'
+      - 'designer/requirements-native.txt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +21,7 @@ jobs:
           python-version: '3.13'
       - name: Install pinned nxwright
         run: |
-          python -m pip install 'git+https://github.com/nixiewright/nxwright.git@e9443a409cc9deb866db7486854fa962d382accc'
+          python -m pip install -r designer/requirements-native.txt
           nxwright --help
       - name: Extract and validate original HMI
         run: |
