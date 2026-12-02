@@ -10,10 +10,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/alpha-package.yml'
+      - 'designer/VERSION'
   workflow_dispatch:
     inputs:
       publish_alpha:
-        description: Publish v0.2.0-alpha from main if not already released
+        description: Publish v0.3.0-alpha from main if not already released
         type: boolean
         default: false
 permissions:
@@ -78,7 +79,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: publish-v0.2.0-alpha
+      group: publish-v0.3.0-alpha
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -94,8 +95,8 @@ jobs:
         run: |
           set -euo pipefail
           version="$(cat designer/VERSION)"
-          if [[ "$version" != "0.2.0-alpha" ]]; then
-            echo "This publication workflow is limited to v0.2.0-alpha."
+          if [[ "$version" != "0.3.0-alpha" ]]; then
+            echo "This publication workflow is limited to v0.3.0-alpha."
             exit 0
           fi
           tag="v$version"
