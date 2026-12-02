@@ -85,6 +85,21 @@ class StudioUploadTests(unittest.TestCase):
                 self.assertFalse(manager.status()["hardwareVerified"])
                 with self.assertRaises(ValueError):
                     manager.start(payload, source)
+                self.assertIsNone(manager.confirmed_variant(design(), source))
+                stage = manager.prepare(out.getvalue(), source)
+                fake.poll.return_value = None
+                fake.returncode = None
+                manager.start({**payload, "stageId": stage}, source)
+                self.assertIsNone(manager.confirmed_variant(design(), source))
+                fake.poll.return_value = 0
+                fake.returncode = 0
+                manager.acknowledge("display_checked")
+                self.assertEqual(manager.confirmed_variant(design(), source),
+                                 {"variant": "standard", "sha256": sha(display), "userChecked": True})
+                self.assertIsNone(manager.confirmed_variant({**design(), "name": "Changed"}, source))
+                (source / "file").write_text("different")
+                self.assertIsNone(manager.confirmed_variant(design(), source))
+                self.assertIsNone(StudioUpload(root).confirmed_variant(design(), source))
 
 
 if __name__ == "__main__":
