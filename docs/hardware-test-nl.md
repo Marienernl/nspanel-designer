@@ -5,7 +5,7 @@ Status: de softwaretests van de editor, ontwerplagen, HMI-import en TFT-compilat
 ## 1. Benodigdheden en veiligheid
 
 - De originele Sonoff NSPanel EU met 480 × 320 Nextion-display, **niet** de NSPanel Pro of de US-versie.
-- Windows met Git, Python 3.11 of nieuwer, Bun en Chrome of Edge. De actuele ESPHome-versie moet minimaal 2026.6 zijn, zoals in de oorspronkelijke projecthandleiding.
+- Windows met Git, Python 3.13 (64-bit), Bun en Chrome of Edge. De actuele ESPHome-versie moet minimaal 2026.6 zijn, zoals in de oorspronkelijke projecthandleiding.
 - Een testpaneel op hetzelfde lokale netwerk als je pc en Homey. De upstream README noemt Homey Pro (2023 of nieuwer); Homey Pro mini en Self-Hosted zijn nog niet op fysieke hardware geverifieerd.
 - Alleen voor een eerste flash: een geschikte USB-naar-serieel-adapter met 3,3 V logica en de juiste aansluitingen voor het originele NSPanel. Volg de [Blackymas-installatiehandleiding](https://github.com/Blackymas/NSPanel_HA_Blueprint/blob/main/docs/install.md) voor de exacte hardwareversie, voeding, pinout en bootmodus.
 
@@ -15,7 +15,7 @@ Bewaar je bestaande firmwareconfiguratie, eventuele herstelbestanden en de huidi
 
 ## 2. Studio voorbereiden
 
-Download het alpha-bronpakket volgens de [snelstart](quickstart-nl.md). Installeer Git, Python 3.11+ en Bun indien nodig. Start designer/setup-windows.cmd, kies ook ESPHome en open daarna designer/start-windows.cmd. Gebruik dezelfde Python-omgeving voor de firmwarewizard. Commit nooit secrets of lokale buildbestanden.
+Download het alpha-bronpakket volgens de [snelstart](quickstart-nl.md). Installeer Git, Python 3.13 (64-bit) en Bun indien nodig. Start designer/setup-windows.cmd, kies ook ESPHome en open daarna designer/start-windows.cmd. Gebruik dezelfde Python-omgeving voor de firmwarewizard. Commit nooit secrets of lokale buildbestanden.
 
 ## 3. Test A: originele firmware en TFT als referentie
 
