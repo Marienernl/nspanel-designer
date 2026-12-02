@@ -37,7 +37,7 @@
     if(guide.textContent!==guideText)guide.textContent=guideText;
     guide.hidden=!next||workspace==="install";
     $("geometry-heading").textContent=labels[screens.indexOf(page)];
-    $("geometry-mode").textContent=page==="boot"?"Opstartscherm · alleen bekijken":mode==="native"?"Geavanceerde editor":"Visueel ontwerpen";
+    $("geometry-mode").textContent=page==="boot"&&mode==="artwork"?"Opstartscherm · alleen bekijken":mode==="native"?"Technische Nextion-editor":"Visueel ontwerpen";
     document.body.classList.toggle("no-context",!["moods","climate","screensaver"].includes(page));
     for(const [name,b] of navButtons){b.disabled=blocked;b.classList.toggle("active",name===page);if(name===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
     $("focus-preview").disabled=focusPreview?switching:blocked;
@@ -56,7 +56,7 @@
     $("screen").value=page;
   }
   function showMode(next){
-    loading=true;failed=false;selectedSlot=null;mode=next;
+    loading=true;failed=false;selectedSlot=null;mode=next;$("editor-options").open=next==="native";
     $("geometry").src=(mode==="native"?"/":"/artwork")+"?studio=1&page="+encodeURIComponent(page);
     refresh();
   }
