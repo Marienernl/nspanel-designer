@@ -77,7 +77,11 @@ class StudioUploadTests(unittest.TestCase):
                     manager.acknowledge("display_checked")
                 self.assertEqual(manager.acknowledge("recovery_checked")["state"], "closed")
                 self.assertFalse(restarted.pending())
-                self.assertFalse(restarted.blocks_publication("panel-test"))
+                self.assertTrue(restarted.blocks_publication("panel-test"))
+                self.assertFalse(restarted.blocks_publication("other-panel"))
+                self.assertTrue(StudioUpload(root).blocks_publication("panel-test"))
+                with self.assertRaises(ValueError):
+                    manager.acknowledge("display_checked")
                 self.assertFalse(manager.status()["hardwareVerified"])
                 with self.assertRaises(ValueError):
                     manager.start(payload, source)
