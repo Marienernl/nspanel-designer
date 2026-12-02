@@ -43,6 +43,12 @@ class ArtworkTest(unittest.TestCase):
             s = art.state("climate")
             plus = next(l for l in s["layers"] if l["id"] == "button:2")
             x = item(s,"plus")["x"]
+            draft = art.preview("climate",s["revision"],[edit(s,"button:2",x=plus["x"]+5)],"climate")
+            import io
+            with Image.open(io.BytesIO(draft)) as image:
+                self.assertEqual(image.size,(480,320))
+            self.assertEqual(art.state("climate")["revision"],s["revision"])
+            self.assertEqual(art.state("climate")["hashes"],s["hashes"])
             result = art.save("climate",s["revision"],[edit(s,"button:2",x=plus["x"]+5)])
             self.assertEqual(item(result,"plus")["x"],x+5)
             self.assertNotEqual(s["hashes"],result["hashes"])
