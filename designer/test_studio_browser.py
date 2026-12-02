@@ -281,7 +281,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#tiles button").nth(0)).to_have_class("tile active")
             expect(runtime.locator("#label")).to_have_value("Kamer")
             runtime.get_by_role("button", name="Originele tegel gebruiken").click()
-            expect(runtime.locator("#tiles button").nth(0)).to_contain_text("Origineel")
+            expect(runtime.locator("#tiles button").nth(0)).to_contain_text("Vrij")
             page.locator("#link").click()
             expect(runtime.locator("#tiles button").nth(2)).to_have_class("tile active")
             # Sample values are never written to the editable source.
