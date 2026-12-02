@@ -517,7 +517,8 @@ with tempfile.TemporaryDirectory() as work:
             runtime.locator("#upload-close").click()
             expect(runtime.locator("#upload-dialog")).to_be_hidden()
             expect(runtime.locator("#install-next-action")).to_have_text("Naar Homey-instellingen")
-            expect(runtime.locator("#install-next")).to_contain_text("klimaatvariant is gewijzigd")
+            expect(runtime.locator("#install-next")).to_contain_text("publiceer de instellingen via Homey en projecten")
+            expect(runtime.locator("#install-steps [data-install-step=settings]")).to_have_attribute("data-state", "volgende")
             expect(runtime.locator("#install-steps [data-install-step=display]")).to_have_attribute("data-state", "gereed")
             assert not errors, errors
             browser.close()
