@@ -14,11 +14,11 @@ broncode en bestaande beeldbestanden, geen voorgeconfigureerde app,
 geïnstalleerde Python-omgeving of persoonlijke gegevens.
 
 Pak het ZIP-bestand uit in een eigen map. Installeer eerst Git, Python
-3.11+ (met Windows Launcher) en Bun via de officiële distributies.
+3.13 (64-bit, met Windows Launcher) en Bun via de officiële distributies.
 Open in de uitgepakte map:
 
 1. `designer/setup-windows.cmd`: bevestig met J om de lokale
-   designerpakketten en Chromium te installeren. Kies ook ESPHome als je firmware wilt installeren. Internet is nodig.
+   designerpakketten en Chromium te installeren. Kies ook ESPHome als je firmware wilt installeren. Internet is nodig. De starter kiest Python 3.13, ook als je een nieuwere versie hebt. Een incompatibele bestaande .venv kan na bevestiging worden bewaard als .venv-backup. Als ESPHome niet installeert, blijft de Studio beschikbaar voor ontwerpen.
 2. `designer/start-windows.cmd`: start de lokale Studio.
 3. Als de browser niet automatisch opent, ga naar http://127.0.0.1:8765/studio.
 
