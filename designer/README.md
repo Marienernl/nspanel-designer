@@ -8,14 +8,14 @@ Homey credentials or panel connection are required to edit or build.
 
 For the v0.2.0-alpha test version, see the [Dutch quickstart](../docs/quickstart-nl.md) and [release notes](../docs/release-notes-alpha.md).
 
-For guided setup, run `designer/setup-windows.cmd` after installing Git, Python 3.11+ and Bun. Confirm the local dependency installation, then use `designer/start-windows.cmd`. In Studio, **Aan de slag** covers starting a design; **Homey en projecten** holds catalog and project actions; **Installeren** presents hardware and backup checks before installation preparation. See [setup assistant (Dutch)](../docs/setup-assistant-nl.md).
+For guided setup, run `designer/setup-windows.cmd` after installing Git, Python 3.13 (64-bit) for Windows and Bun. Confirm the local dependency installation, then use `designer/start-windows.cmd`. In Studio, **Aan de slag** covers starting a design; **Homey en projecten** holds catalog and project actions; **Installeren** presents hardware and backup checks before installation preparation. See [setup assistant (Dutch)](../docs/setup-assistant-nl.md).
 
 ### Advanced setup / troubleshooting only
 
-The Windows installer is the recommended route. If it cannot be used, install Git, Python 3.11+ and Bun and run these commands from the repository in PowerShell:
+The Windows installer is the recommended route. If it cannot be used, install Git, Python 3.13 (64-bit) for Windows and Bun and run these commands from the repository in PowerShell:
 
 ```powershell
-py -3 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
 .\.venv\Scripts\python.exe -m playwright install chromium
 .\.venv\Scripts\python.exe designer/server.py --studio
