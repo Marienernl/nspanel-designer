@@ -6,7 +6,16 @@ on:
       - 'docs/**'
       - 'README.md'
       - '.github/workflows/alpha-package.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/alpha-package.yml'
   workflow_dispatch:
+    inputs:
+      publish_alpha:
+        description: Publish v0.2.0-alpha from main if not already released
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -61,3 +70,42 @@ jobs:
           name: nspanel-designer-alpha-source
           path: .designer/release/
           if-no-files-found: error
+
+  publish-alpha:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_alpha))
+    needs: source-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-v0.2.0-alpha
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: nspanel-designer-alpha-source
+          path: .designer/release
+      - name: Publish reviewed alpha source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(cat designer/VERSION)"
+          if [[ "$version" != "0.2.0-alpha" ]]; then
+            echo "This publication workflow is limited to v0.2.0-alpha."
+            exit 0
+          fi
+          tag="v$version"
+          cd .designer/release
+          sha256sum -c SHA256SUMS.txt
+          test "$(cat SOURCE-COMMIT.txt)" = "$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; no assets or tags will be overwritten."
+            exit 0
+          fi
+          gh release create "$tag" "nspanel-designer-$version.zip" SOURCE-COMMIT.txt SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --title "NSPanel Designer $tag" \
+            --notes-file ../../docs/release-notes-alpha.md
