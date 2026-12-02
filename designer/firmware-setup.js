@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
  const $=id=>document.getElementById(id),dialog=$("firmware-dialog");
- let report=null,working=false,buildState="idle",pollTimer=null,interruptedUpload=false;
+ let report=null,working=false,buildState="idle",pollTimer=null,interruptedUpload=false,configError="";
  const token=document.querySelector('meta[name="designer-token"]').content;
  const runtime=()=>$("runtime").contentWindow?.StudioRuntime;
  const target=()=>$("firmware-route").value==="new"?$("firmware-port").value:$("firmware-ip").value.trim();
@@ -14,11 +14,11 @@
   const configured=report?.configurationPresent===true,configBusy=working||locked()||buildState==="compiling";
   $("firmware-config-fields").hidden=!report||!serial||configured;
   $("firmware-config-fields").inert=configBusy;
-  $("firmware-config-save").disabled=configBusy||!report?.sourcePresent||!$("firmware-ssid").value||$("firmware-wifi-password").value.length<8;
+  $("firmware-config-save").disabled=configBusy||!serial||configured||!report?.sourcePresent||!$("firmware-ssid").value||$("firmware-wifi-password").value.length<8;
   $("firmware-key-controls").hidden=!configured;
   $("firmware-key-show").disabled=configBusy;
   if(!configured)clearKey();
-  $("firmware-config-status").textContent=configured?"Lokale configuratie aanwezig. Deze wordt niet overschreven.":report&&!serial?"Kopieer de oorspronkelijke secrets.yaml naar de firmwaremap en controleer opnieuw.":"";
+  $("firmware-config-status").textContent=configError|| (configured?"Lokale configuratie aanwezig. Deze wordt niet overschreven.":report&&!serial?"Kopieer de oorspronkelijke secrets.yaml naar de firmwaremap en controleer opnieuw.":"");
   $("firmware-serial").hidden=!serial;$("firmware-ota").hidden=serial;$("firmware-ip-field").hidden=serial;
   $("firmware-install").disabled=working||buildState!=="compiled"||!report||!target()||target()!==$("firmware-confirm-target").value.trim()||!Object.values(checks()).every(Boolean);
   $("firmware-install-fields").inert=working||locked();$("firmware-route").disabled=working||locked();$("firmware-port").disabled=working||locked();
@@ -34,13 +34,13 @@
   if(!report.configurationPresent){next.textContent=serial?"Maak de wifi-configuratie hierboven aan.":"Gebruik de oorspronkelijke secrets.yaml. Bewaar dit bestand privé.";return;}
   next.textContent=serial?"Software en geselecteerde poort zijn aanwezig. Volg de seriële installatiehandleiding; de hardware is nog niet gecontroleerd.":"De firmwarebestanden zijn aanwezig. Controleer bestaande firmware, OTA-wachtwoord en herstelmogelijkheid voordat je de handleiding volgt.";
  }
- $("firmware-ssid").oninput=render;$("firmware-wifi-password").oninput=render;
+ $("firmware-ssid").oninput=$("firmware-wifi-password").oninput=()=>{configError="";render();};
  $("firmware-config-save").onclick=async()=>{
   if($("firmware-config-save").disabled||!confirm("Nieuwe lokale wifi-configuratie en sleutels aanmaken? Een bestaand bestand wordt niet overschreven."))return;
   const body={route:"new",confirmed:true,ssid:$("firmware-ssid").value,password:$("firmware-wifi-password").value};
-  working=true;render();
-  try{const data=await buildRequest("configure",body);if(!data.created)throw Error("Configuratie niet aangemaakt.");report.configurationPresent=true;$("firmware-ssid").value="";}
-  catch(e){$("firmware-next").textContent=e.message;}
+  working=true;configError="";render();
+  try{const data=await buildRequest("configure",body);if(!data.created)throw Error("Configuratie niet aangemaakt.");report.configurationPresent=true;const row=$("firmware-checks").querySelector("[data-config-check]");if(row)row.textContent="✓ Lokale secrets.yaml aanwezig";$("firmware-ssid").value="";}
+  catch(e){configError=e.message;}
   finally{body.password="";clearCredentials();working=false;render();}
  };
  $("firmware-key-show").onclick=async()=>{
@@ -50,7 +50,7 @@
  $("firmware-key-copy").onclick=async()=>{try{await navigator.clipboard.writeText($("firmware-api-key").value);$("firmware-key-status").textContent="API-sleutel gekopieerd. Verwijder deze na gebruik uit je klembord.";}catch(e){$("firmware-api-key").select();$("firmware-key-status").textContent="Selecteer en kopieer de sleutel handmatig.";}};
  $("firmware-key-hide").onclick=clearKey;dialog.addEventListener("close",clearCredentials);
  async function check(){
-  if(working)return;working=true;report=null;render();
+  if(working)return;working=true;configError="";report=null;render();
   $("firmware-checks").textContent="Lokale software en seriële poorten controleren…";
   $("firmware-port").replaceChildren(new Option("Selecteer een poort",""));
   try{
@@ -59,7 +59,7 @@
    report=data;
    const box=$("firmware-checks");box.replaceChildren();
    for(const [ok,label] of [[data.esphomeCommand,"ESPHome-opdracht"],[data.serialAvailable,"Seriële poorten uitleesbaar"],[data.sourcePresent,"Firmwarebron aanwezig"],[data.configurationPresent,"Lokale secrets.yaml aanwezig"]]){
-    const row=document.createElement("p");row.textContent=(ok?"✓ ":"○ ")+label;box.append(row);
+    const row=document.createElement("p");row.textContent=(ok?"✓ ":"○ ")+label;if(label==="Lokale secrets.yaml aanwezig")row.dataset.configCheck="true";box.append(row);
    }
    for(const p of (data.ports??[]).filter(p=>p.usb))$("firmware-port").add(new Option(p.device+" · "+p.description,p.device));
    if(!data.ports?.length){const row=document.createElement("p");row.textContent="Geen seriële poorten gedetecteerd.";box.append(row);}
@@ -94,6 +94,6 @@
  $("firmware-close").onclick=()=>{if(!working&&!locked())dialog.close();};
  dialog.addEventListener("cancel",e=>{if(working||locked())e.preventDefault();});
  const resetTarget=()=>{$("firmware-confirm-target").value="";for(const el of document.querySelectorAll("[data-fw-check]"))el.checked=false;render();};
- $("firmware-route").onchange=()=>{clearCredentials();resetTarget();};$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=resetTarget;$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
+ $("firmware-route").onchange=()=>{configError="";clearCredentials();resetTarget();};$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=resetTarget;$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
  $("firmware-homey").onclick=()=>{if(!working&&!locked()){dialog.close();window.Studio?.setWorkspace("manage");}};
 })();
