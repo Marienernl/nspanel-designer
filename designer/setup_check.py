@@ -56,6 +56,9 @@ def report():
     for name in ("nxwright", "Pillow", "tomli_w", "playwright"):
         version = package_version(name)
         add(name.lower(), version is not None, version or "Niet geïnstalleerd")
+    for name in ("zeroconf", "esphome", "pyserial"):
+        version = package_version(name)
+        add(name, version is not None, version or "Niet geïnstalleerd; alleen nodig voor de betreffende installatie- of netwerkfunctie", False)
     add("chromium", chromium_present(), "Lokaal browserbestand aanwezig indien groen")
     bun = command_version("bun")
     add("bun", bun is not None, bun or "Niet gevonden in PATH")
