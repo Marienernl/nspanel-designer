@@ -159,6 +159,21 @@ class Artwork:
         if not isinstance(operations, list) or len(operations) > 200:
             raise ValueError("Invalid number of artwork changes")
         for op in operations:
+            if op.get("action") == "duplicate":
+                source = by_id.get(op.get("source"))
+                new_id = op.get("id")
+                if (len(layers) >= 80 or not source or not source["id"].startswith("new:")
+                        or source["kind"] not in ("card", "label")
+                        or not isinstance(new_id, str) or not new_id.startswith("new:")
+                        or new_id in by_id):
+                    raise ValueError("Only decorative additions can be duplicated")
+                layer = copy.deepcopy(source)
+                layer.update(id=new_id, x=min(454-layer["w"], layer["x"]+12),
+                             y=min(320-layer["h"], layer["y"]+12))
+                validate_rect(layer)
+                layers.append(layer)
+                by_id[new_id] = layer
+                continue
             if op.get("action") == "add":
                 if len(layers) >= 80 or op["kind"] not in ("card", "label"):
                     raise ValueError("Only decorative cards and labels can be added")
