@@ -41,7 +41,7 @@ function render(){
 for(const sc of screens){const b=document.createElement('button');b.textContent=sc.label;b.dataset.page=sc.id;b.onclick=()=>{if(sc.id==='climate')zone='';if(sc.id==='lights')room='Woonkamer';if(sc.id==='airco')airRoom='';go(sc.id)};$('nav').append(b)}
 const styleIds=['bg','tile','accent','round'];
 const defaults={bg:'#101722',tile:'#202c3b',accent:'#f2b56b',round:'14'};
-let baseStyle={...defaults},pageStyle=Object.create(null),catalog=null;
+let baseStyle={...defaults},pageStyle=Object.create(null),catalog=null,profile=null;
 function activeStyle(){return {...baseStyle,...pageStyle[page]}}
 function syncStyle(){const v=$('scope').value==='screen'?activeStyle():baseStyle;for(const id of styleIds)$(id).value=v[id];applyStyle()}
 function applyStyle(){const v=activeStyle();for(const id of styleIds)$('panel').style.setProperty(id==='round'?'--round':id==='accent'?'--accent':'--panel-'+id,v[id]+(id==='round'?'px':''));}
@@ -53,9 +53,11 @@ function showCandidates(){
  const out=$('candidates'),role=screens.find(s=>s.id===page)?.role;
  if(!catalog){out.textContent='Geen catalogus geladen.';return}
  if(!role){out.textContent='Geen apparaat nodig.';return}
- const items=window.PersonalPanel?.candidates(catalog,role)||[];
+ const key={climate:'climate',airco:'airco',lights:'lights',shutters:'shutters',shutter:'shutters'}[page];
+ const items=profile&&key?window.PersonalPanel.selectedDevices(profile,catalog,key):window.PersonalPanel?.candidates(catalog,role)||[];
  out.replaceChildren();
- if(!items.length){out.textContent='Geen passende apparaten gevonden.';return}
+ if(!items.length){out.textContent=profile&&key?'Nog geen apparaten geselecteerd in Homey.':'Geen passende apparaten gevonden.';return}
+ const label=document.createElement('p');label.textContent=profile&&key?'Geselecteerd in Homey':'Mogelijke apparaten';out.append(label);
  const ul=document.createElement('ul');
  for(const d of items){const li=document.createElement('li');li.textContent=[d.zone,d.name].filter(Boolean).join(' · ');ul.append(li)}out.append(ul);
 }
@@ -64,7 +66,8 @@ $('catalog').onchange=async()=>{const file=$('catalog').files[0];if(!file)return
  const raw=JSON.parse(await file.text());
  if(raw.format!=='nspanel-design-catalog'||raw.version!==1||!Array.isArray(raw.devices)||raw.devices.some(d=>!d||typeof d.id!=='string'))throw Error('Geen geldige Homey-catalogus');
  if(new Set(raw.devices.map(d=>d.id)).size!==raw.devices.length)throw Error('Dubbele apparaat-ID');
+ profile=raw.personal==null?null:window.PersonalPanel.parseProfile(raw.personal);
  catalog=Object.fromEntries(raw.devices.map(d=>[d.id,d]));showCandidates();
- }catch(e){catalog=null;$('candidates').textContent=e.message;}};
+ }catch(e){catalog=null;profile=null;$('candidates').textContent=e.message;}};
 zone='';syncStyle();render();
 </script></body></html>
