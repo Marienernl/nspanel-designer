@@ -243,8 +243,8 @@ with tempfile.TemporaryDirectory() as work:
             geom.locator("#layers button").filter(has_text="l03").click()
             geom.locator("#layer-search").fill("")
             expect(page.locator("#link")).to_be_enabled()
-            page.locator("#link").click()
             expect(runtime.locator("#tiles button").nth(2)).to_have_class("tile active")
+            page.locator("#link").click()
             runtime.locator('[data-preset="value"]').click()
             expect(runtime.locator("#display")).to_have_value("value")
             expect(runtime.locator("#action")).to_have_value("none")
@@ -275,6 +275,15 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#label")).to_have_value("Kamer")
             runtime.locator("#change-value").click()
             expect(geom.locator(".object.selected")).to_contain_text("22,0°C")
+            copy_button = runtime.get_by_role("button", name="Functie kopiëren naar vrije tegel")
+            expect(copy_button).to_be_enabled()
+            copy_button.click()
+            expect(runtime.locator("#tiles button").nth(0)).to_have_class("tile active")
+            expect(runtime.locator("#label")).to_have_value("Kamer")
+            runtime.get_by_role("button", name="Originele tegel gebruiken").click()
+            expect(runtime.locator("#tiles button").nth(0)).to_contain_text("Origineel")
+            page.locator("#link").click()
+            expect(runtime.locator("#tiles button").nth(2)).to_have_class("tile active")
             # Sample values are never written to the editable source.
             assert geom.locator("#props input[type=text]").first.input_value() != "Kamer\n22,0°C"
             x = geom.locator("#props input[type=number]").first
