@@ -230,7 +230,9 @@ class Artwork:
                 layers.append(layer)
                 by_id[layer["id"]] = layer
                 continue
-            layer = by_id[op["id"]]
+            layer = by_id.get(op.get("id"))
+            if layer is None:
+                raise ValueError("Unknown artwork layer")
             if op.get("action") == "remove":
                 if not layer["id"].startswith("new:"):
                     raise ValueError("Original layers are protected; only decorative additions can be removed")
