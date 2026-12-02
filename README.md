@@ -4,15 +4,15 @@ Design your Sonoff NSPanel EU visually, using your existing Homey devices, capab
 
 NSPanel Designer is an independent fork of [Tim Broddin's original NSPanel for Homey](https://github.com/TimBroddin/be.titansofindustry.nspanel). It adds a local visual Studio and optional dashboard extensions while retaining his Homey, ESPHome and Nextion architecture.
 
-[![Version](https://img.shields.io/badge/version-v0.2.0--alpha-blue)](https://github.com/Marienernl/nspanel-designer/releases/tag/v0.2.0-alpha) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![Version](https://img.shields.io/badge/version-v0.2.0--alpha-blue)](https://github.com/Marienernl/nspanel-designer/releases/tag/v0.3.0-alpha) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 > **Alpha:** software tests are not proof of hardware compatibility. Physical NSPanel compatibility, real Homey integration, Windows setup and panel responsiveness still require practical testing.
 
 ## Get started on Windows
 
-**[Download NSPanel Designer v0.2.0-alpha](https://github.com/Marienernl/nspanel-designer/releases/tag/v0.2.0-alpha)**
+**[Download NSPanel Designer v0.3.0-alpha](https://github.com/Marienernl/nspanel-designer/releases/tag/v0.3.0-alpha)**
 
-1. Download the `nspanel-designer-0.2.0-alpha.zip` asset and extract it to a folder.
+1. Download the `nspanel-designer-0.3.0-alpha.zip` asset and extract it to a folder.
 2. Install [Git](https://git-scm.com/), [Python 3.13 (64-bit)](https://www.python.org/downloads/windows/) (with the Windows Launcher) and [Bun](https://bun.sh/) if not already installed.
 3. Double-click `designer/setup-windows.cmd` and confirm the installation of the local Python packages and Chromium. Choose ESPHome if you need to install firmware. The Windows starter selects Python 3.13 explicitly, even when a newer Python is installed. If optional ESPHome setup fails, Studio can still be used for design.
 4. Double-click `designer/start-windows.cmd` to open Studio.

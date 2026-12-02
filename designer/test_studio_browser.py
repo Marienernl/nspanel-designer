@@ -281,7 +281,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(runtime.locator("#tiles button").nth(0)).to_have_class("tile active")
             expect(runtime.locator("#label")).to_have_value("Kamer")
             runtime.get_by_role("button", name="Originele tegel gebruiken").click()
-            expect(runtime.locator("#tiles button").nth(0)).to_contain_text("Origineel")
+            expect(runtime.locator("#tiles button").nth(0)).to_contain_text("Vrij")
             page.locator("#link").click()
             expect(runtime.locator("#tiles button").nth(2)).to_have_class("tile active")
             # Sample values are never written to the editable source.
@@ -367,6 +367,7 @@ with tempfile.TemporaryDirectory() as work:
             geom.locator("#layer-search").fill("no-such-layer")
             expect(geom.locator("#layers button")).to_have_count(0)
             geom.locator("#layer-search").fill("")
+            geom.locator("#samples").uncheck()
             page.locator("#focus-preview").click()
             expect(geom.locator("body")).to_have_class("studio clean-preview")
             expect(geom.locator("#safe")).to_be_hidden()
@@ -378,11 +379,14 @@ with tempfile.TemporaryDirectory() as work:
             page.locator('#screen-nav button[data-screen="moods"]').click()
             expect(page.locator("#screen")).to_have_value("moods")
             expect(geom.locator("#overlays")).to_contain_text("Kamer")
+            expect(geom.locator("#overlays .sample").filter(has_text="Kamer")).to_be_visible()
             expect(geom.locator("#rendered-bg")).to_be_visible(timeout=60000)
             assert geom.locator("#rendered-bg").evaluate("el => el.naturalWidth") == 480
             expect(page.locator("#artwork")).to_have_attribute("aria-pressed", "true")
             page.locator("#focus-preview").click()
             assert json.loads(runtime.locator("#output").input_value()) == manifest
+            expect(geom.locator("#samples")).not_to_be_checked()
+            geom.locator("#samples").check()
             page.locator('#screen-nav button[data-screen="climate"]').click()
             expect(runtime.locator("#climate-section")).to_be_visible(timeout=30000)
             runtime.locator("#add-room").click()
