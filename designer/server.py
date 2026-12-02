@@ -198,6 +198,8 @@ def serve(designer, port, open_studio=False):
     project_root = base_work / "projects"
     from studio_upload import StudioUpload
     uploader = StudioUpload(base_work)
+    from firmware_setup import FirmwareBuild
+    firmware_build = FirmwareBuild(base_work)
 
     def get_artwork():
         nonlocal artwork
@@ -322,6 +324,16 @@ def serve(designer, port, open_studio=False):
                 if self.path == "/api/firmware/check":
                     from firmware_setup import report
                     return self.reply(report())
+                if self.path == "/api/firmware/build/status":
+                    return self.reply(firmware_build.status())
+                if self.path == "/api/firmware/build/acknowledge":
+                    if body.get("confirmed") is not True:
+                        raise ValueError("Bevestig dat het eerdere compileerproces is gestopt.")
+                    return self.reply(firmware_build.acknowledge_interrupted())
+                if self.path == "/api/firmware/build/start":
+                    if uploader.active() or uploader.pending():
+                        raise ValueError("Rond eerst de TFT-overdracht af.")
+                    return self.reply(firmware_build.start())
                 if self.path == "/api/tft/status":
                     return self.reply(uploader.status())
                 if self.path == "/api/tft/acknowledge":
@@ -329,8 +341,10 @@ def serve(designer, port, open_studio=False):
                 if uploader.active():
                     raise ValueError("TFT-overdracht bezig. Wacht tot het proces is gestopt.")
                 if self.path == "/api/tft/start":
+                    if firmware_build.status()["state"] in ("compiling", "interrupted"):
+                        raise ValueError("Rond eerst de firmwarebuild af.")
                     return self.reply(uploader.start(body, designer.source))
-                if self.path == "/api/homey/publish" and (uploader.pending() or (uploader.process is not None and uploader.outcome != "display_checked")):
+                if self.path == "/api/homey/publish" and uploader.blocks_publication(body.get("panelId")):
                     raise ValueError("Controleer eerst het fysieke scherm; publiceer niet na een onzekere TFT-overdracht.")
                 if self.path in ("/api/homey/panels", "/api/homey/catalog", "/api/homey/publish"):
                     from homey_connection import HomeyClient
