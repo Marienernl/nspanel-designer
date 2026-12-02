@@ -329,7 +329,7 @@ def serve(designer, port, open_studio=False):
                 if self.path == "/api/firmware/build/acknowledge":
                     if body.get("confirmed") is not True:
                         raise ValueError("Bevestig dat het eerdere compileerproces is gestopt.")
-                    return self.reply(firmware_build.acknowledge_interrupted())
+                    return self.reply(firmware_build.acknowledge_interrupted(body.get("recoveryConfirmed")))
                 if self.path == "/api/firmware/build/start":
                     if uploader.active() or uploader.pending():
                         raise ValueError("Rond eerst de TFT-overdracht af.")
