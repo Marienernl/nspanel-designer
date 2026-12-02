@@ -1,8 +1,6 @@
 # Installatiehulp en eerste configuratie
 
-Deze assistent is onderdeel van de lokale Studio. Hij voert geen installatie
-op Homey of NSPanel uit. De bestaande firmware en het uploadscript blijven
-ongewijzigd.
+Deze assistent is onderdeel van de lokale Studio. Aan de slag begeleidt ontwerpen; Paneel voorbereiden begeleidt firmware-installatie; Installeren begeleidt het TFT en de Homey-instellingen. De oorspronkelijke firmwarebron en het upstream uploadscript blijven ongewijzigd.
 
 ## 1. Studio installeren op Windows
 
@@ -11,8 +9,7 @@ ongewijzigd.
 2. Open `designer/setup-windows.cmd`. Lees de melding en bevestig met J
    wanneer je de lokale Python-omgeving, designerpakketten en Chromium
    wilt installeren of bijwerken. Voor downloads is internet vereist.
-   De starter installeert geen ESPHome of Homey-app en gebruikt geen
-   paneelgegevens.
+   De starter biedt ESPHome en pyserial optioneel aan, installeert geen Homey-app en gebruikt geen paneelgegevens.
 3. Open daarna `designer/start-windows.cmd` om Studio te starten.
    Deze starter installeert zelf niets. De Studio draait op de lokale
    computer; sluit het servervenster na gebruik.
@@ -49,8 +46,7 @@ Homey-instellingen toe voordat je het project bewaart. Open de kopie via de
 bestaande projectselector.
 
 De assistent gebruikt dezelfde lokale editor en manifestvalidatie.
-Catalogusgegevens worden niet naar een externe dienst verzonden. Er worden
-geen extra bestanden met API-sleutels of wachtwoorden aangemaakt.
+Catalogusgegevens worden niet naar een externe dienst verzonden. De ontwerpassistent bewaart geen sleutels. Alleen de aparte firmwarewizard kan op uitdrukkelijk verzoek een nieuw lokaal secrets.yaml maken.
 
 ## 3. Installeren en herstel
 
@@ -84,3 +80,15 @@ handmatige uploadvolgorde en rollback. De oorspronkelijke referentie-TFT
 is niet noodzakelijk het bestand dat eerder werkelijk geïnstalleerd was.
 Na installatie volgen de overige fysieke tests voor tegels, thermostaten,
 generieke acties en screensaver.
+
+## 4. Paneel voorbereiden
+
+1. Kies nieuw paneel (USB) of bestaande ESPHome-firmware (OTA).
+2. Controleer de lokale software. Kies bij USB de adapterpoort, uitsluitend met het paneel veilig losgekoppeld van netspanning. Volg de hardwarehandleiding.
+3. Maak bij een nieuw paneel een lokale wifi-configuratie voor 2,4 GHz. Studio genereert de API- en OTA-sleutels. Een bestaand secrets.yaml wordt nooit overschreven. Voor bestaande panelen gebruik je de oorspronkelijke configuratie.
+4. Compileer de firmware. Bevestig daarna pas de installatiebestemming, back-ups en veiligheidsvoorwaarden. Zoek bij OTA eventueel lokale ESPHome-apparaten; bereikbaarheid bewijst geen identiteit.
+5. Controleer het paneel na de installatie. Wacht minstens 60 seconden voordat je TFT-overdracht start. Bij fouten volg je de herstelhandleiding; start niet blind opnieuw.
+6. Installeer de bijgewerkte Homey-app afzonderlijk. Toon de ESPHome API-sleutel alleen wanneer je deze voor de koppeling nodig hebt. Verwar deze sleutel niet met de Homey API-sleutel voor Studio.
+7. Kies Installeren voor een actuele catalogus, updateplan en eventuele TFT-overdracht. Bevestig na het flashen de fysieke schermwerking voordat je Homey-instellingen activeert.
+
+De wizard is experimenteel. Een afzonderlijke configuratie per paneel is nog niet automatisch geregeld; de firmwarebron heeft een vaste apparaatnaam. Bewaar bestaande configuraties privé en voorkom dat twee panelen dezelfde naam of sleutels gebruiken. Gebruik voor de eerste alpha-test één paneel.
