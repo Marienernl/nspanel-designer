@@ -47,7 +47,7 @@ The designer is an optional desktop tool. Homey remains responsible for devices 
 1. Open **Paneel voorbereiden** for a new panel: configure Wi-Fi, compile and install firmware using the guided steps. Existing compatible panels can skip firmware installation.
 2. Install the updated Homey app separately and pair the panel. In **Homey en projecten**, connect to Homey with its IP address and Homey API key.
 3. Edit your dashboard in **Ontwerpen** and save changes.
-4. Open **Installeren**. Studio retrieves current Homey data, compares the design with your confirmed TFT backup and guides any necessary display transfer and settings publication. Check the physical result before activating settings. For normal compatible design updates, no terminal commands or manual JSON exchange are needed when the direct connection works. Changing the climate variant still requires manual manifest import.
+4. Open **Installeren**. Studio retrieves current Homey data, compares the design with your confirmed TFT backup and guides any necessary display transfer and settings publication. Check the physical result before activating settings. For normal compatible design updates, no terminal commands or manual JSON exchange are needed when the direct connection works. Switching the climate variant also supports direct publication after Studio transfers the matching TFT and you confirm the physical screen. Manual import remains a fallback for externally installed displays.
 
 The original dashboard is preserved beneath the optional design overlay. Restoring it does not automatically restore a previously flashed TFT.
 
