@@ -86,8 +86,10 @@
     geometryState(info){
       if(loading)return;
       if(info.page!==page){page=info.page;runtime()?.showPage(page);}
-      selectedSlot=info.slot??null;if(info.dirty)runtime()?.invalidateInstallPlan();
-      if(workspace==="design"&&page==="moods"&&selectedSlot!==null&&!info.busy&&!runtime()?.hasPendingForm()&&!runtime()?.isBusy())runtime()?.selectSlot(selectedSlot);
+      const previousSlot=selectedSlot;
+      if(!info.busy)selectedSlot=info.slot??null;
+      if(info.dirty)runtime()?.invalidateInstallPlan();
+      if(workspace==="design"&&page==="moods"&&selectedSlot!==null&&selectedSlot!==previousSlot&&!info.busy&&!runtime()?.hasPendingForm()&&!runtime()?.isBusy())runtime()?.selectSlot(selectedSlot);
       refresh();
     },
     runtimeReady(){runtime()?.showPage(page);runtime()?.setWorkspace(workspace);refresh();},
