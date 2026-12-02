@@ -1,4 +1,4 @@
-# NSPanel Designer v0.2.0-alpha readiness
+# NSPanel Designer v0.3.0-alpha readiness
 
 Status: alpha software for testing. Publication status is recorded in GitHub Releases; physical validation is not completed.
 
@@ -92,4 +92,4 @@ uses one active workspace per server; don't edit concurrently in old tabs.
 
 ## Source publication
 
-The alpha-package workflow builds an archive from the checked-out Git commit, validates required tracked files and rejects known local/private paths. It publishes only a CI artifact, not a GitHub Release. After final CI and merge, create a prerelease tag `v0.2.0-alpha` on the merged commit and use GitHub's generated source ZIP. If adding a custom ZIP from CI, generate it on the final commit, not a pull-request merge snapshot. The source commit and SHA256 accompany the CI artifact. See [quickstart](quickstart-nl.md) and [release notes](release-notes-alpha.md).
+The alpha-package workflow builds an archive from the checked-out Git commit, validates required tracked files and rejects known local/private paths. The workflow packages a CI artifact and can publish the exact main commit as a GitHub prerelease. After final CI and merge, verify the release; if the merge does not trigger publication, run Alpha source package on main with publish_alpha enabled. Do not overwrite an existing tag or release. The experimental additional-slot generator is excluded from this feature freeze. The source commit and SHA256 accompany the CI artifact. See [quickstart](quickstart-nl.md) and [release notes](release-notes-alpha.md).
