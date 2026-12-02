@@ -58,6 +58,7 @@ if(studioMode){
  document.addEventListener("input",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;else if(e.target.id==="name"){studioDraft=true;$("output").value="";$("copy").disabled=true;$("download-manifest").disabled=!catalog||demo;}notifyRuntime();});
  document.addEventListener("change",e=>{if(e.target.closest("#props,#room-form")&&e.target.type!=="search")formPending=true;notifyRuntime();});
  window.StudioRuntime={
+  usePanelAddress(address){if(busy()||typeof address!=="string")return false;const input=$("upload-panel-ip");if(input.value&&input.value!==address&&!confirm("Het bestaande TFT-paneeladres vervangen?"))return false;input.value=address;$("upload-confirm-ip").value="";for(const box of document.querySelectorAll("[data-upload-check]"))box.checked=false;updateUploadButtons();return true;},
   invalidateInstallPlan(){if(!uploadBusy&&installPlan){resetInstallGuide();clearUploadStage();}},
   setWorkspace(next){document.body.dataset.workspace=next;refreshInstallGuide();$("save-project").textContent=window.parent.Studio?.activeProjectId()==="base"?"Opslaan als nieuw project":"Project bijwerken";},
   showPage(page){document.body.dataset.page=page;$("studio-page").textContent=page==="moods"?"Sferen · kies een tegel":page==="climate"?"Klimaat · kies een ruimte":page==="screensaver"?"Schermbeveiliging · gedrag en helderheid":"Voor dit scherm blijven de oorspronkelijke Homey-instellingen actief.";},

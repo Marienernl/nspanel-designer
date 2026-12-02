@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
  const $=id=>document.getElementById(id),dialog=$("firmware-dialog");
- let report=null,working=false,buildState="idle",pollTimer=null,interruptedUpload=false,configError="";
+ let report=null,working=false,buildState="idle",pollTimer=null,interruptedUpload=false,configError="",reachableAddress="";
  const token=document.querySelector('meta[name="designer-token"]').content;
  const runtime=()=>$("runtime").contentWindow?.StudioRuntime;
  const target=()=>$("firmware-route").value==="new"?$("firmware-port").value:$("firmware-ip").value.trim();
@@ -19,6 +19,9 @@
   $("firmware-key-show").disabled=configBusy;
   if(!configured)clearKey();
   $("firmware-config-status").textContent=configError|| (configured?"Lokale configuratie aanwezig. Deze wordt niet overschreven.":report&&!serial?"Kopieer de oorspronkelijke secrets.yaml naar de firmwaremap en controleer opnieuw.":"");
+  $("firmware-discover").disabled=configBusy;
+  $("firmware-probe").disabled=configBusy||!$("firmware-ip").value.trim();
+  $("firmware-use-tft").disabled=configBusy||!reachableAddress||reachableAddress!==$("firmware-ip").value.trim();
   $("firmware-serial").hidden=!serial;$("firmware-ota").hidden=serial;$("firmware-ip-field").hidden=serial;
   $("firmware-install").disabled=working||buildState!=="compiled"||!report||!target()||target()!==$("firmware-confirm-target").value.trim()||!Object.values(checks()).every(Boolean);
   $("firmware-install-fields").inert=working||locked();$("firmware-route").disabled=working||locked();$("firmware-port").disabled=working||locked();
@@ -49,6 +52,28 @@
  };
  $("firmware-key-copy").onclick=async()=>{try{await navigator.clipboard.writeText($("firmware-api-key").value);$("firmware-key-status").textContent="API-sleutel gekopieerd. Verwijder deze na gebruik uit je klembord.";}catch(e){$("firmware-api-key").select();$("firmware-key-status").textContent="Selecteer en kopieer de sleutel handmatig.";}};
  $("firmware-key-hide").onclick=clearKey;dialog.addEventListener("close",clearCredentials);
+ const clearDiscovery=()=>{reachableAddress="";$("firmware-candidate").replaceChildren(new Option("Kies een apparaat",""));$("firmware-discovery-results").hidden=true;$("firmware-network-status").textContent="Voer een IP-adres in of zoek op het lokale netwerk. Controleer zelf of dit je NSPanel is.";};
+ $("firmware-discover").onclick=async()=>{
+  if(working||locked())return;
+  working=true;clearDiscovery();render();$("firmware-network-status").textContent="Lokale ESPHome-apparaten zoeken…";
+  try{
+   const data=await buildRequest("discover");
+   for(const device of data.devices||[])$("firmware-candidate").add(new Option(device.name+" · "+device.address,device.address));
+   $("firmware-discovery-results").hidden=!data.devices?.length;
+   $("firmware-network-status").textContent=!data.available?"Netwerkdetectie niet beschikbaar. Voer het IP-adres handmatig in.":data.devices?.length?"Kies je paneel. Niet elk ESPHome-apparaat is een NSPanel.":"Geen apparaten gevonden. Voer het IP-adres handmatig in.";
+  }catch(e){$("firmware-network-status").textContent=e.message;}finally{working=false;render();}
+ };
+ $("firmware-candidate").onchange=()=>{
+  const ip=$("firmware-candidate").value;if(!ip)return;
+  reachableAddress="";$("firmware-ip").value=ip;resetTarget();$("firmware-network-status").textContent="IP-adres geselecteerd. Controleer de verbinding en het fysieke paneel.";
+ };
+ $("firmware-probe").onclick=async()=>{
+  if(working||locked())return;
+  const address=$("firmware-ip").value.trim();reachableAddress="";working=true;render();
+  try{const data=await buildRequest("probe",{address});if(data.reachable&&data.address===address)reachableAddress=address;$("firmware-network-status").textContent=data.reachable?"ESPHome API bereikbaar op "+data.address+". Identiteit van het paneel is niet geverifieerd.":"Geen TCP-verbinding met "+data.address+". Controleer het netwerk en de firmware.";}
+  catch(e){$("firmware-network-status").textContent=e.message;}finally{working=false;render();}
+ };
+ $("firmware-use-tft").onclick=()=>{if($("firmware-use-tft").disabled)return;if(runtime()?.usePanelAddress(reachableAddress))$("firmware-network-status").textContent="IP-adres ingevuld voor TFT. Bevestig het paneel opnieuw bij de installatie.";else $("firmware-network-status").textContent="IP-adres niet overgenomen. Je kunt het later handmatig invullen.";};
  async function check(){
   if(working)return;working=true;configError="";report=null;render();
   $("firmware-checks").textContent="Lokale software en seriële poorten controleren…";
@@ -94,6 +119,6 @@
  $("firmware-close").onclick=()=>{if(!working&&!locked())dialog.close();};
  dialog.addEventListener("cancel",e=>{if(working||locked())e.preventDefault();});
  const resetTarget=()=>{$("firmware-confirm-target").value="";for(const el of document.querySelectorAll("[data-fw-check]"))el.checked=false;render();};
- $("firmware-route").onchange=()=>{configError="";clearCredentials();resetTarget();};$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=resetTarget;$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
+ $("firmware-route").onchange=()=>{configError="";clearCredentials();clearDiscovery();resetTarget();};$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=()=>{clearDiscovery();resetTarget();};$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
  $("firmware-homey").onclick=()=>{if(!working&&!locked()){dialog.close();window.Studio?.setWorkspace("manage");}};
 })();
