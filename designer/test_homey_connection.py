@@ -47,6 +47,10 @@ class HomeyConnectionTests(unittest.TestCase):
         with patch.object(client, "_request", return_value={"revision": "b" * 64, "design": manifest}) as request:
             self.assertEqual(client.publish("p", manifest, revision)["revision"], "b" * 64)
             request.assert_called_once_with("PUT", "/design/p", {"design": manifest, "expectedRevision": revision})
+        evidence = {"variant": "rooms", "sha256": "c" * 64, "userChecked": True}
+        with patch.object(client, "_request", return_value={"revision": "b" * 64, "design": manifest}) as request:
+            client.publish("p", manifest, revision, evidence)
+            request.assert_called_once_with("PUT", "/design/p", {"design": manifest, "expectedRevision": revision, "confirmedDisplay": evidence})
         with patch.object(client, "_request") as request:
             for panel, expected in (("other", revision), ("p", None), ("p", "bad")):
                 with self.assertRaises(ValueError):
