@@ -49,6 +49,43 @@ with tempfile.TemporaryDirectory() as work:
             raise RuntimeError("Designer did not start")
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
+            # Personal panel concept is isolated from live Homey and hardware actions.
+            concept = browser.new_page(viewport={"width": 1440, "height": 1000})
+            concept_errors, concept_writes = [], []
+            concept.on("pageerror", lambda e: concept_errors.append(str(e)))
+            concept.on("request", lambda r: concept_writes.append(r.url) if r.method != "GET" else None)
+            concept.goto(url + "/personal")
+            expect(concept.locator("#panel")).to_be_visible()
+            assert concept.locator("#panel").evaluate("el => [el.offsetWidth, el.offsetHeight]") == [480, 320]
+            concept.locator("#screen").get_by_role("button", name="+", exact=True).click()
+            expect(concept.locator("#screen")).to_contain_text("21,5°")
+            concept.locator("#screen").get_by_role("button", name="Licht").click()
+            expect(concept.locator("#screen")).to_contain_text("Verlichting · Woonkamer")
+            concept.locator("#screen").get_by_role("button", name="Keuken").click()
+            expect(concept.locator("#screen")).to_contain_text("Verlichting · Keuken")
+            concept.locator("#scope").select_option("screen")
+            concept.locator("#bg").evaluate("el => { el.value = '#112233'; el.dispatchEvent(new Event('input')); }")
+            concept.locator('#nav [data-page="music"]').click()
+            assert concept.locator("#panel").evaluate("el => el.style.getPropertyValue('--panel-bg')") == "#101722"
+            concept.locator('#nav [data-page="lights"]').click()
+            assert concept.locator("#panel").evaluate("el => el.style.getPropertyValue('--panel-bg')") == "#112233"
+            concept.locator('#nav [data-page="shutters"]').click()
+            concept.locator("#screen").get_by_role("button", name="Woonkamer achter").click()
+            expect(concept.locator("#screen")).to_contain_text("Woonkamer achter")
+            concept.locator("#screen").get_by_role("button", name="Omhoog").click()
+            expect(concept.locator("#status")).to_contain_text("Woonkamer achter: Omhoog")
+            concept.locator('#nav [data-page="screensaver"]').click()
+            concept.locator("#saver").select_option("dark")
+            concept.locator("#screen").click()
+            expect(concept.locator("#screen")).to_contain_text("21,5°")
+            # A local catalog exposes candidates without any network commands.
+            sample = {"format":"nspanel-design-catalog","version":1,"devices":[{"id":"lamp","name":"Test lamp","zoneName":"Keuken","capabilitiesObj":{"onoff":{"type":"boolean","getable":True,"setable":True}}}]}
+            concept.locator("#catalog").set_input_files({"name":"catalog.json","mimeType":"application/json","buffer":json.dumps(sample).encode()})
+            concept.locator('#nav [data-page="lights"]').click()
+            expect(concept.locator("#candidates")).to_contain_text("Test lamp")
+            assert not concept_writes, concept_writes
+            assert not concept_errors, concept_errors
+            concept.close()
             page = browser.new_page(viewport={"width": 1680, "height": 1050})
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
