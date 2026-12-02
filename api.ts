@@ -72,7 +72,7 @@ function panelConfig(device: any): DashboardConfig {
 function designState(config: DashboardConfig) {
   return {
     revision: createHash('sha256').update(JSON.stringify(config)).digest('hex'),
-    design: config.design ?? null, moods: config.moods, screen: config.screen,
+    design: config.design ?? null, moods: config.moods, screen: config.screen, personal: config.personal ?? null,
   };
 }
 
