@@ -133,5 +133,27 @@ class FirmwareTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fw.reveal_api_key({"confirmed":True})
 
+    def test_discovery_filters_candidates(self):
+        import socket
+        from types import SimpleNamespace
+        from panel_discovery import candidates, SERVICE
+        def record(name, addresses, port=6053):
+            return SimpleNamespace(name=name+"."+SERVICE, port=port,
+                                   addresses=[socket.inet_pton(socket.AF_INET6 if ":" in ip else socket.AF_INET, ip) for ip in addresses])
+        result = candidates([None, record("panel", ["192.168.1.24","8.8.8.8","::1"]),
+                             record("duplicate", ["192.168.1.24"]), record("other", ["10.0.0.2"], 80)])
+        self.assertEqual(result,[{"name":"panel","address":"192.168.1.24","port":6053}])
+
+    def test_discovery_probe(self):
+        from panel_discovery import probe
+        with patch("panel_discovery.socket.create_connection") as connect:
+            self.assertEqual(probe("192.168.1.24"),{"address":"192.168.1.24","reachable":True,"identityVerified":False})
+            connect.assert_called_once_with(("192.168.1.24",6053),timeout=1.5)
+            connect.side_effect = OSError()
+            self.assertFalse(probe("192.168.1.24")["reachable"])
+            with self.assertRaises(ValueError):
+                probe("8.8.8.8")
+            self.assertEqual(connect.call_count,2)
+
 if __name__ == "__main__":
     unittest.main()
