@@ -201,6 +201,7 @@ with tempfile.TemporaryDirectory() as work:
             assert runtime.locator("#install-catalog").evaluate("el => el.files.length") == 1
             page.locator("#open-design").click()
             expect(runtime.locator(".source")).to_be_hidden()
+            page.locator("#editor-options summary").click()
             page.locator("#native").click()
             expect(page.locator("#native")).to_have_attribute("aria-pressed", "true")
             assert geom.locator("#picture-details").evaluate("el => el.open") is False
@@ -367,6 +368,8 @@ with tempfile.TemporaryDirectory() as work:
             page.locator('#screen-nav button[data-screen="moods"]').click()
             expect(page.locator("#screen")).to_have_value("moods")
             expect(geom.locator("#overlays")).to_contain_text("Kamer")
+            expect(geom.locator("#rendered-bg")).to_be_visible(timeout=60000)
+            assert geom.locator("#rendered-bg").evaluate("el => el.naturalWidth") == 480
             expect(page.locator("#artwork")).to_have_attribute("aria-pressed", "true")
             page.locator("#focus-preview").click()
             assert json.loads(runtime.locator("#output").input_value()) == manifest
@@ -378,6 +381,7 @@ with tempfile.TemporaryDirectory() as work:
             expect(geom.locator("#overlays")).to_contain_text("WOONKAMER")
             runtime.locator("#room-plus").click()
             expect(geom.locator("#overlays")).to_contain_text("22,0°")
+            page.locator("#editor-options summary").click()
             page.locator("#native").click()
             expect(page.locator("#screen")).to_be_enabled(timeout=30000)
             expect(geom.locator("#objects")).to_contain_text("22,0°")
