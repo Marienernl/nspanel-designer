@@ -6,7 +6,7 @@ NSPanel Designer is an independent fork of [Tim Broddin's original NSPanel for H
 
 [![Version](https://img.shields.io/badge/version-v0.2.0--alpha-blue)](https://github.com/Marienernl/nspanel-designer/releases/tag/v0.2.0-alpha) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **Alpha release:** automated software validation is required before publication. Physical NSPanel compatibility, real Homey integration, Windows setup and panel responsiveness still require practical testing.
+> **Alpha:** software tests are not proof of hardware compatibility. Physical NSPanel compatibility, real Homey integration, Windows setup and panel responsiveness still require practical testing.
 
 ## Get started on Windows
 
@@ -14,13 +14,13 @@ NSPanel Designer is an independent fork of [Tim Broddin's original NSPanel for H
 
 1. Download the `nspanel-designer-0.2.0-alpha.zip` asset and extract it to a folder.
 2. Install [Git](https://git-scm.com/), [Python 3.11+](https://www.python.org/downloads/windows/) (with the Windows Launcher) and [Bun](https://bun.sh/) if not already installed.
-3. Double-click `designer/setup-windows.cmd` and confirm the installation of the local Python packages and Chromium.
+3. Double-click `designer/setup-windows.cmd` and confirm the installation of the local Python packages and Chromium. Choose ESPHome if you need to install firmware.
 4. Double-click `designer/start-windows.cmd` to open Studio.
 5. Open **Aan de slag** to explore the demo without hardware, or **Paneel voorbereiden** for the guided firmware workflow.
 
 Studio runs locally in your browser at [http://127.0.0.1:8765/studio](http://127.0.0.1:8765/studio). The setup script installs desktop dependencies and optionally ESPHome; it is not a standalone Windows executable and does not install the Homey app or flash the panel.
 
-[Windows quickstart (Dutch)](docs/quickstart-nl.md) · [Setup assistant](docs/setup-assistant-nl.md) · [Manual setup and other platforms](designer/README.md)
+[Windows quickstart (Dutch)](docs/quickstart-nl.md) · [Setup assistant](docs/setup-assistant-nl.md) · [Advanced setup and other platforms](designer/README.md)
 
 ## What you can design
 
@@ -44,10 +44,10 @@ The Studio works with the original dashboard screens, including Home, Moods, Cli
 
 The designer is an optional desktop tool. Homey remains responsible for devices and automation; ESPHome handles communication and the Nextion display runs the compiled TFT. The Studio can be closed after installation.
 
-1. Connect locally to Homey with its IP address and an API key to retrieve the design catalog, or export the catalog manually from the NSPanel app. The direct connection is experimental and does not store the API key. With the updated Homey app, compatible settings can be published directly after confirmation; graphical changes require a matching TFT; Studio provides a confirmed local transfer.
-2. Edit the existing graphics and Homey bindings in Studio.
-3. Export the manifest or build the matching display and installation files.
-4. Compare a confirmed backup of the installed TFT with the compiled design in the installation preflight. Use the verified local uploader helper when a TFT update is needed, then activate the matching Homey settings and test the result. Physical verification is still manual.
+1. Open **Paneel voorbereiden** for a new panel: configure Wi-Fi, compile and install firmware using the guided steps. Existing compatible panels can skip firmware installation.
+2. Install the updated Homey app separately and pair the panel. In **Homey en projecten**, connect to Homey with its IP address and Homey API key.
+3. Edit your dashboard in **Ontwerpen** and save changes.
+4. Open **Installeren**. Studio retrieves current Homey data, compares the design with your confirmed TFT backup and guides any necessary display transfer and settings publication. Check the physical result before activating settings. No terminal commands or manual JSON exchange are needed for this normal Studio design-update route when the direct connection works.
 
 The original dashboard is preserved beneath the optional design overlay. Restoring it does not automatically restore a previously flashed TFT.
 
@@ -69,7 +69,7 @@ Back up the actual installed TFT, full Homey configuration and firmware recovery
 | [Multiple thermostats](docs/multi-thermostat-nl.md) | Optional climate extension |
 | [Screensaver](docs/screensaver-nl.md) | Clock, darkness and wake behaviour |
 | [Projects](docs/projects-nl.md) | Save and reopen designs |
-| [Installation and recovery](docs/install-preflight-nl.md) | Offline preflight and manual deployment |
+| [Installation and recovery](docs/install-preflight-nl.md) | Guided installation and recovery |
 | [Firmware](firmware/README.md) · [Display build](tft/BUILD.md) | Original low-level installation and build details |
 | [Release notes](docs/release-notes-alpha.md) · [Validation status](docs/alpha-readiness.md) | Known limitations and outstanding tests |
 
