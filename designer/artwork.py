@@ -295,6 +295,16 @@ class Artwork:
                 browser.close()
         return result
 
+    def preview(self, page, revision, operations, variant):
+        """Render the current draft without writing source files or artwork metadata."""
+        state = self.state(page)
+        if revision != state["revision"]:
+            raise ValueError("Source or artwork changed; reload before previewing")
+        if not isinstance(variant, str) or variant not in state["pictures"]:
+            raise ValueError("Unknown artwork variant")
+        layers, _ = self.operations(state, operations)
+        return self.render_images(page, layers, [variant])[variant]
+
     def save(self, page, revision, operations, overwrite=False):
         from server import atomic, cli, Previews
         state = self.state(page)
