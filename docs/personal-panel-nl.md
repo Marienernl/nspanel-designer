@@ -3,7 +3,7 @@
 Status: eerste implementatiestap, nog geen flashbaar TFT of nieuwe live bediening.
 
 ## Openen
-Start de bestaande Studio op Windows. Kies **Mijn paneel (concept)** of open http://127.0.0.1:8765/personal.
+Op deze ontwikkelbranch opent `designer/start-windows.cmd` de vereenvoudigde conceptwerkruimte. De oorspronkelijke Studio is bereikbaar via de link bovenaan of `designer/start-windows.cmd --studio`. Op de gepubliceerde v0.3.0-alpha blijft de oorspronkelijke Studio het startpunt. Open eventueel http://127.0.0.1:8765/personal op de ontwikkelbranch.
 De voorbeeldwaarden zijn fictief. De ontwerpinterface verstuurt geen commando's en slaat geen Homey-instellingen op.
 Kies een scherm, verander achtergrond, tegelkleur, accent en afronding voor alle schermen of alleen het geselecteerde scherm. Bewaar een concept-JSON. Het JSON is geen ondersteund designmanifest of installatiebestand.
 Optioneel: exporteer de bestaande Homey-catalogus en open deze in het concept voor een overzicht van mogelijke apparaten per scherm.
