@@ -334,6 +334,12 @@ def serve(designer, port, open_studio=False):
                     if uploader.active() or uploader.pending():
                         raise ValueError("Rond eerst de TFT-overdracht af.")
                     return self.reply(firmware_build.start())
+                if self.path == "/api/firmware/install":
+                    if uploader.active() or uploader.pending():
+                        raise ValueError("Rond eerst de TFT-overdracht af.")
+                    return self.reply(firmware_build.install(body))
+                if self.path == "/api/firmware/install/acknowledge":
+                    return self.reply(firmware_build.acknowledge_install(body.get("outcome")))
                 if self.path == "/api/tft/status":
                     return self.reply(uploader.status())
                 if self.path == "/api/tft/acknowledge":
@@ -341,9 +347,11 @@ def serve(designer, port, open_studio=False):
                 if uploader.active():
                     raise ValueError("TFT-overdracht bezig. Wacht tot het proces is gestopt.")
                 if self.path == "/api/tft/start":
-                    if firmware_build.status()["state"] in ("compiling", "interrupted"):
+                    if firmware_build.status()["state"] in ("compiling", "interrupted", "installing", "verify_firmware", "recovery_required"):
                         raise ValueError("Rond eerst de firmwarebuild af.")
                     return self.reply(uploader.start(body, designer.source))
+                if self.path == "/api/homey/publish" and firmware_build.status()["state"] in ("installing", "verify_firmware", "recovery_required", "interrupted"):
+                    raise ValueError("Rond eerst de firmware-installatie en fysieke controle af.")
                 if self.path == "/api/homey/publish" and uploader.blocks_publication(body.get("panelId")):
                     raise ValueError("Controleer eerst het fysieke scherm; publiceer niet na een onzekere TFT-overdracht.")
                 if self.path in ("/api/homey/panels", "/api/homey/catalog", "/api/homey/publish"):
