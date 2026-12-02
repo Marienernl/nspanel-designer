@@ -29,7 +29,15 @@ class StudioUpload:
     def pending(self):
         return self.marker.exists()
 
+    def recovery_path(self, panel_id):
+        import hashlib
+        return self.base_work / ("tft-unverified-" + hashlib.sha256(panel_id.encode("utf-8")).hexdigest())
+
     def blocks_publication(self, panel_id):
+        if (self.base_work / "tft-unverified-unknown").exists():
+            return True
+        if isinstance(panel_id, str) and self.recovery_path(panel_id).exists():
+            return True
         if not self.pending():
             return False
         try:
@@ -141,17 +149,37 @@ class StudioUpload:
                 "active": code is None, "hardwareVerified": False, "requestedOffset": offset, "size": size,
                 "lastEvent": last, "exitCode": code, "outcome": self.outcome, "transferId": self.transfer_id}
 
+    def record_verification(self, outcome):
+        try:
+            record = json.loads(self.marker.read_text(encoding="utf-8"))
+            target = record["panelId"]
+            if not isinstance(target, str) or not target:
+                raise ValueError("Invalid panel")
+            path = self.recovery_path(target)
+        except (OSError, ValueError, KeyError, TypeError):
+            path = self.base_work / "tft-unverified-unknown"
+        if outcome == "recovery_checked":
+            path.touch()
+        elif path.name == "tft-unverified-unknown":
+            raise ValueError("Onbekend paneel: controleer de herstelgegevens handmatig.")
+        else:
+            path.unlink(missing_ok=True)
+
     def acknowledge(self, outcome):
         if self.active() or outcome not in ("display_checked", "recovery_checked"):
             raise ValueError("Controleer eerst het gestopte proces en het fysieke scherm.")
         if self.process is None:
             if not self.pending() or outcome != "recovery_checked":
                 raise ValueError("Controleer na een herstart eerst dat de oude uploader is gestopt en het paneel veilig is.")
+            self.record_verification(outcome)
             self.marker.unlink()
             self.outcome = outcome
             return {"state": "closed", "active": False, "hardwareVerified": False, "requestedOffset": 0, "outcome": outcome}
         if self.process.returncode != 0 and outcome != "recovery_checked":
             raise ValueError("Volg eerst de herstelprocedure.")
+        if not self.pending():
+            raise ValueError("Deze overdracht is al afgesloten.")
+        self.record_verification(outcome)
         self.outcome = outcome
         self.marker.unlink(missing_ok=True)
         return self.status()

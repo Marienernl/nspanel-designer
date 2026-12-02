@@ -198,6 +198,8 @@ def serve(designer, port, open_studio=False):
     project_root = base_work / "projects"
     from studio_upload import StudioUpload
     uploader = StudioUpload(base_work)
+    from firmware_setup import FirmwareBuild
+    firmware_build = FirmwareBuild(base_work)
 
     def get_artwork():
         nonlocal artwork
@@ -236,6 +238,10 @@ def serve(designer, port, open_studio=False):
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
                     from setup_check import VERSION
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).replace("__DESIGNER_VERSION__", VERSION).encode(), "text/html; charset=utf-8")
+                if url.path == "/firmware-setup.js":
+                    return self.reply((Path(__file__).parent / "firmware-setup.js").read_bytes(), "text/javascript; charset=utf-8")
+                if url.path == "/guide/firmware":
+                    return self.reply((ROOT / "firmware" / "README.md").read_bytes(), "text/plain; charset=utf-8")
                 if url.path == "/api/setup/check":
                     from setup_check import report
                     return self.reply(report())
@@ -315,6 +321,25 @@ def serve(designer, port, open_studio=False):
                 if not 0 < int(self.headers.get("Content-Length", "0")) <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/firmware/check":
+                    from firmware_setup import report
+                    return self.reply(report())
+                if self.path == "/api/firmware/build/status":
+                    return self.reply(firmware_build.status())
+                if self.path == "/api/firmware/build/acknowledge":
+                    if body.get("confirmed") is not True:
+                        raise ValueError("Bevestig dat het eerdere compileerproces is gestopt.")
+                    return self.reply(firmware_build.acknowledge_interrupted(body.get("recoveryConfirmed")))
+                if self.path == "/api/firmware/build/start":
+                    if uploader.active() or uploader.pending():
+                        raise ValueError("Rond eerst de TFT-overdracht af.")
+                    return self.reply(firmware_build.start())
+                if self.path == "/api/firmware/install":
+                    if uploader.active() or uploader.pending():
+                        raise ValueError("Rond eerst de TFT-overdracht af.")
+                    return self.reply(firmware_build.install(body))
+                if self.path == "/api/firmware/install/acknowledge":
+                    return self.reply(firmware_build.acknowledge_install(body.get("outcome")))
                 if self.path == "/api/tft/status":
                     return self.reply(uploader.status())
                 if self.path == "/api/tft/acknowledge":
@@ -322,7 +347,11 @@ def serve(designer, port, open_studio=False):
                 if uploader.active():
                     raise ValueError("TFT-overdracht bezig. Wacht tot het proces is gestopt.")
                 if self.path == "/api/tft/start":
+                    if firmware_build.status()["state"] in ("compiling", "interrupted", "installing", "verify_firmware", "recovery_required"):
+                        raise ValueError("Rond eerst de firmwarebuild af.")
                     return self.reply(uploader.start(body, designer.source))
+                if self.path == "/api/homey/publish" and firmware_build.status()["state"] in ("installing", "verify_firmware", "recovery_required", "interrupted"):
+                    raise ValueError("Rond eerst de firmware-installatie en fysieke controle af.")
                 if self.path == "/api/homey/publish" and uploader.blocks_publication(body.get("panelId")):
                     raise ValueError("Controleer eerst het fysieke scherm; publiceer niet na een onzekere TFT-overdracht.")
                 if self.path in ("/api/homey/panels", "/api/homey/catalog", "/api/homey/publish"):

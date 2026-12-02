@@ -432,7 +432,7 @@ function refreshInstallGuide(){
    marks.catalog=marks.plan="gereed";
    if(installPlan==="unknown"){
      marks.display="controleer";choose("Het geïnstalleerde TFT-bestand is onbekend. Selecteer de juiste back-up of gebruik de handmatige installatiehandleiding.","TFT-back-up kiezen",()=>{$("installed-display-options").open=true;$("installed-display").focus();});
-   }else if(installPlan==="no-change"){
+   }else if(installPlan==="no-change"&&JSON.stringify(installRemoteDesign)===JSON.stringify(installTarget)){
      marks.display=marks.settings="niet nodig";choose("Geen verschillen met de opgegeven back-up en de catalogus. Er is geen update voorgesteld.","Terug naar ontwerpen",()=>studioMode?window.parent.Studio?.setWorkspace("design"):$("runtime-controls").scrollIntoView());
    }else if(installPlan.startsWith("display")&&installDisplayOutcome!=="display_checked"){
      marks.display="volgende";
@@ -440,7 +440,7 @@ function refreshInstallGuide(){
      else choose("Het voorbereide uploadpakket is niet meer beschikbaar. Controleer het ontwerp opnieuw.","Update opnieuw controleren",()=>$("prepare-install").click());
    }else{
      marks.display=installDisplayOutcome==="display_checked"?"gereed":"niet nodig";
-     if(installPlan==="display-only"){
+     if(installPlan==="display-only"&&JSON.stringify(installRemoteDesign)===JSON.stringify(installTarget)){
        marks.settings="niet nodig";choose("Scherm door jou gecontroleerd. De Homey-instellingen hoeven niet te veranderen.","Terug naar ontwerpen",()=>studioMode?window.parent.Studio?.setWorkspace("design"):$("runtime-controls").scrollIntoView());
      }else if(JSON.stringify(installRemoteDesign)===JSON.stringify(installTarget)){
        marks.settings="gereed";choose("De Homey-instellingen komen overeen met het ontwerp. Controleer de werking op het paneel.","Terug naar ontwerpen",()=>studioMode?window.parent.Studio?.setWorkspace("design"):$("runtime-controls").scrollIntoView());

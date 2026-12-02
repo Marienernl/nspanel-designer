@@ -27,6 +27,7 @@ CATALOG = {
 
 subprocess.run([sys.executable, str(Path(__file__).with_name("test_homey_connection.py"))], check=True)
 subprocess.run([sys.executable, str(Path(__file__).with_name("test_studio_upload.py"))], check=True)
+subprocess.run([sys.executable, str(Path(__file__).with_name("test_firmware_setup.py"))], check=True)
 
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
@@ -66,6 +67,50 @@ with tempfile.TemporaryDirectory() as work:
                 output = Path(screenshot)
                 output.parent.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(output.with_name("studio-visual-start.png")), animations="disabled")
+            # Firmware wizard uses simulated local discovery and process responses.
+            fw_state = {"state":"idle","active":False,"hardwareVerified":False}
+            def fw_status(route):
+                route.fulfill(json=fw_state)
+            def fw_check(route):
+                route.fulfill(json={"esphome":"test","esphomeCommand":True,"serialAvailable":True,"sourcePresent":True,"configurationPresent":True,"ports":[{"device":"COM7","description":"USB test","usb":True}]})
+            def fw_build(route):
+                fw_state.update(state="compiled")
+                route.fulfill(json=fw_state)
+            def fw_install(route):
+                data = route.request.post_data_json
+                assert data["route"] == "new" and data["target"] == "COM7" and all(data["checks"].values())
+                fw_state.update(state="verify_firmware")
+                route.fulfill(json=fw_state)
+            def fw_ack(route):
+                assert route.request.post_data_json["outcome"] == "checked"
+                fw_state.update(state="verified")
+                route.fulfill(json=fw_state)
+            for endpoint, handler in (("check",fw_check),("build/status",fw_status),("build/start",fw_build),("install",fw_install),("install/acknowledge",fw_ack)):
+                page.route("**/api/firmware/"+endpoint,handler)
+            page.locator("#open-firmware").click()
+            expect(page.locator("#firmware-dialog")).to_be_visible()
+            expect(page.locator("#firmware-build")).to_be_enabled()
+            page.locator("#firmware-route").select_option("existing")
+            expect(page.locator("#firmware-ip")).to_be_visible()
+            page.locator("#firmware-route").select_option("new")
+            page.locator("#firmware-port").select_option("COM7")
+            page.once("dialog",lambda d:d.accept())
+            page.locator("#firmware-build").click()
+            expect(page.locator("#firmware-build-state")).to_contain_text("Firmware gecompileerd")
+            expect(page.locator("#firmware-install")).to_be_disabled()
+            page.locator("#firmware-confirm-target").fill("COM7")
+            for checkbox in page.locator("[data-fw-check]").all():
+                checkbox.check()
+            expect(page.locator("#firmware-install")).to_be_enabled()
+            page.once("dialog",lambda d:d.accept())
+            page.locator("#firmware-install").click()
+            expect(page.locator("#firmware-installed")).to_be_visible()
+            expect(page.locator("#firmware-close")).to_be_disabled()
+            page.once("dialog",lambda d:d.accept())
+            page.locator("#firmware-installed").click()
+            expect(page.locator("#firmware-build-state")).to_contain_text("Fysieke controle")
+            page.locator("#firmware-close").click()
+            expect(page.locator("#firmware-dialog")).to_be_hidden()
             page.locator("#open-setup").click()
             expect(page.locator("#setup-dialog")).to_be_visible()
             expect(page.locator("#setup-checks .setup-check").first).to_be_visible(timeout=30000)
