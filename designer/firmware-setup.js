@@ -4,11 +4,18 @@
  let report=null,working=false,buildState="idle",pollTimer=null;
  const token=document.querySelector('meta[name="designer-token"]').content;
  const runtime=()=>$("runtime").contentWindow?.StudioRuntime;
+ const target=()=>$("firmware-route").value==="new"?$("firmware-port").value:$("firmware-ip").value.trim();
+ const checks=()=>Object.fromEntries([...document.querySelectorAll("[data-fw-check]")].map(e=>[e.dataset.fwCheck,e.checked]));
+ const locked=()=>["installing","verify_firmware","recovery_required","interrupted"].includes(buildState);
  function render(){
   const serial=$("firmware-route").value==="new";
-  $("firmware-serial").hidden=!serial;$("firmware-ota").hidden=serial;
-  $("firmware-build").disabled=working||buildState==="compiling"||buildState==="interrupted"||!report?.esphome||!report?.sourcePresent||!report?.configurationPresent;
-  $("firmware-recheck").disabled=working;$("firmware-close").disabled=working;$("firmware-homey").disabled=working;
+  $("firmware-serial").hidden=!serial;$("firmware-ota").hidden=serial;$("firmware-ip-field").hidden=serial;
+  $("firmware-install").disabled=working||buildState!=="compiled"||!report||!target()||target()!==$("firmware-confirm-target").value.trim()||!Object.values(checks()).every(Boolean);
+  $("firmware-install-fields").inert=working||locked();$("firmware-route").disabled=working||locked();$("firmware-port").disabled=working||locked();
+  $("firmware-install-verification").hidden=!["verify_firmware","recovery_required"].includes(buildState);
+  $("firmware-installed").hidden=buildState!=="verify_firmware";$("firmware-recovered").hidden=!["verify_firmware","recovery_required"].includes(buildState);
+  $("firmware-build").disabled=working||buildState==="compiling"||locked()||!report?.esphome||!report?.sourcePresent||!report?.configurationPresent;
+  $("firmware-recheck").disabled=working;$("firmware-close").disabled=working||locked();$("firmware-homey").disabled=working||locked();
   const next=$("firmware-next");
   if(!report){next.textContent="Controleer eerst de software op deze computer.";return;}
   if(!report.esphome||(serial&&!report.serialAvailable)){next.textContent="Installeer ESPHome en pyserial in dezelfde lokale Python-omgeving als Studio. Controleer daarna opnieuw.";return;}
@@ -35,26 +42,33 @@
   finally{working=false;render();}
  }
  async function buildRequest(action,body={}){
-  const response=await fetch("/api/firmware/build/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":token},body:JSON.stringify(body)});
+  const response=await fetch("/api/firmware/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-Designer-Token":token},body:JSON.stringify(body)});
   const data=await response.json();if(!response.ok)throw Error(data.error||"Firmwarebuild mislukt.");return data;
  }
  function showBuild(data){
   buildState=data.state;clearTimeout(pollTimer);
-  const messages={idle:"Nog geen build gestart.",compiling:"ESPHome compileert de firmware. Er wordt niets geïnstalleerd.",compiled:"Firmware gecompileerd. Nog niet geïnstalleerd.",failed:"Compilatie mislukt. Controleer de lokale ESPHome-configuratie met de handleiding.",source_changed:"Configuratie gewijzigd tijdens of na compilatie. Bouw opnieuw.",interrupted:"Eerdere build onderbroken. Controleer eerst of het ESPHome-proces is gestopt."};
+  const messages={idle:"Nog geen build gestart.",compiling:"ESPHome compileert de firmware. Er wordt niets geïnstalleerd.",compiled:"Firmware gecompileerd. Nog niet geïnstalleerd.",failed:"Compilatie mislukt. Controleer de lokale ESPHome-configuratie met de handleiding.",source_changed:"Configuratie gewijzigd tijdens of na compilatie. Bouw opnieuw.",interrupted:"Eerdere firmwarebewerking onderbroken. Controleer het proces en volg zo nodig de herstelhandleiding.",installing:"Firmware wordt geïnstalleerd. Laat de verbinding en voeding intact.",verify_firmware:"Installatieproces beëindigd. Controleer het echte paneel.",recovery_required:"Installatie mislukt. Volg de herstelhandleiding.",verified:"Fysieke controle door gebruiker bevestigd.",recovered:"Herstel door gebruiker bevestigd. Compileer opnieuw voor een nieuwe installatie."};
   $("firmware-build-state").textContent=messages[buildState]||"Onbekende buildstatus.";
   $("firmware-build-recover").hidden=buildState!=="interrupted";render();
   if(data.active)pollTimer=setTimeout(refreshBuild,2000);
  }
- async function refreshBuild(){try{showBuild(await buildRequest("status"));}catch(e){$("firmware-build-state").textContent=e.message;}}
+ async function refreshBuild(){try{showBuild(await buildRequest("build/status"));}catch(e){$("firmware-build-state").textContent=e.message;}}
  $("firmware-build").onclick=async()=>{
   if($("firmware-build").disabled||!confirm("Firmware lokaal compileren? De eerste build kan afhankelijkheden downloaden. Er wordt niets geflasht."))return;
-  working=true;render();try{showBuild(await buildRequest("start"));}catch(e){$("firmware-build-state").textContent=e.message;}finally{working=false;render();}
+  working=true;render();try{showBuild(await buildRequest("build/start"));}catch(e){$("firmware-build-state").textContent=e.message;}finally{working=false;render();}
  };
+ $("firmware-install").onclick=async()=>{
+  if($("firmware-install").disabled||!confirm("Firmware installeren op "+target()+"? Onderbreek de verbinding niet."))return;
+  working=true;render();try{showBuild(await buildRequest("install",{route:$("firmware-route").value,target:target(),confirmTarget:$("firmware-confirm-target").value.trim(),checks:checks()}));}catch(e){$("firmware-build-state").textContent=e.message;await refreshBuild();}finally{working=false;render();}
+ };
+ async function acknowledge(outcome){if(working||!confirm("Heb je het fysieke paneel en de herstelstatus gecontroleerd?"))return;working=true;render();try{showBuild(await buildRequest("install/acknowledge",{outcome}));}catch(e){$("firmware-build-state").textContent=e.message;}finally{working=false;render();}}
+ $("firmware-installed").onclick=()=>acknowledge("checked");$("firmware-recovered").onclick=()=>acknowledge("recovered");
  $("firmware-build-refresh").onclick=refreshBuild;
- $("firmware-build-recover").onclick=async()=>{if(confirm("Heb je gecontroleerd dat het eerdere ESPHome-compileerproces werkelijk gestopt is?"))try{showBuild(await buildRequest("acknowledge",{confirmed:true}));}catch(e){$("firmware-build-state").textContent=e.message;}};
+ $("firmware-build-recover").onclick=async()=>{if(confirm("Heb je gecontroleerd dat het eerdere ESPHome-compileerproces werkelijk gestopt is?"))try{showBuild(await buildRequest("build/acknowledge",{confirmed:true}));}catch(e){$("firmware-build-state").textContent=e.message;}};
  $("open-firmware").onclick=()=>{if(runtime()?.isBusy()||$("setup-dialog").open||$("geometry").contentWindow?.StudioGeometry?.status().busy)return;dialog.showModal();check();refreshBuild();};
- $("firmware-close").onclick=()=>{if(!working)dialog.close();};
- dialog.addEventListener("cancel",e=>{if(working)e.preventDefault();});
- $("firmware-route").onchange=render;$("firmware-port").onchange=render;$("firmware-recheck").onclick=check;
- $("firmware-homey").onclick=()=>{if(!working){dialog.close();window.Studio?.setWorkspace("manage");}};
+ $("firmware-close").onclick=()=>{if(!working&&!locked())dialog.close();};
+ dialog.addEventListener("cancel",e=>{if(working||locked())e.preventDefault();});
+ const resetTarget=()=>{$("firmware-confirm-target").value="";for(const el of document.querySelectorAll("[data-fw-check]"))el.checked=false;render();};
+ $("firmware-route").onchange=resetTarget;$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=resetTarget;$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
+ $("firmware-homey").onclick=()=>{if(!working&&!locked()){dialog.close();window.Studio?.setWorkspace("manage");}};
 })();
