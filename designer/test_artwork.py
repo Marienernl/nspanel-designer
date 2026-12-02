@@ -88,6 +88,49 @@ class ArtworkTest(unittest.TestCase):
             self.assertTrue(d.build()["sha256"])
             print("Artwork: mappings, linked touches, timer labels, normal/on/bare resources, restart, original code/IDs and TFT build passed.")
 
+    def test_reversible_mood_visibility(self):
+        from nxwright.source.page_source import page_nx_path
+        from nxwright.source.nx_files import event_blocks
+        with tempfile.TemporaryDirectory() as work:
+            d = Designer(work)
+            art = Artwork(d)
+            state = art.state("moods")
+            event_path = d.source / page_nx_path("moods")
+            original = event_path.read_text(encoding="utf-8")
+            original_blocks = event_blocks(original, str(event_path))
+            hide = {"action": "visibility", "id": "card:2", "hidden": True}
+            for invalid in ({**hide, "id": "button:0"}, {**hide, "hidden": 1}):
+                with self.assertRaises(ValueError):
+                    art.operations(state, [invalid])
+            with self.assertRaises(ValueError):
+                art.operations(art.state("climate"), [hide])
+            draft = art.preview("moods", state["revision"], [hide], "moods")
+            self.assertTrue(draft)
+            self.assertEqual(art.state("moods")["revision"], state["revision"])
+            hidden = art.save("moods", state["revision"], [hide])
+            self.assertTrue(next(l for l in hidden["layers"] if l["id"] == "card:2")["hidden"])
+            self.assertNotEqual(hidden["hashes"], state["hashes"])
+            self.assertEqual(hidden["items"], state["items"])
+            modified = event_path.read_text(encoding="utf-8")
+            for name in ("i03", "l03"):
+                self.assertIn(f"tsw {name},0", modified)
+                self.assertIn(f"vis {name},0", modified)
+            modified_blocks = event_blocks(modified, str(event_path))
+            self.assertEqual(set(modified_blocks), set(original_blocks))
+            for key, block in original_blocks.items():
+                if key[0] != "moods":
+                    self.assertEqual([line for _, line in block.code_lines()], [line for _, line in modified_blocks[key].code_lines()])
+            self.assertTrue(d.build()["sha256"])
+            reopened = Artwork(Designer(work))
+            self.assertTrue(next(l for l in reopened.state("moods")["layers"] if l["id"] == "card:2")["hidden"])
+            restored = reopened.save("moods", hidden["revision"], [{**hide, "hidden": False}])
+            self.assertEqual(restored["layers"], state["layers"])
+            restored_blocks = event_blocks(event_path.read_text(encoding="utf-8"), str(event_path))
+            for key, block in original_blocks.items():
+                self.assertEqual([line for _, line in block.code_lines()],
+                                 [line for _, line in restored_blocks[key].code_lines()])
+            self.assertTrue(reopened.designer.build()["sha256"])
+
     def test_browser(self):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0))
@@ -159,6 +202,18 @@ class ArtworkTest(unittest.TestCase):
                     tab.reload()
                     tab.locator("#pages button").first.wait_for()
                     self.assertEqual(tab.locator(f'[data-id="{own}"]').count(), 0)
+                    tab.locator("#pages button", has_text="moods").click()
+                    tab.locator('[data-layer-id="card:2"]').click()
+                    tab.locator("#toggle-tile-visibility").click()
+                    self.assertEqual(tab.locator('[data-id="card:2"]').count(), 0)
+                    self.assertIn("Verborgen", tab.locator('[data-layer-id="card:2"]').inner_text())
+                    tab.locator("#undo").click()
+                    self.assertEqual(tab.locator('[data-id="card:2"]').count(), 1)
+                    tab.locator("#redo").click()
+                    self.assertEqual(tab.locator('[data-id="card:2"]').count(), 0)
+                    tab.locator('[data-layer-id="card:2"]').click()
+                    tab.locator("#toggle-tile-visibility").click()
+                    self.assertEqual(tab.locator('[data-id="card:2"]').count(), 1)
                     self.assertFalse(errors,errors)
                     browser.close()
             finally:
