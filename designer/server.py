@@ -321,6 +321,14 @@ def serve(designer, port, open_studio=False):
                 if not 0 < int(self.headers.get("Content-Length", "0")) <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/firmware/api-key":
+                    from firmware_setup import reveal_api_key
+                    return self.reply(reveal_api_key(body))
+                if self.path == "/api/firmware/configure":
+                    if uploader.active() or uploader.pending() or firmware_build.status()["state"] in ("compiling", "installing", "interrupted", "verify_firmware", "recovery_required"):
+                        raise ValueError("Rond eerst de lopende firmware- of TFT-bewerking af.")
+                    from firmware_setup import create_configuration
+                    return self.reply(create_configuration(body))
                 if self.path == "/api/firmware/check":
                     from firmware_setup import report
                     return self.reply(report())

@@ -89,5 +89,49 @@ class FirmwareTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.job.install(self.body)
 
+    def test_create_configuration(self):
+        import base64
+        import json
+        path = self.root / "firmware/secrets.yaml"
+        path.unlink()
+        body = {"route":"new","confirmed":True,"ssid":"Test: wifi #1","password":"a\\b\"cdefgh"}
+        result = fw.create_configuration(body)
+        self.assertEqual(result, {"created":True,"configurationPresent":True})
+        data = dict(line.split(": ",1) for line in path.read_text().splitlines())
+        self.assertEqual(json.loads(data["wifi_ssid"]),body["ssid"])
+        self.assertEqual(json.loads(data["wifi_password"]),body["password"])
+        self.assertEqual(len(base64.b64decode(json.loads(data["api_encryption_key"]))),32)
+        self.assertEqual(len(json.loads(data["ota_password"])),48)
+        original = path.read_bytes()
+        with self.assertRaises(ValueError):
+            fw.create_configuration(body)
+        self.assertEqual(path.read_bytes(),original)
+
+    def test_configuration_refusals(self):
+        path = self.root / "firmware/secrets.yaml"
+        path.unlink()
+        body = {"route":"new","confirmed":True,"ssid":"Test","password":"testpassword"}
+        for changes in ({"route":"existing"},{"confirmed":False},{"ssid":""},{"ssid":"é"*17},{"password":"short"},{"ssid":"bad\nname"},{"password":"x"*64}):
+            with self.assertRaises(ValueError):
+                fw.create_configuration(dict(body,**changes))
+            self.assertFalse(path.exists())
+
+    def test_api_key_reveal(self):
+        import base64
+        import json
+        import sys
+        from types import SimpleNamespace
+        key = base64.b64encode(bytes(range(32))).decode("ascii")
+        path = self.root / "firmware/secrets.yaml"
+        path.write_text(json.dumps({"api_encryption_key":key,"wifi_password":"private","ota_password":"private"}))
+        # Test the endpoint contract independent of whether ESPHome is installed.
+        with patch.dict(sys.modules, {"yaml":SimpleNamespace(safe_load=json.loads)}):
+            with self.assertRaises(ValueError):
+                fw.reveal_api_key({"confirmed":False})
+            self.assertEqual(fw.reveal_api_key({"confirmed":True}),{"apiKey":key})
+            path.write_text(json.dumps({"api_encryption_key":"invalid"}))
+            with self.assertRaises(ValueError):
+                fw.reveal_api_key({"confirmed":True})
+
 if __name__ == "__main__":
     unittest.main()

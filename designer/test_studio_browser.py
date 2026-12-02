@@ -71,8 +71,17 @@ with tempfile.TemporaryDirectory() as work:
             fw_state = {"state":"idle","active":False,"hardwareVerified":False}
             def fw_status(route):
                 route.fulfill(json=fw_state)
+            configured = {"present":False}
+            def fw_configure(route):
+                assert route.request.post_data_json == {"route":"new","confirmed":True,"ssid":"Test wifi","password":"testpassword"}
+                assert not configured["present"]
+                configured["present"] = True
+                route.fulfill(json={"created":True,"configurationPresent":True})
+            def fw_key(route):
+                assert route.request.post_data_json == {"confirmed":True}
+                route.fulfill(json={"apiKey":"test-api-key"})
             def fw_check(route):
-                route.fulfill(json={"esphome":"test","esphomeCommand":True,"serialAvailable":True,"sourcePresent":True,"configurationPresent":True,"ports":[{"device":"COM7","description":"USB test","usb":True}]})
+                route.fulfill(json={"esphome":"test","esphomeCommand":True,"serialAvailable":True,"sourcePresent":True,"configurationPresent":configured["present"],"ports":[{"device":"COM7","description":"USB test","usb":True}]})
             def fw_build(route):
                 fw_state.update(state="compiled")
                 route.fulfill(json=fw_state)
@@ -85,15 +94,29 @@ with tempfile.TemporaryDirectory() as work:
                 assert route.request.post_data_json["outcome"] == "checked"
                 fw_state.update(state="verified")
                 route.fulfill(json=fw_state)
-            for endpoint, handler in (("check",fw_check),("build/status",fw_status),("build/start",fw_build),("install",fw_install),("install/acknowledge",fw_ack)):
+            for endpoint, handler in (("check",fw_check),("configure",fw_configure),("api-key",fw_key),("build/status",fw_status),("build/start",fw_build),("install",fw_install),("install/acknowledge",fw_ack)):
                 page.route("**/api/firmware/"+endpoint,handler)
             page.locator("#open-firmware").click()
             expect(page.locator("#firmware-dialog")).to_be_visible()
-            expect(page.locator("#firmware-build")).to_be_enabled()
+            expect(page.locator("#firmware-config-fields")).to_be_visible()
+            expect(page.locator("#firmware-build")).to_be_disabled()
             page.locator("#firmware-route").select_option("existing")
+            expect(page.locator("#firmware-config-fields")).to_be_hidden()
             expect(page.locator("#firmware-ip")).to_be_visible()
             page.locator("#firmware-route").select_option("new")
             page.locator("#firmware-port").select_option("COM7")
+            page.locator("#firmware-ssid").fill("Test wifi")
+            page.locator("#firmware-wifi-password").fill("testpassword")
+            page.once("dialog",lambda d:d.accept())
+            page.locator("#firmware-config-save").click()
+            expect(page.locator("#firmware-config-fields")).to_be_hidden()
+            expect(page.locator("#firmware-wifi-password")).to_have_value("")
+            expect(page.locator("#firmware-build")).to_be_enabled()
+            page.once("dialog",lambda d:d.accept())
+            page.locator("#firmware-key-show").click()
+            expect(page.locator("#firmware-api-key")).to_have_value("test-api-key")
+            page.locator("#firmware-key-hide").click()
+            expect(page.locator("#firmware-api-key")).to_have_value("")
             page.once("dialog",lambda d:d.accept())
             page.locator("#firmware-build").click()
             expect(page.locator("#firmware-build-state")).to_contain_text("Firmware gecompileerd")
