@@ -13,7 +13,7 @@ De Studio toont bij wijzigingen boven het werkgebied de eerstvolgende stap.
 huidige ontwerp. **Ontwerp opslaan** bewaart grafische wijzigingen. Bewaar
 daarna via **Homey en projecten** een projectkopie of werk het geopende
 project bij.
-In **Homey en projecten** staat de Homey-download direct in beeld.
+In **Homey en projecten** gebruik je bij voorkeur de rechtstreekse Homey-verbinding.
 Open **Technische opties** alleen wanneer je de JSON wilt bekijken of een
 losse ontwerp-ZIP zonder installatiecontrole nodig hebt. Voor installatie
 gebruik je **Installeren**; de actuele catalogus en veiligheidscontroles
@@ -55,7 +55,7 @@ Homey controleert de revisie van de volledige bestaande configuratie en valideer
 
 Voor wijzigingen aan de grafische indeling of het toevoegen/verwijderen van de klimaatuitbreiding gebruik je **Installeren**. Studio kan niet zelfstandig controleren welk TFT-bestand daadwerkelijk op het paneel staat. Publicatie bevestigt opslag in Homey, niet de werking op een fysiek paneel. De handmatige import blijft beschikbaar.
 
-### Handmatige uitwisseling
+### Terugvalroute: handmatige uitwisseling (alleen indien nodig)
 
 1. Open in Homey de NSPanel-instellingen en kies onder Sferen
    **Catalogus downloaden**. Deze bevat metadata en privé-ID's, geen
@@ -91,16 +91,14 @@ het gekozen scherm of de gekozen tegel. Zie [visuele workflow](studio-visual-nl.
 
 ## Installatie voorbereiden vanuit Studio
 
-Sla de grafische wijzigingen op en pas de koppelingen toe. Download een
-nieuwe catalogus in Homey en kies die na **Installeren** onder
-**Installatie voorbereiden**.
+Sla grafische wijzigingen op en pas de koppelingen toe. Open **Installeren** en gebruik **Haal actuele Homey-gegevens op**. Volg **Volgende stap** voor de updatecontrole, eventuele TFT-overdracht en activering. Een handmatig catalogusbestand is alleen een terugvalroute.
 Klik **Controleer en download installatie-ZIP**. De bestaande compiler
 bouwt een verse bundel; de preflight controleert het paneel-ID, targets,
 manifest, bestandschecksums en originele TFT-referentie. Het resultaat
 bevat de bestanden uit [de installatiehandleiding](install-preflight-nl.md).
-De desktopserver bewaart geen catalogus in een project. Onder **Controleren of een schermupdate nodig is** kun je de werkelijk geïnstalleerde TFT-back-up selecteren. Het installatiepakket en de Studio tonen vervolgens of alleen de instellingen, alleen het schermbestand, beide of niets verschillen. Zonder bekende back-up blijft de schermstatus onbekend. Zie [de gecontroleerde uploader](install-preflight-nl.md) voor de volgende handmatige stap.
+De desktopserver bewaart geen catalogus in een project. Onder **Controleren of een schermupdate nodig is** kun je de werkelijk geïnstalleerde TFT-back-up selecteren. Het installatiepakket en de Studio tonen vervolgens of alleen de instellingen, alleen het schermbestand, beide of niets verschillen. Zonder bekende back-up blijft de schermstatus onbekend. Zie [de gecontroleerde uploader](install-preflight-nl.md) voor de begeleide overdracht en eventuele terugvalroute.
 
-Dit is een grafische voorbereiding, geen automatische installatie.
+De preflight bouwt de bestanden; de afzonderlijke bevestigde overdracht installeert het TFT.
 De catalogusactualiteit, fysieke identiteit, geïnstalleerde firmware
 en werkelijke hardwarewerking zijn niet door de tool bevestigd.
 Maak eigen back-ups en voltooi de fysieke basistests voor installatie.
@@ -108,7 +106,7 @@ Er zijn geen firmwarewijzigingen, nieuwe schermen of nieuwe touchacties.
 
 ## Grenzen
 
-Dit is een lokale editor met optionele Homey-API-verbinding, geen directe verbinding met het fysieke scherm.
+Dit is een lokale editor met optionele Homey-API-verbinding en expliciet gestarte ESPHome- en TFT-installatie. De preview is geen live verbinding met het fysieke scherm.
 Projectwisselen is bedoeld voor één actieve Studio-sessie. De gebruikte
 Homey-webview en Windows-starter moeten nog op een echte Windows/Homey-
 installatie worden gecontroleerd. De browserintegratietests gebruiken

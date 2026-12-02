@@ -50,10 +50,10 @@ remains outstanding. Browser screenshot artifacts use synthetic devices.
 
 The Windows setup starter and local configuration assistant are described in [setup-assistant-nl.md](setup-assistant-nl.md). The separate firmware wizard can compile and explicitly initiate installation; no physical test is performed automatically.
 
-Windows: install Git, Python 3.11+ (CI desktop baseline 3.13) and Bun.
+Windows: install Git, Python 3.13 (64-bit, matching the CI desktop baseline) and Bun. Newer Python versions may lack wheels for ESPHome dependencies.
 From the repository in PowerShell:
 
-    py -3 -m venv .venv
+    py -3.13 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
     .\.venv\Scripts\python.exe -m playwright install chromium
     .\.venv\Scripts\python.exe designer/server.py --studio

@@ -8,12 +8,14 @@ Homey credentials or panel connection are required to edit or build.
 
 For the v0.2.0-alpha test version, see the [Dutch quickstart](../docs/quickstart-nl.md) and [release notes](../docs/release-notes-alpha.md).
 
-For guided setup, run `designer/setup-windows.cmd` after installing Git, Python 3.11+ and Bun. Confirm the local dependency installation, then use `designer/start-windows.cmd`. In Studio, **Aan de slag** covers starting a design; **Homey en projecten** holds catalog and project actions; **Installeren** presents hardware and backup checks before installation preparation. See [setup assistant (Dutch)](../docs/setup-assistant-nl.md).
+For guided setup, run `designer/setup-windows.cmd` after installing Git, Python 3.13 (64-bit) for Windows and Bun. Confirm the local dependency installation, then use `designer/start-windows.cmd`. In Studio, **Aan de slag** covers starting a design; **Homey en projecten** holds catalog and project actions; **Installeren** presents hardware and backup checks before installation preparation. See [setup assistant (Dutch)](../docs/setup-assistant-nl.md).
 
-For the complete Studio, install Git, Python 3.11+ and Bun. From this repository in PowerShell:
+### Advanced setup / troubleshooting only
+
+The Windows installer is the recommended route. If it cannot be used, install Git, Python 3.13 (64-bit) for Windows and Bun and run these commands from the repository in PowerShell:
 
 ```powershell
-py -3 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
 .\.venv\Scripts\python.exe -m playwright install chromium
 .\.venv\Scripts\python.exe designer/server.py --studio
@@ -41,11 +43,11 @@ Select a card, round button or static label and drag, resize or adjust its prope
 
 Saving requires confirmation and regenerates the entire page's background variants. This replaces any manually imported pictures used by that page. It validates the source and rolls back on errors. Existing picture IDs and file formats are retained. The source and artwork metadata live in `.designer/source/` and `.designer/artwork/`; back up both together. Only the original layer geometry and supported properties are editable, not arbitrary gradients or bitmap content. The Homey settings preview and upstream `design/layout.ts` are not rewritten.
 
-## Homey component bindings
+## Homey component bindings (standalone fallback)
 
-Open **Homey-koppelingen** in the local editor or navigate to http://127.0.0.1:8765/bindings. Use a demo catalog or export actual device metadata from the updated Homey app. Apply read-only value tiles to empty or existing value slots, then import the patch into Homey settings and save. No new TFT is needed. See [Homey bindings](../docs/homey-bindings.md) for the full workflow and limitations.
+Prefer **Homey en projecten** in Studio for direct catalog retrieval and compatible settings publication. For offline use, open **Homey-koppelingen** in the local editor or navigate to http://127.0.0.1:8765/bindings. Use a demo catalog or export actual device metadata from the updated Homey app. Apply read-only value tiles to empty or existing value slots, then import the patch into Homey settings and save. No new TFT is needed. See [Homey bindings](../docs/homey-bindings.md) for the full workflow and limitations.
 
-## Design runtime and simulator
+## Design runtime and simulator (standalone fallback)
 
 Open **Ontwerp-runtime** or http://127.0.0.1:8765/runtime. Use the demo without Homey, or import a design catalog from the updated app. Configure values, toggles and Flows, simulate offline and export the versioned manifest. Import into Homey and explicitly save; disable the overlay to restore the original dashboard. See [design runtime](../docs/design-runtime.md). v1 preserves existing component IDs and events and does not build a new TFT.
 
@@ -73,9 +75,9 @@ Choose Homey-capability bedienen in the runtime inspector to configure a validat
 
 Select Screensaver in Studio to edit the existing screen behavior, simulate clock or darkness and include the settings in a v4 manifest. See [screensaver (Dutch)](../docs/screensaver-nl.md).
 
-## Offline installation preflight
+## Offline installation preflight (fallback)
 
-Use the existing design ZIP and a fresh Homey catalog to validate and prepare local installation files. See [installation preflight (Dutch)](../docs/install-preflight-nl.md).
+Prefer **Installeren** in Studio and its direct Homey connection. For offline use, use the existing design ZIP and a fresh Homey catalog to validate and prepare local installation files. See [installation preflight (Dutch)](../docs/install-preflight-nl.md).
 
 ## Studio workflow and Windows launcher
 
@@ -115,10 +117,7 @@ do not change cover geometry without adjusting and testing ESPHome.
 ## Flashing
 
 Follow the [staged hardware test guide (Dutch, Windows)](../docs/hardware-test-nl.md).
-First confirm the original TFT works, then upload an unmodified nxwright
-roundtrip from a fresh workspace, then test an edited TFT. The compiler output
-is not byte-identical to the original. Use Tim's upload helper with the
-explicit file option so the original TFT is never overwritten. The original manual route remains available. Studio now also offers explicit local ESPHome compilation, USB/OTA upload and a controlled TFT transfer. Do not mix the CLI and Studio upload workflows. Physical verification is mandatory.
+For normal updates, use **Paneel voorbereiden** and **Installeren** in Studio. For the first hardware compatibility test only, confirm the original TFT works, then test an unmodified nxwright roundtrip and a small edit. The compiler output is not byte-identical to the original. The hardware guide retains the explicit CLI reference-TFT upload for these tests and recovery. Do not mix the CLI and Studio upload workflows. Physical verification is mandatory.
 
 Keep backups of `.designer/source/` before larger edits. To start over, stop
 the server and rename both `.designer/source/` and `.designer/artwork/`; the next start extracts the original HMI.

@@ -4,12 +4,12 @@ Deze assistent is onderdeel van de lokale Studio. Aan de slag begeleidt ontwerpe
 
 ## 1. Studio installeren op Windows
 
-1. Download of clone deze repository. Installeer Git, Python 3.11 of hoger
+1. Download of clone deze repository. Installeer Git, Python 3.13 (64-bit)
    (inclusief Python Launcher) en Bun via de officiële distributies.
 2. Open `designer/setup-windows.cmd`. Lees de melding en bevestig met J
    wanneer je de lokale Python-omgeving, designerpakketten en Chromium
    wilt installeren of bijwerken. Voor downloads is internet vereist.
-   De starter biedt ESPHome en pyserial optioneel aan, installeert geen Homey-app en gebruikt geen paneelgegevens.
+   De Windows-starter gebruikt expliciet Python 3.13; nieuwere versies kunnen op Windows ontbrekende binaire ESPHome-afhankelijkheden hebben. De starter biedt ESPHome en pyserial optioneel aan, installeert geen Homey-app en gebruikt geen paneelgegevens.
 3. Open daarna `designer/start-windows.cmd` om Studio te starten.
    Deze starter installeert zelf niets. De Studio draait op de lokale
    computer; sluit het servervenster na gebruik.
@@ -48,10 +48,22 @@ bestaande projectselector.
 De assistent gebruikt dezelfde lokale editor en manifestvalidatie.
 Catalogusgegevens worden niet naar een externe dienst verzonden. De ontwerpassistent bewaart geen sleutels. Alleen de aparte firmwarewizard kan op uitdrukkelijk verzoek een nieuw lokaal secrets.yaml maken.
 
-## 3. Installeren en herstel
+## 3. Paneel voorbereiden
+
+1. Kies nieuw paneel (USB) of bestaande ESPHome-firmware (OTA).
+2. Controleer de lokale software. Kies bij USB de adapterpoort, uitsluitend met het paneel veilig losgekoppeld van netspanning. Volg de hardwarehandleiding.
+3. Maak bij een nieuw paneel een lokale wifi-configuratie voor 2,4 GHz. Studio genereert de API- en OTA-sleutels. Een bestaand secrets.yaml wordt nooit overschreven. Voor bestaande panelen gebruik je de oorspronkelijke configuratie.
+4. Compileer de firmware. Bevestig daarna pas de installatiebestemming, back-ups en veiligheidsvoorwaarden. Zoek bij OTA eventueel lokale ESPHome-apparaten; bereikbaarheid bewijst geen identiteit.
+5. Controleer het paneel na de installatie. Wacht minstens 60 seconden voordat je TFT-overdracht start. Bij fouten volg je de herstelhandleiding; start niet blind opnieuw.
+6. Installeer de bijgewerkte Homey-app afzonderlijk. Toon de ESPHome API-sleutel alleen wanneer je deze voor de koppeling nodig hebt. Verwar deze sleutel niet met de Homey API-sleutel voor Studio.
+7. Kies Installeren voor een actuele catalogus, updateplan en eventuele TFT-overdracht. Bevestig na het flashen de fysieke schermwerking voordat je Homey-instellingen activeert.
+
+De wizard is experimenteel. Een afzonderlijke configuratie per paneel is nog niet automatisch geregeld; de firmwarebron heeft een vaste apparaatnaam. Bewaar bestaande configuraties privé en voorkom dat twee panelen dezelfde naam of sleutels gebruiken. Gebruik voor de eerste alpha-test één paneel.
+
+## 4. Installeren en herstel
 
 **Installeren** opent eerst de handmatige fysieke tests en back-upcontrole.
-Pas daarna verschijnt de voorbereiding met de actuele Homey-catalogus. De
+Haal daarna de actuele catalogus rechtstreeks uit Homey op. Handmatige JSON-import is alleen een terugvalroute. De
 checklist is een eigen verklaring; de preflight blijft de bestanden apart
 valideren.
 
@@ -71,24 +83,11 @@ of back-ups en geeft geen vrijgave voor installatie.
 Na de eigen A/B/C-controles, eigen back-ups, gevonden Studio-afhankelijkheden
 en een echte catalogus kun je vanuit de assistent naar de bestaande
 installatievoorbereiding gaan. Ook daar moet een actuele catalogus worden
-geselecteerd. De offline preflight bouwt en valideert installatiebestanden,
-maar flasht niets. Andere bestaande editorfuncties blijven zelfstandig
+geselecteerd. De preflight bouwt en valideert installatiebestanden. Volg daarna Volgende stap voor de eventueel benodigde TFT-overdracht en activering. De afzonderlijke overdracht vereist expliciete bevestiging. Andere bestaande editorfuncties blijven zelfstandig
 beschikbaar; de checklist is geen afdwingbare releasebeveiliging.
 
-Zie [offline installatie en herstel](install-preflight-nl.md) voor de
-handmatige uploadvolgorde en rollback. De oorspronkelijke referentie-TFT
+Zie [offline installatie en herstel](install-preflight-nl.md) voor de begeleide uploadvolgorde, technische terugvalroute en rollback. De oorspronkelijke referentie-TFT
 is niet noodzakelijk het bestand dat eerder werkelijk geïnstalleerd was.
 Na installatie volgen de overige fysieke tests voor tegels, thermostaten,
 generieke acties en screensaver.
 
-## 4. Paneel voorbereiden
-
-1. Kies nieuw paneel (USB) of bestaande ESPHome-firmware (OTA).
-2. Controleer de lokale software. Kies bij USB de adapterpoort, uitsluitend met het paneel veilig losgekoppeld van netspanning. Volg de hardwarehandleiding.
-3. Maak bij een nieuw paneel een lokale wifi-configuratie voor 2,4 GHz. Studio genereert de API- en OTA-sleutels. Een bestaand secrets.yaml wordt nooit overschreven. Voor bestaande panelen gebruik je de oorspronkelijke configuratie.
-4. Compileer de firmware. Bevestig daarna pas de installatiebestemming, back-ups en veiligheidsvoorwaarden. Zoek bij OTA eventueel lokale ESPHome-apparaten; bereikbaarheid bewijst geen identiteit.
-5. Controleer het paneel na de installatie. Wacht minstens 60 seconden voordat je TFT-overdracht start. Bij fouten volg je de herstelhandleiding; start niet blind opnieuw.
-6. Installeer de bijgewerkte Homey-app afzonderlijk. Toon de ESPHome API-sleutel alleen wanneer je deze voor de koppeling nodig hebt. Verwar deze sleutel niet met de Homey API-sleutel voor Studio.
-7. Kies Installeren voor een actuele catalogus, updateplan en eventuele TFT-overdracht. Bevestig na het flashen de fysieke schermwerking voordat je Homey-instellingen activeert.
-
-De wizard is experimenteel. Een afzonderlijke configuratie per paneel is nog niet automatisch geregeld; de firmwarebron heeft een vaste apparaatnaam. Bewaar bestaande configuraties privé en voorkom dat twee panelen dezelfde naam of sleutels gebruiken. Gebruik voor de eerste alpha-test één paneel.

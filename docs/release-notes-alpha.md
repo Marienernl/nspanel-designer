@@ -21,6 +21,10 @@ compatibiliteit met een werkelijk NSPanel.
 
 ## Nieuw sinds v0.1.0-alpha
 
+- Visuele editor blijft actief bij het bekijken van het beschermde opstartscherm; geen verlies van de demosessie.
+- Eigen decoratieve kaarten en labels dupliceren, verwijderen en wijzigingen ongedaan maken.
+- Voorbeeldmodus genereert de achtergrond uit het actuele ontwerp zonder wijzigingen op te slaan. Gesimuleerde Homey-waarden blijven zichtbaar; technische Nextion-opties staan apart.
+
 - Rechtstreekse Homey-koppeling met revisiecontrole bij publicatie.
 - Installatieplan met vergelijking van TFT en manifest.
 - Lokale TFT-overdracht met expliciete bevestiging en herstelcontrole.

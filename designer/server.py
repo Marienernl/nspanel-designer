@@ -375,6 +375,8 @@ def serve(designer, port, open_studio=False):
                     if self.path == "/api/homey/publish":
                         return self.reply(client.publish(body.get("panelId"), body.get("manifest"), body.get("revision")))
                     return self.reply(client.catalog(body.get("panelId")))
+                if self.path == "/api/artwork/preview":
+                    return self.reply(get_artwork().preview(body["page"], body["revision"], body["operations"], body["variant"]), "image/png")
                 if self.path == "/api/artwork/save":
                     return self.reply(get_artwork().save(body["page"], body["revision"], body["operations"], body.get("overwrite", False)))
                 if self.path == "/api/save":

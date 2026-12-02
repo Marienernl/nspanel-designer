@@ -1,11 +1,50 @@
-# Installatie voorbereiden (offline preflight)
+# Installeren vanuit Studio en herstellen
 
-De designer installeert nog niets automatisch. Deze stap gebruikt de bestaande
-ontwerp-ZIP en een **zojuist uit Homey geëxporteerde** ontwerpcatalogus. De
-catalogus is een momentopname; de tool kan de actualiteit ervan, de identiteit
-van het fysieke paneel of de geïnstalleerde firmware/app niet verifiëren.
+## 1. Begeleide installatie in Studio
 
-## 1. Voorbereiden
+Boven de installatieopties toont Studio de voortgang van vier stappen: actuele
+Homey-gegevens ophalen, de benodigde update bepalen, het scherm installeren en
+controleren, en de instellingen activeren. De knop **Volgende stap** verandert
+mee met de actuele situatie. Als het TFT-bestand overeenkomt met de opgegeven
+back-up, is een schermoverdracht niet nodig. Bij een onbekende back-up blijft de
+schermstatus onbekend; Studio doet geen aannames over de fysieke installatie.
+
+Een nieuwe grafische wijziging of een andere catalogus maakt een eerder
+installatieplan ongeldig. Controleer het ontwerp dan opnieuw. Bij een geslaagde
+overdracht controleer je eerst het echte scherm. Schakel daarna de Homey-app
+weer in en vernieuw de Homey-gegevens voordat je instellingen publiceert.
+Bij een wijziging van de klimaatvariant blijft handmatige manifestimport nodig.
+Een gecontroleerd of overgeslagen scherm in deze wizard betekent niet dat
+Studio de fysieke werking zelfstandig heeft geverifieerd.
+
+## 2. TFT-overdracht vanuit Studio (experimenteel)
+
+Na een gecontroleerde installatie-ZIP met een afwijkende TFT en een bevestigde
+back-up verschijnt **Schermbestand installeren**. Gebruik het eerder gecontroleerde paneeladres uit Paneel voorbereiden of voer dit handmatig in. Vul ook het lokale IPv4-adres van de computer in. Bevestig de fysieke tests, de back-ups, het
+uitschakelen van de NSPanel-app in Homey en de vereiste uptime. Herhaal het
+paneeladres en start de overdracht.
+
+Studio gebruikt de bestaande ESPHome-service en API-encryptiesleutel uit
+`firmware/secrets.yaml`. Het bestand wordt via HTTP aangeboden op poort 8000,
+gebonden aan het gekozen computeradres en alleen bereikbaar voor het
+gekozen paneel. Sta lokale toegang toe in de firewall; gebruik geen
+portforwarding. Houd Studio, de computer en het paneel ingeschakeld.
+
+De voortgang toont de laatst opgevraagde bestandspositie, niet hoeveel bytes
+fysiek op het scherm zijn geschreven. Een beëindigd uploadproces betekent
+dat je het scherm en de ESPHome-logs moet controleren. Bevestig pas daarna
+de fysieke schermcontrole. Bij een fout volg je de herstelhandleiding en
+start je niet automatisch opnieuw. Het installeren van Homey-instellingen
+blijft een aparte actie; de Homey-app moet eerst opnieuw worden ingeschakeld.
+De experimentele Studio-uploader is nog niet fysiek getest.
+
+
+
+## 3. Technische terugvalroute
+
+De volgende instructies zijn alleen nodig voor offline gebruik, diagnose of herstel; niet voor de normale Studio-route.
+
+### 1. Voorbereiden
 
 - Gebruik de originele Sonoff NSPanel EU en de bestaande Homey-integratie.
 - Volg eerst test A, B en C uit [de hardwarehandleiding](hardware-test-nl.md).
@@ -27,7 +66,7 @@ De opdracht weigert afwijkende panel-ID's, ontbrekende targets, ongeldige
 capability-acties, corrupte bundels en een afwijkende originele TFT-hash.
 Het is geen live controle. Homey valideert de import opnieuw bij opslaan.
 
-## 2. Controleer de bestanden
+### 2. Controleer de bestanden
 
 | Bestand | Doel |
 | --- | --- |
@@ -46,7 +85,7 @@ De referentie-TFT is **niet noodzakelijk** het bestand dat nu op het paneel
 staat. Checksums bewijzen bestandintegriteit, niet authenticiteit of werkelijke
 hardwarecompatibiliteit.
 
-## 3. Pas na geslaagde fysieke basistests installeren
+### 3. Pas na geslaagde fysieke basistests installeren
 
 Gebruik de bestaande handmatige TFT-upload uit de hardwarehandleiding en
 het bestaande Homey-manifestimportscherm. Controleer dat de firmware en Homey-app
@@ -57,10 +96,10 @@ onschadelijke testapparaten. Bij herstel: gebruik de eigen back-up van het
 vorige TFT en de vorige Homey-configuratie.
 
 Geen automatische flash, geen netwerkverkeer, geen API-sleutel of wachtwoord
-nodig voor deze preflight. De [installatiehulp](setup-assistant-nl.md) begeleidt deze voorbereiding, maar verifieert geen fysieke resultaten en installeert niets.
+nodig voor deze preflight. De offline preflight flasht niets. Studio heeft daarnaast een aparte, expliciet bevestigde uploader.
 Bewaar de bestanden privé: manifests en rapport bevatten apparaat- en panel-ID's.
 
-## 4. Bepaal of een TFT-update nodig is
+### 4. Bepaal of een TFT-update nodig is
 
 Open bij **Installeren** de optie **Controleren of een schermupdate nodig is**.
 Selecteer uitsluitend de TFT-back-up die daadwerkelijk op het gekozen paneel
@@ -83,7 +122,7 @@ staat. Bij een veranderde klimaatvariant blijft de handmatige
 installatieroute gelden. De bestaande fysieke tests en back-ups blijven
 verplicht. Het plan start geen upload.
 
-## 5. Gecontroleerde lokale uploader
+### 5. Gecontroleerde lokale uploader
 
 De nieuwe helper controleert de installatie-ZIP, het paneel-ID, de SHA-256
 van het TFT-bestand en de eigen TFT-back-up. Hij gebruikt het bestaande
@@ -111,42 +150,3 @@ manifest. Geen automatische retry bij een mislukte upload. De helper
 is nog niet op fysiek hardware getest.
 
 
-## TFT-overdracht vanuit Studio (experimenteel)
-
-Na een gecontroleerde installatie-ZIP met een afwijkende TFT en een bevestigde
-back-up verschijnt **Schermbestand installeren**. Vul het lokale IP-adres van
-het NSPanel en de computer in. Bevestig de fysieke tests, de back-ups, het
-uitschakelen van de NSPanel-app in Homey en de vereiste uptime. Herhaal het
-paneeladres en start de overdracht.
-
-Studio gebruikt de bestaande ESPHome-service en API-encryptiesleutel uit
-`firmware/secrets.yaml`. Het bestand wordt via HTTP aangeboden op poort 8000,
-gebonden aan het gekozen computeradres en alleen bereikbaar voor het
-gekozen paneel. Sta lokale toegang toe in de firewall; gebruik geen
-portforwarding. Houd Studio, de computer en het paneel ingeschakeld.
-
-De voortgang toont de laatst opgevraagde bestandspositie, niet hoeveel bytes
-fysiek op het scherm zijn geschreven. Een beëindigd uploadproces betekent
-dat je het scherm en de ESPHome-logs moet controleren. Bevestig pas daarna
-de fysieke schermcontrole. Bij een fout volg je de herstelhandleiding en
-start je niet automatisch opnieuw. Het installeren van Homey-instellingen
-blijft een aparte actie; de Homey-app moet eerst opnieuw worden ingeschakeld.
-De experimentele Studio-uploader is nog niet fysiek getest.
-
-
-## Begeleide installatie in Studio
-
-Boven de installatieopties toont Studio de voortgang van vier stappen: actuele
-Homey-gegevens ophalen, de benodigde update bepalen, het scherm installeren en
-controleren, en de instellingen activeren. De knop **Volgende stap** verandert
-mee met de actuele situatie. Als het TFT-bestand overeenkomt met de opgegeven
-back-up, is een schermoverdracht niet nodig. Bij een onbekende back-up blijft de
-schermstatus onbekend; Studio doet geen aannames over de fysieke installatie.
-
-Een nieuwe grafische wijziging of een andere catalogus maakt een eerder
-installatieplan ongeldig. Controleer het ontwerp dan opnieuw. Bij een geslaagde
-overdracht controleer je eerst het echte scherm. Schakel daarna de Homey-app
-weer in en vernieuw de Homey-gegevens voordat je instellingen publiceert.
-Bij een wijziging van de klimaatvariant blijft handmatige manifestimport nodig.
-Een gecontroleerd of overgeslagen scherm in deze wizard betekent niet dat
-Studio de fysieke werking zelfstandig heeft geverifieerd.

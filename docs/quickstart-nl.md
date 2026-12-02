@@ -14,23 +14,19 @@ broncode en bestaande beeldbestanden, geen voorgeconfigureerde app,
 geïnstalleerde Python-omgeving of persoonlijke gegevens.
 
 Pak het ZIP-bestand uit in een eigen map. Installeer eerst Git, Python
-3.11+ (met Windows Launcher) en Bun via de officiële distributies.
+3.13 (64-bit, met Windows Launcher) en Bun via de officiële distributies.
 Open in de uitgepakte map:
 
 1. `designer/setup-windows.cmd`: bevestig met J om de lokale
-   designerpakketten en Chromium te installeren. Kies ook ESPHome als je firmware wilt installeren. Internet is nodig.
+   designerpakketten en Chromium te installeren. Kies ook ESPHome als je firmware wilt installeren. Internet is nodig. De starter kiest Python 3.13, ook als je een nieuwere versie hebt. Een incompatibele bestaande .venv kan na bevestiging worden bewaard als .venv-backup. Als ESPHome niet installeert, blijft de Studio beschikbaar voor ontwerpen.
 2. `designer/start-windows.cmd`: start de lokale Studio.
 3. Als de browser niet automatisch opent, ga naar http://127.0.0.1:8765/studio.
 
-De titelbalk toont v0.2.0-alpha. Klik op Aan de slag voor de lokale softwarecontrole. Kies Paneel voorbereiden voor firmware en wifi. Bij een installatieprobleem: volg de
-[handmatige instructies](../designer/README.md).
-De desktopversie is ook op te vragen zonder geïnstalleerde designerpakketten:
-
-    py -3 designer/setup_check.py --version
+De titelbalk toont v0.2.0-alpha. Klik op Aan de slag voor de lokale softwarecontrole. Kies Paneel voorbereiden voor firmware en wifi. Bij een installatieprobleem: raadpleeg de [technische handleiding](../designer/README.md).
 
 ## 2. Ontwerpen zonder fysieke hardware
 
-Kies Installatiehulp, Homey, Probeer met demo. Selecteer Sferen, Klimaat
+Kies Aan de slag en Probeer met demo. Selecteer Sferen, Klimaat
 of Screensaver. Verplaats bestaande componenten, probeer voorbeeldwaarden
 en gebruik Voorbeeldmodus. Sla grafische wijzigingen expliciet op.
 De originele HMI en TFT in de repository blijven onaangetast.
@@ -64,11 +60,7 @@ met dezelfde app-ID als upstream. Maak eerst een back-up; ga er niet van
 uit dat een afzonderlijke tweede app ontstaat. Verifieer de actuele
 metadata in Homey. De Studio moet tijdens normaal paneelgebruik niet draaien.
 
-Gebruik de installatie-assistent en [offline preflight](install-preflight-nl.md)
-voor een nieuwe ontwerp-ZIP. Alleen het manifest van een standaardontwerp
-importeren vereist niet altijd een nieuwe TFT; gewijzigde grafische
-elementen en de kameruitbreiding vereisen wel het passende TFT.
-Studio ondersteunt een expliciet bevestigde TFT-overdracht en publicatie naar de bijgewerkte Homey-app. De handmatige routes blijven beschikbaar. Controleer het scherm fysiek voordat je instellingen activeert.
+Open Paneel voorbereiden voor firmware en wifi, Homey en projecten voor de rechtstreekse Homey-koppeling, Ontwerpen om wijzigingen te bewaren en Installeren voor het updateplan. Studio begeleidt de eventuele TFT-overdracht en publicatie naar Homey. Alleen gewijzigde instellingen vereisen niet altijd een nieuw TFT. Controleer het scherm fysiek voordat je instellingen activeert. Zie [installatie en herstel](install-preflight-nl.md).
 
 ## 4. Rapporteer wat echt werkt
 
