@@ -194,7 +194,7 @@ def patch_devices(designer,style):
     for name in ("zz_pkey","zz_ptmp"):
         raw["component"].append(copy.deepcopy(templates[name]))
     def render(k,lines):
-        return f"on {k[0]}.{k[1]}:\\n"+"\\n".join("  "+line for line in lines)+"\\n"
+        return f"on {k[0]}.{k[1]}:\n"+"\n".join("  "+line for line in lines)+"\n"
     loads=[k for k,b in blocks.items() if k[0]=="moods" and any(s.strip()=="sendme" for _,s in b.code_lines())]
     if len(loads)!=1: raise ValueError("Unexpected moods load event")
     k=loads[0]
@@ -208,7 +208,7 @@ def patch_devices(designer,style):
     for name,*_,action in buttons:
         events.append(render((name,"up"),["covx zz_pkey.val,zz_ptmp.txt,0,0",f'csv.txt="moods,personal_{action},"+zz_ptmp.txt',*SEND]))
     atomic(path,tomli_w.dumps(raw).encode("utf-8"))
-    atomic(ep,("\\n".join(events)+"\\n").encode("utf-8"))
+    atomic(ep,("\n".join(events)+"\n").encode("utf-8"))
 
 def build_personal_home(output,raw_style=None):
     output=Path(output).resolve()
