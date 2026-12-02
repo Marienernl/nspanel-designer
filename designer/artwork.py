@@ -75,6 +75,45 @@ def validate_rect(layer):
         raise ValueError("Round buttons must stay square")
 
 
+def mood_tile(layer):
+    return layer["id"] in {f"card:{i}" for i in range(8)} and layer["kind"] == "card"
+
+
+def hidden_mood_names(layers):
+    return [name for layer in layers if mood_tile(layer) and layer.get("hidden")
+            for name in LINKS["moods"][layer["id"]]]
+
+
+def visibility_commands(layers):
+    return [cmd for name in hidden_mood_names(layers)
+            for cmd in (f"tsw {name},0", f"vis {name},0")]
+
+
+def patch_mood_visibility(original, before, after):
+    """Update only the managed tail of the original page-load event.
+
+    Native IDs and action event blocks are preserved. Visibility and touch are
+    disabled each time the page loads, including after a screen wake.
+    """
+    from nxwright.source.nx_files import event_blocks
+    blocks = event_blocks(original, "moods.nx")
+    loads = [(k, b) for k, b in blocks.items() if k[0] == "moods"
+             and any(line.strip() == "sendme" for _, line in b.code_lines())]
+    if len(loads) != 1:
+        raise ValueError("Cannot identify original moods page-load event")
+    key, block = loads[0]
+    lines = [line for _, line in block.code_lines()]
+    if not lines or lines[-1].strip() != "sendme":
+        raise ValueError("Original moods page-load event changed")
+    old_commands = visibility_commands(before)
+    start = len(lines) - 1 - len(old_commands)
+    if start < 0 or [line.strip() for line in lines[start:-1]] != old_commands:
+        raise ValueError("Managed mood visibility commands changed outside the editor")
+    updated = [*lines[:start], *visibility_commands(after), lines[-1]]
+    rendered = f"on {key[0]}.{key[1]}:\n" + "\n".join("  " + line for line in updated) + "\n"
+    return "\n".join(rendered if k == key else b.text() for k, b in blocks.items()) + "\n"
+
+
 def layers_of(page):
     out = []
     for kind, plural in (("card", "cards"), ("button", "buttons"), ("label", "labels")):
@@ -125,7 +164,11 @@ class Artwork:
         record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else None
         layers = record["layers"] if record else layers_of(self.base_page(page))
         hashes = {key: checksum(self.designer.picture_path(name).read_bytes()) for key, name in names.items()}
-        revision = checksum(json.dumps([native["revision"], layers, hashes], sort_keys=True).encode())
+        event_hash = None
+        if page == "moods":
+            from nxwright.source.page_source import page_nx_path
+            event_hash = checksum((self.designer.source / page_nx_path(page)).read_bytes())
+        revision = checksum(json.dumps([native["revision"], layers, hashes, event_hash], sort_keys=True).encode())
         return {"page": page, "pages": [p["name"] for p in self.layout["pages"] if p["name"] != "boot"],
                 "layers": layers, "links": LINKS.get(page, {}), "children": CHILDREN.get(page, {}),
                 "items": native["items"], "revision": revision, "nativeRevision": native["revision"],
@@ -187,12 +230,22 @@ class Artwork:
                 layers.append(layer)
                 by_id[layer["id"]] = layer
                 continue
-            layer = by_id[op["id"]]
+            layer = by_id.get(op.get("id"))
+            if layer is None:
+                raise ValueError("Unknown artwork layer")
             if op.get("action") == "remove":
                 if not layer["id"].startswith("new:"):
                     raise ValueError("Original layers are protected; only decorative additions can be removed")
                 layers.remove(layer)
                 del by_id[layer["id"]]
+                continue
+            if op.get("action") == "visibility":
+                if state["page"] != "moods" or not mood_tile(layer) or type(op.get("hidden")) is not bool:
+                    raise ValueError("Only existing functional mood tiles can be hidden or restored")
+                if op["hidden"]:
+                    layer["hidden"] = True
+                else:
+                    layer.pop("hidden", None)
                 continue
             if op.get("action") != "edit":
                 raise ValueError("Unknown artwork operation")
@@ -239,9 +292,9 @@ class Artwork:
         for kind, plural in (("card", "cards"), ("button", "buttons"), ("label", "labels")):
             model[plural] = []
             for layer in layers:
-                if layer["kind"] != kind:
+                if layer["kind"] != kind or (page == "moods" and mood_tile(layer) and layer.get("hidden")):
                     continue
-                entry = {k: v for k,v in layer.items() if k not in ("id", "kind")}
+                entry = {k: v for k,v in layer.items() if k not in ("id", "kind", "hidden")}
                 if kind == "button":
                     entry["d"] = entry.pop("w")
                     entry.pop("h")
@@ -320,6 +373,11 @@ class Artwork:
         pictures = self.render_images(page, layers, state["pictures"])
         d = self.designer
         replacements = {}
+        if page == "moods" and hidden_mood_names(layers) != hidden_mood_names(state["layers"]):
+            from nxwright.source.page_source import page_nx_path
+            path = d.source / page_nx_path(page)
+            replacements[path] = patch_mood_visibility(path.read_text(encoding="utf-8"),
+                                                      state["layers"], layers).encode("utf-8")
         if changes:
             path, before, after = d.patch(page, state["nativeRevision"], changes)
             replacements[path] = after
