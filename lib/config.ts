@@ -28,6 +28,7 @@ export interface ScreenConfig { screensaverMinutes: number; screensaverBrightnes
 export interface PersonalProfile {
   version: 1;
   livingZoneId: string | null;
+  heating: CapabilityRef | null;
   climate: string[];
   airco: string[];
   lights: string[];
@@ -206,6 +207,7 @@ export function watchedCapabilities(config: DashboardConfig): CapabilityRef[] {
         for (const capability of groups[group]) refs.push({deviceId,capability});
       }
     }
+    if (config.personal.heating) refs.push(config.personal.heating);
   }
   const seen = new Set<string>();
   return refs.filter((r) => {

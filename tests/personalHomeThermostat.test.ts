@@ -6,9 +6,9 @@ import type { UiEvent } from '../lib/panel/uiEvents';
 const touch=(action:string,component=''):UiEvent=>({type:'touch',page:'home',action,component});
 const setup=()=>{
   const runtime=new HomeThermostat(()=>42);
-  runtime.configure('living');
+  runtime.configure('living',{deviceId:'boiler',capability:'alarm_heat'});
   runtime.setInfo({deviceId:'living',min:5,max:30,step:.5});
-  const values=new Map<string,unknown>([['living:target_temperature',21],['living:measure_temperature',20.3]]);
+  const values=new Map<string,unknown>([['living:target_temperature',21],['living:measure_temperature',20.3],['boiler:alarm_heat',false]]);
   const calls:unknown[][]=[];
   const homey:HomeyActions={
     getCapability:(id,cap)=>values.get(id+':'+cap),
@@ -27,12 +27,20 @@ test('legacy TFT receives no personal props; native handshake enables confirmed 
   expect(props['home.p_target.txt']).toBe('21,0°');
   expect(props['home.p_current.txt']).toBe('20,3°');
   expect(props['home.p_status.txt']).toBe(' ');
+  expect(props['home.pic']).toBe('49');
   await runtime.handle(touch('personal_plus',props['home.zz_pkey.val']),homey);
   expect(calls).toEqual([['living','target_temperature',21.5]]);
   // No optimistic state: the old target stays until the Homey subscription updates it.
   expect(runtime.props(values,'nl')['home.p_target.txt']).toBe('21,0°');
   values.set('living:target_temperature',21.5);
   expect(runtime.props(values,'nl')['home.p_target.txt']).toBe('21,5°');
+});
+test('only an explicit active heating signal turns the complete home screen orange',async()=>{
+  const {runtime,values,homey}=setup();runtime.setPage('home');await runtime.handle(touch('personal_ready'),homey);
+  values.set('boiler:alarm_heat',true);
+  expect(runtime.props(values,'nl')).toMatchObject({'home.pic':'56','home.p_status.txt':'Verwarming actief'});
+  values.set('boiler:alarm_heat',false);
+  expect(runtime.props(values,'nl')['home.pic']).toBe('49');
 });
 test('wrong page, old token, configuration changes and unavailable values never write',async()=>{
   const {runtime,values,calls,homey}=setup();

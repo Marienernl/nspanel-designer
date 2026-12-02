@@ -7,12 +7,10 @@
   'use strict';
   const screens=Object.freeze([
     {id:'home',label:'Woonkamer',role:'thermostat'},
-    {id:'climate',label:'Klimaat',role:'thermostat'},
-    {id:'airco',label:'Airco',role:'airco'},
+    {id:'climate',label:'Klimaat',role:'climate'},
     {id:'lights',label:'Verlichting',role:'light'},
     {id:'music',label:'Muziek',role:'media'},
     {id:'shutters',label:'Rolluiken',role:'shutter'},
-    {id:'shutter',label:'Rolluik bedienen',role:'shutter'},
     {id:'screensaver',label:'Screensaver',role:null}
   ].map(Object.freeze));
   const readable=(d,id,type)=>{const m=d?.capabilitiesObj?.[id];return !!m&&m.getable===true&&(!type||m.type===type);};
@@ -26,7 +24,7 @@
     if((target||readable(d,'target_temperature','number'))&&(d.class==='airconditioning'||((readable(d,'onoff','boolean')||writable(d,'onoff','boolean'))&&(readable(d,'thermostat_mode','enum')||writable(d,'thermostat_mode','enum')))))out.push('airco');
     if(!target&&(d.class==='light'||(!d.class&&writable(d,'onoff','boolean')))&&readable(d,'onoff','boolean'))out.push('light');
     if(writable(d,'speaker_playing','boolean')||writable(d,'speaker_next','boolean')||writable(d,'speaker_prev','boolean'))out.push('media');
-    if(exact(d,'windowcoverings_state','up')&&exact(d,'windowcoverings_state','down'))out.push('shutter');
+    if((exact(d,'windowcoverings_state','up')&&exact(d,'windowcoverings_state','down'))||writable(d,'windowcoverings_set','number'))out.push('shutter');
     return out;
   }
   function candidates(devices,role){
@@ -46,7 +44,7 @@
     else if(role==='media'){add('speaker_playing','boolean','write');add('speaker_next','boolean','write');add('speaker_prev','boolean','write');add('volume_set','number','write');add('speaker_track','string','read');add('speaker_artist','string','read');}
     else if(role==='shutter'){
       for(const value of ['up','idle','down'])if(exact(d,'windowcoverings_state',value))result.push({id:'windowcoverings_state',access:'write',value});
-      add('windowcoverings_set','number','read');
+      if(writable(d,'windowcoverings_set','number'))add('windowcoverings_set','number','write');else add('windowcoverings_set','number','read');
     }
     return result;
   }
@@ -55,12 +53,14 @@
   const groups=Object.freeze({climate:'thermostat',airco:'airco',lights:'light',shutters:'shutter'});
   const MAX_DEVICES=32;
   const validId=id=>typeof id==='string'&&id.length>0&&id.length<=200&&id.trim()===id&&!/[\x00-\x1f\x7f]/.test(id)&&!['__proto__','constructor','prototype'].includes(id);
+  const validHeating=h=>h===null||(h&&typeof h==='object'&&!Array.isArray(h)&&Object.keys(h).every(k=>['deviceId','capability'].includes(k))&&validId(h.deviceId)&&validId(h.capability));
   function parseProfile(raw){
     if(raw===null)return null;
     if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1)throw Error('Ongeldige paneelindeling');
-    if(Object.keys(raw).some(k=>!['version','livingZoneId',...Object.keys(groups)].includes(k)))throw Error('Onbekende instelling in paneelindeling');
+    if(Object.keys(raw).some(k=>!['version','livingZoneId','heating',...Object.keys(groups)].includes(k)))throw Error('Onbekende instelling in paneelindeling');
     if(raw.livingZoneId!==null&&!validId(raw.livingZoneId))throw Error('Ongeldige woonkamerzone');
-    const result={version:1,livingZoneId:raw.livingZoneId};
+    if(!validHeating(raw.heating??null))throw Error('Ongeldig verwarmingssignaal');
+    const result={version:1,livingZoneId:raw.livingZoneId,heating:raw.heating??null};
     for(const key of Object.keys(groups)){
       const ids=raw[key];
       if(!Array.isArray(ids)||ids.length>MAX_DEVICES||!ids.every(validId)||new Set(ids).size!==ids.length)throw Error('Ongeldige apparaatselectie: '+key);
@@ -68,7 +68,7 @@
     }
     return result;
   }
-  function emptyProfile(){return {version:1,livingZoneId:null,climate:[],airco:[],lights:[],shutters:[]};}
+  function emptyProfile(){return {version:1,livingZoneId:null,heating:null,climate:[],airco:[],lights:[],shutters:[]};}
   function validateProfile(raw,devices,previous=null){
     const p=parseProfile(raw);if(!p)return null;
     const old=previous?parseProfile(previous):emptyProfile();
@@ -78,6 +78,10 @@
       for(const id of p[key])if(!old[key].includes(id)&&!available.has(id))throw Error('Apparaat niet beschikbaar voor '+key+': '+id);
     }
     if(p.livingZoneId!==null&&p.livingZoneId!==old.livingZoneId&&!Object.values(devices||{}).some(d=>d?.zoneId===p.livingZoneId))throw Error('Woonkamerzone niet beschikbaar');
+    if(p.heating&&JSON.stringify(p.heating)!==JSON.stringify(old.heating)){
+      const meta=devices?.[p.heating.deviceId]?.capabilitiesObj?.[p.heating.capability];
+      if(!meta||meta.type!=='boolean'||meta.getable!==true)throw Error('Verwarmingssignaal is niet beschikbaar');
+    }
     return p;
   }
   function selectedDevices(profile,devices,key){

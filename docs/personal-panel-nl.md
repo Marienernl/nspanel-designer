@@ -1,45 +1,67 @@
-# Mijn NSPanel: vaste woningindeling (concept)
+# Mijn NSPanel: vaste woninginterface
 
-Status: persoonlijke apparaatselectie plus afzonderlijke native hoofdthermostaatvariant in ontwikkeling. De overige nieuwe schermen blijven concept.
+Status: software-geteste ontwikkelvariant. De Homey-runtime, echte HMI/TFT-build en vaste schermnavigatie zijn geïmplementeerd. Een fysiek NSPanel, echte Homey-apparaten, Windows-installatie en herstelroute moeten nog worden getest.
 
-## Openen
-Op deze ontwikkelbranch opent `designer/start-windows.cmd` de vereenvoudigde conceptwerkruimte. De oorspronkelijke Studio is bereikbaar via de link bovenaan of `designer/start-windows.cmd --studio`. Op de gepubliceerde v0.3.0-alpha blijft de oorspronkelijke Studio het startpunt. Open eventueel http://127.0.0.1:8765/personal op de ontwikkelbranch.
-De voorbeeldwaarden zijn fictief. De ontwerpinterface verstuurt geen commando's en slaat geen Homey-instellingen op. De native hoofdthermostaat kan na passende installatie wel Homey bedienen.
-Kies een scherm, verander achtergrond, tegelkleur, accent en afronding voor alle schermen of alleen het geselecteerde scherm. Bewaar een concept-JSON. Het JSON is geen ondersteund designmanifest of installatiebestand.
-Optioneel: exporteer de bestaande Homey-catalogus en open deze in het concept voor een overzicht van mogelijke apparaten per scherm.
+![Overzicht van de vaste NSPanel-schermen](mockups/personal-panel-overview.png)
 
-In Homey verschijnt **Mijn paneel** bij de bestaande paneelinstellingen. De thermostaat- en centrale muziekkeuze wijzigen de bestaande configuratie pas na Opslaan. Selecteer daarnaast de woonkamerzone, klimaatthermostaten, airco's, lampen/lichtgroepen en rolluiken. Deze selectie wordt per paneel opgeslagen en bij een nieuwe selectie tegen Homey-metadata gecontroleerd. De Designer toont bij import de gekozen apparaten, zonder eigen dubbele selectie. De oude tabs blijven voor de herstelbare alpha beschikbaar.
+## Schermen
 
-## Hardware en protocol
-Het 480 × 320 ontwerp houdt de rechter 26 pixels vrij (zichtbaar gebied 0..453). Gebruik bij uitwerking de bestaande transportarchitectuur, app-ID en renderer. Het concept introduceert geen eigen Homey-acties of firmware; de afzonderlijke native hoofdthermostaatvariant gebruikt de bestaande Homey-actie voor de doeltemperatuur.
-De oorspronkelijke pagina's zijn home (1), moods (2), climate (3), calendar, notification, screensaver, media en timer. Bestaande climate target- en room-componenten en de media-pagina kunnen worden hergebruikt. Een nieuwe navigatiestructuur, selecteerbare zone- en rolluiklijsten, detailpagina's en herbruikbare lichtpagina's vereisen een gecompileerde, gematchte TFT/runtime-variant; een grafische kaart alleen is niet voldoende.
-Geen onbedoelde actie bij schermwisseling of ontwaken; geen warmteclaim op basis van alleen setpoint; geen rolluikpositie zonder terugmelding.
-Behoud de oorspronkelijke pagina's voor legacy en rollback totdat de firmware- en TFT-variant bewezen is.
+- **Screensaver**: de bestaande klok met datum, of een donker scherm via de bestaande screensaverinstellingen.
+- **Woonkamer**: centrale woningthermostaat met gemeten en ingestelde temperatuur. Onderaan staan vaste knoppen voor Klimaat, Licht, Rolluiken en Muziek.
+- **Klimaat**: Sonoff TRV-radiatorknoppen, andere thermostaten en airco's staan samen in één lijst, geordend op Homey-ruimte. De kaart vermeldt altijd of het om een radiator of airco gaat.
+- **Verlichting**: geselecteerde lampen en lichtgroepen, met aan/uit en dimmen wanneer de Homey-capabilities dit ondersteunen. Apparaten in de gekozen woonkamerzone staan vooraan.
+- **Rolluiken**: geselecteerde Somfy TaHoma-rolluiken of andere compatibele Homey-rolluiken. De runtime gebruikt `windowcoverings_state` en ondersteunt als alternatief een schrijfbare `windowcoverings_set`-positie.
+- **Muziek**: de bestaande Homey-mediapagina en geselecteerde centrale speler, waaronder Spotify via een compatibele Homey-mediaspeler.
 
-## Eerste fysieke test
-Gebruik eerst de gepubliceerde v0.3.0-alpha en de bestaande **Paneel voorbereiden**-assistent. Deze kan firmware configureren, bouwen en begeleid installeren via ESPHome; bevestig de fysieke veiligheid en het herstelpad. Installeer de Homey-app met de bestaande instructies en koppel het paneel. Gebruik daarna de bestaande TFT-installatiecontrole. Zie [hardwaretest](hardware-test-nl.md).
-Er is nog geen bewezen one-click-installatie vanuit een ongeopend paneel. Geen automatische flash vanaf het concept.
+De persoonlijke TFT gebruikt de bestaande pagina-ID's. `moods` is intern de lichtpagina en `calendar` de rolluikpagina. De oorspronkelijke HMI, firmware en herstel-TFT worden niet overschreven.
 
-## Afzonderlijke native hoofdthermostaat (ontwikkeltest)
+## Oranje bij actieve verwarming
 
-De builder maakt een nieuwe variant uit de oorspronkelijke HMI, niet uit de actieve werkruimte. Alleen pagina home en haar twee achtergrondresources wijzigen; de oude ID's en de bestaande klimaat- en mediapagina blijven behouden. De nieuwe woningthermostaat krijgt echte plus/min-bediening via Homey en geen optimistische waarde of afgeleide warmtevraag. Een native handshake en wisselende token blokkeren oude aanrakingen. Alleen leesbare en schrijfbare doeltemperatuur met expliciete grenzen en stap is bedienbaar.
+Kies in Homey onder **Mijn paneel > Verwarming actief** een expliciet leesbaar boolean-signaal, bijvoorbeeld de warmtevraag van de ketel of een passend virtueel apparaat. Alleen de waarde `true` maakt het volledige hoofdscherm oranje. De runtime leidt actieve verwarming niet af uit het temperatuurverschil of de ingestelde temperatuur.
 
-Bouw na de lokale software-installatie vanuit de repo:
+Zonder gekozen of beschikbaar signaal blijft het normale donkere scherm zichtbaar. Dit voorkomt dat de interface ten onrechte verwarming toont terwijl alleen een hogere doeltemperatuur is ingesteld.
 
-    .venv\Scripts\python.exe designer\build_personal_home.py
+## Homey-configuratie
 
-Optioneel met opgeslagen stijlconcept:
+De configuratie wordt per NSPanel opgeslagen:
 
-    .venv\Scripts\python.exe designer\build_personal_home.py --style "nspanel-ontwerpconcept.json"
+1. Kies de centrale woningthermostaat en het verwarmingssignaal.
+2. Kies de Homey-zone die als woonkamer geldt.
+3. Selecteer thermostaten en Sonoff TRV's onder Klimaat.
+4. Selecteer de Mitsubishi Heavy Industries-airco's onder Klimaat > airco's. De koppeling is capability-gestuurd en gebruikt alleen functies die het gekozen Homey-apparaat werkelijk aanbiedt.
+5. Selecteer lampen, lichtgroepen en Somfy TaHoma-rolluiken.
+6. Kies één centrale mediaspeler.
 
-Uitvoer: `.designer/personal-home-build/`, inclusief HMI, TFT, SHA256-manifest en achtergrond. Alleen de vormgeving van home wordt toegepast. Dit is een aparte ontwikkelvariant, niet de bestaande Studio-bundel. Klimaat en Muziek verwijzen voor nu naar de oorspronkelijke pagina's. Licht, Rolluiken, zone- en aircodetails blijven bewust buiten deze native variant totdat hun daadwerkelijke protocol werkt.
+Nieuwe keuzes worden tegen actuele Homey-metadata gecontroleerd. Verwijderde of tijdelijk onbereikbare bestaande apparaten worden niet stilzwijgend aan een ander apparaat gekoppeld.
 
-Nog niet fysiek geverifieerd. Gebruik v0.3.0-alpha eerst als herstelbare basis. Flash of upload deze variant niet zonder passende bijgewerkte Homey-app, fysieke veiligheidscontrole en terugvalplan. De bestaande automatische bundel/installatiewizard biedt deze variant nog niet aan; geen omweg via een verkeerd manifest.
+## Veiligheid van bediening
 
-## Nog nodig voor de woningversie
-- Homey als enige bron van live status, device IDs en acties, inclusief betrouwbare capability-metadata en zone-ID's.
-- Native TFT-pagina's en touch-protocol met passende runtime handlers; selectie per zone/apparaat, geen stale actions na paginaovergang.
-- Stijl-export koppelen aan daadwerkelijk artwork, componentgeometrie, touchzones en bundle-validatie.
-- MHI: officiële Smart M-Air fabrikant-app is niet vanzelf een Homey-koppeling. De Homey Store toont een MHI infrarood-app; een lokale Airco Bridge vereist aparte installatie. Geen nieuwe MHI-client. Kies pas na verificatie van de bedoelde officiële Homey-integratie en echte capabilities.
-- Spotify via bestaande Homey media-koppeling en Somfy via de gebruikte Homey-integratie; exacte functies en stand terugmelding testen.
-- Live hardware, Windows, Homey, roundtrip, veilige hersteltest en CI/review. PR38 blijft buiten scope.
+Elke pagina gebruikt een wisselende sessietoken. Een aanraking van een vorig scherm of een oude configuratie kan daardoor geen ander apparaat bedienen. Numerieke waarden worden gecontroleerd op minimum, maximum en stapgrootte. Enumcommando's worden alleen verstuurd wanneer het apparaat die exacte waarde aanbiedt.
+
+Rolluikpositie wordt alleen getoond wanneer Homey een actuele waarde teruggeeft. Het scherm claimt geen bekende positie op basis van alleen een eerder verstuurd commando.
+
+## Bouwen en testen
+
+Na de lokale software-installatie:
+
+```text
+.venv\Scripts\python.exe designer\build_personal_home.py
+```
+
+Uitvoer staat in `.designer/personal-home-build/` en bevat:
+
+- `nspanel_personal_home.HMI`
+- `nspanel_personal_home.tft`
+- SHA256-manifest met variant `personal-home-v2`
+- mockups van alle vaste schermen
+
+De builder compileert de echte HMI en TFT en verandert de bronbestanden niet. De variant is nog niet opgenomen in de normale Studio-installatiebundel. Installeer hem pas na de bestaande A/B/C-baseline, een fysieke veiligheidscontrole en een getest herstelpad.
+
+## Nog fysiek controleren
+
+- Eerste flash, koppeling en herstel op een echt Sonoff NSPanel EU.
+- Aanraakzones, leesbaarheid en snelheid van alle vaste pagina's.
+- Oranje achtergrond, tekstcrops en terugschakelen wanneer de warmtevraag stopt.
+- Werkelijke capabilities van de gekozen Sonoff TRV's, MHI-app en Somfy TaHoma-apparaten.
+- Screensaver op 0% helderheid en betrouwbaar ontwaken bij de eerste aanraking.
+- Installatie en update op Windows zonder ontwikkelcommando's.

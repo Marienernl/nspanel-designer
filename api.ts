@@ -39,6 +39,7 @@ async function listDevices(homey: any): Promise<Record<string, unknown>> {
         zoneName: zones[d.zone]?.name ?? '',
         zoneId: typeof d.zone === 'string' ? d.zone : '',
         driverId: d.driverId,
+        class: typeof d.class === 'string' ? d.class : '',
         iconUrl: d.iconObj?.url ?? null,
         capabilities: d.capabilities ?? [],
         capabilitiesObj: Object.fromEntries(Object.entries(d.capabilitiesObj ?? {})

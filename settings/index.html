@@ -84,8 +84,9 @@
 
     <section data-tab="personal">
       <h2>Mijn paneel</h2>
-      <p class="hint">Selecteer de apparaten voor je NSPanel. De thermostaat- en muziekkeuze gebruiken de bestaande instellingen. De andere selecties worden per paneel opgeslagen; de nieuwe TFT-schermen zijn nog niet beschikbaar.</p>
+      <p class="hint">Selecteer de apparaten voor je vaste woninginterface. Klimaat groepeert radiatorknoppen en airco's per Homey-ruimte.</p>
       <fieldset class="homey-form-fieldset"><legend class="homey-form-legend">Woonkamerthermostaat</legend><select id="personal-thermostat" class="homey-form-select"></select></fieldset>
+      <fieldset class="homey-form-fieldset"><legend class="homey-form-legend">Verwarming actief</legend><select id="personal-heating" class="homey-form-select"></select><p class="hint">Kies een betrouwbaar boolean-signaal uit Homey. Alleen als dit signaal aan staat, wordt het hoofdscherm oranje.</p></fieldset>
       <fieldset class="homey-form-fieldset"><legend class="homey-form-legend">Centrale muziekbron</legend><select id="personal-media" class="homey-form-select"></select><p class="hint">Een nieuwe keuze vervangt de bestaande lijst van mediaspelers. Opslaan onderaan past de wijziging toe.</p></fieldset>
       <fieldset class="homey-form-fieldset"><legend class="homey-form-legend">Woonkamer voor verlichting</legend><select id="personal-zone" class="homey-form-select"></select><p class="hint">Deze zone opent als eerste op het nieuwe lichtscherm.</p></fieldset>
       <div id="personal-candidates"></div>
@@ -524,6 +525,19 @@
       }
       const profile = cfg.personal || panel.emptyProfile();
       const update = patch => { cfg.personal = {...(cfg.personal || panel.emptyProfile()), ...patch}; };
+      const heating = $('personal-heating');
+      heating.replaceChildren(new Option('Geen betrouwbaar signaal gekozen',''));
+      for(const d of Object.values(devices).sort((a,b)=>(a.zoneName+a.name).localeCompare(b.zoneName+b.name,'nl'))){
+        for(const [cap,meta] of Object.entries(d.capabilitiesObj||{})){
+          if(meta.type!=='boolean'||meta.getable!==true)continue;
+          const value=JSON.stringify([d.id,cap]);
+          heating.add(new Option([d.zoneName,d.name,meta.title||cap].filter(Boolean).join(' · '),value));
+        }
+      }
+      const heatValue=profile.heating?JSON.stringify([profile.heating.deviceId,profile.heating.capability]):'';
+      if(heatValue&&![...heating.options].some(o=>o.value===heatValue))heating.add(new Option('Bestaand signaal niet beschikbaar',heatValue));
+      heating.value=heatValue;
+      heating.onchange=()=>{const pair=heating.value?JSON.parse(heating.value):null;update({heating:pair?{deviceId:pair[0],capability:pair[1]}:null});};
       const zone = $('personal-zone');
       zone.replaceChildren(new Option('Kies de woonkamerzone', ''));
       const zones = new Map(Object.values(devices).filter(d=>d.zoneId&&d.zoneName).map(d=>[d.zoneId,d.zoneName]));
@@ -533,7 +547,7 @@
       zone.onchange=()=>update({livingZoneId:zone.value||null});
       const root = $('personal-candidates');
       root.replaceChildren();
-      for (const [key,label] of [['climate','Klimaat · thermostaten'],['airco','Airco · controleer MHI-app'],['lights','Verlichting · kies alleen lampen of lichtgroepen'],['shutters','Rolluiken']]) {
+      for (const [key,label] of [['climate','Klimaat · Sonoff TRV en andere thermostaten'],['airco','Klimaat · airco's'],['lights','Verlichting · kies alleen lampen of lichtgroepen'],['shutters','Rolluiken · Somfy TaHoma of vergelijkbaar']]) {
         const group=document.createElement('fieldset');
         group.className='homey-form-fieldset';
         const legend=document.createElement('legend');legend.className='homey-form-legend';legend.textContent=label;group.append(legend);

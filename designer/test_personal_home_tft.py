@@ -44,12 +44,20 @@ class PersonalHomeTest(unittest.TestCase):
                     self.assertLessEqual(a["y"]+a["h"],320)
             script=(rebuilt/page_nx_path("home")).read_text(encoding="utf-8")
             for marker in ("home,personal_ready,","home,personal_plus,","home,personal_minus,","zz_pkey.val=0",
-                           "tsw nav_timer,0","vis tmr,0","page media","page climate"):
+                           "tsw nav_timer,0","vis tmr,0","page media","page climate","page moods","page calendar"):
                 self.assertIn(marker,script)
             for p in rebuilt.rglob("*.nx"):
                 rel=p.relative_to(rebuilt)
-                if rel!=Path(page_nx_path("home")):
+                if rel not in {Path(page_nx_path(n)) for n in ("home","climate","moods","calendar")}:
                     self.assertEqual(digest(p.read_bytes()),files[rel],str(rel))
+            for page in ("climate","moods","calendar"):
+                page_script=(rebuilt/page_nx_path(page)).read_text(encoding="utf-8")
+                self.assertIn(f"{page},personal_ready,",page_script)
+                self.assertIn(f"{page},personal_next,",page_script)
+                names={i["name"] for i in d.state(page)["items"]}
+                self.assertTrue({"p_group","p_count","p_name","p_state","zz_pkey","zz_ptmp"} <= names)
+            for mockup in ("home","home-heating","climate","lights","shutters","music","screensaver"):
+                self.assertTrue((out/f"mockup-{mockup}.png").is_file())
             print("Native personal home compiled, old page/component IDs and unrelated events retained.")
 
 

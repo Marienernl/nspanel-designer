@@ -2,8 +2,11 @@ import { randomInt } from 'crypto';
 import type { HomeyActions, ThermostatTarget } from '../actions/ActionRunner';
 import type { UiEvent } from '../panel/uiEvents';
 import { formatNumber, Lang } from '../i18n';
+import type { CapabilityRef } from '../config';
 
-export const PERSONAL_HOME_KEYS = ['home.p_target.txt','home.p_current.txt','home.p_status.txt','home.zz_pkey.val'];
+export const PERSONAL_HOME_KEYS = ['home.pic','home.time.picc','home.p_target.picc','home.p_current.picc','home.p_status.picc',
+  'home.p_target.txt','home.p_current.txt','home.p_status.txt','home.zz_pkey.val'];
+export const PERSONAL_HOME_PICS = { normal:49, heating:56 } as const;
 const number = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) ? v : null;
 const valid = (t: ThermostatTarget): boolean => t.min >= 0 && t.max <= 50 && t.max >= t.min && t.step >= .1
   && [t.min,t.max,t.step].every(n=>Number.isFinite(n)&&Math.abs(n*10-Math.round(n*10))<.00001);
@@ -18,6 +21,7 @@ export class HomeThermostat {
   private token = 0;
   private sequence = 0;
   private id: string | null = null;
+  private heating: CapabilityRef | null = null;
   private info: ThermostatTarget | null = null;
   private busy = false;
 
@@ -27,8 +31,8 @@ export class HomeThermostat {
     this.sequence=this.sequence===0?Math.max(1,Math.min(999999999,Math.floor(this.makeToken())||1)):this.sequence===999999999?1:this.sequence+1;
     this.token=this.sequence;
   }
-  configure(id:string|null):void {
-    this.id=id;this.info=null;this.token=0;
+  configure(id:string|null,heating:CapabilityRef|null=null):void {
+    this.id=id;this.heating=heating;this.info=null;this.token=0;
     if(this.known&&this.visible)this.rotate();
   }
   disconnect():void {
@@ -58,11 +62,14 @@ export class HomeThermostat {
     const raw=id?values.get(id+':target_temperature'):null;
     const measured=id?number(values.get(id+':measure_temperature')):null;
     const target=this.target(raw);
+    const active=this.heating?values.get(this.heating.deviceId+':'+this.heating.capability)===true:false;
+    const picture=String(active?PERSONAL_HOME_PICS.heating:PERSONAL_HOME_PICS.normal);
     const deg=(n:number)=>formatNumber(n,1,lang)+'°';
     return {
+      'home.pic': picture,'home.time.picc':picture,'home.p_target.picc':picture,'home.p_current.picc':picture,'home.p_status.picc':picture,
       'home.p_target.txt': target===null?' ':deg(target),
       'home.p_current.txt': measured===null?' ':deg(measured),
-      'home.p_status.txt': !id?(nl?'Kies thermostaat':'Choose thermostat'):target===null?(nl?'Niet beschikbaar':'Unavailable'):' ',
+      'home.p_status.txt': active?(nl?'Verwarming actief':'Heating active'):!id?(nl?'Kies thermostaat':'Choose thermostat'):target===null?(nl?'Niet beschikbaar':'Unavailable'):' ',
       'home.zz_pkey.val': this.visible&&target!==null?String(this.token):'0',
     };
   }

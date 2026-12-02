@@ -18,9 +18,9 @@ test('profile is per-panel, validates newly selected devices, and survives legac
   const params={deviceId:'panel'};
   const spy=spyOn(HomeyAPI,'createAppAPI').mockResolvedValue({
     zones:{getZones:async()=>({living:{name:'Woonkamer'}})},
-    devices:{getDevices:async()=>({lamp:{name:'Lamp',zone:'living',capabilities:['onoff'],capabilitiesObj:{onoff:{type:'boolean',getable:true,setable:true}}}})},
+    devices:{getDevices:async()=>({lamp:{name:'Lamp',zone:'living',capabilities:['onoff'],capabilitiesObj:{onoff:{type:'boolean',getable:true,setable:true}}},heat:{name:'Ketel',zone:'living',capabilities:['alarm_heat'],capabilitiesObj:{alarm_heat:{type:'boolean',getable:true,setable:false}}}})},
   });
-  const profile={version:1,livingZoneId:'living',climate:[],airco:[],lights:['lamp'],shutters:[]};
+  const profile={version:1,livingZoneId:'living',heating:{deviceId:'heat',capability:'alarm_heat'},climate:[],airco:[],lights:['lamp'],shutters:[]};
   const save=(body:unknown)=>api.putConfig({homey,params,body});
   try {
     expect((await save({...config,personal:profile})).personal).toEqual(profile);

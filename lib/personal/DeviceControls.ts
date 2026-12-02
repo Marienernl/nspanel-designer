@@ -4,17 +4,24 @@ import type { PersonalProfile } from '../config';
 type Meta = {type?:string;getable?:boolean;setable?:boolean;min?:number;max?:number;step?:number;values?:{id:string}[]};
 export type PersonalDevice = {name:string;zoneId?:string;zoneName?:string;capabilitiesObj?:Record<string,Meta>};
 export type Group = 'climate'|'airco'|'lights'|'shutters';
+export type PersonalRow = {id:string;device:PersonalDevice|null;group:Group};
 const allowed: Record<Group,string[]> = {
  climate:['measure_temperature','target_temperature'],
  airco:['measure_temperature','target_temperature','onoff','thermostat_mode','fan_speed'],
  lights:['onoff','dim'],
  shutters:['windowcoverings_state','windowcoverings_set'],
 };
-export function rows(profile:PersonalProfile,devices:Record<string,PersonalDevice>,group:Group){
- return profile[group].map(id=>({id,device:devices[id]??null})).sort((a,b)=>{
+export function rows(profile:PersonalProfile,devices:Record<string,PersonalDevice>,group:Group):PersonalRow[]{
+ return profile[group].map(id=>({id,device:devices[id]??null,group})).sort((a,b)=>{
  const priority=(d:PersonalDevice|null)=>group==='lights'&&profile.livingZoneId!==null&&d?.zoneId===profile.livingZoneId?0:1;
  return priority(a.device)-priority(b.device)||(a.device?.zoneName??'').localeCompare(b.device?.zoneName??'','nl');
  });
+}
+export function climateRows(profile:PersonalProfile,devices:Record<string,PersonalDevice>):PersonalRow[]{
+ return [...rows(profile,devices,'climate'),...rows(profile,devices,'airco')].sort((a,b)=>
+  (a.device?.zoneName??'').localeCompare(b.device?.zoneName??'','nl')||
+  a.group.localeCompare(b.group)||
+  (a.device?.name??a.id).localeCompare(b.device?.name??b.id,'nl'));
 }
 export function fields(device:PersonalDevice,group:Group){
  return allowed[group].flatMap(id=>{
