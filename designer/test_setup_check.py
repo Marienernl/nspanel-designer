@@ -1,5 +1,6 @@
 """Prerequisite reporting must never install software or claim live verification."""
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 from setup_check import report, command_version
 
@@ -9,7 +10,7 @@ class SetupCheckTests(unittest.TestCase):
     @patch("setup_check.package_version", return_value="1.0")
     def test_present(self, *_):
         r = report()
-        self.assertEqual(r["designerVersion"], "0.1.0-alpha")
+        self.assertEqual(r["designerVersion"], Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip())
         self.assertTrue(r["studioPrerequisitesPresent"])
         self.assertFalse(r["hardwareVerified"])
         self.assertFalse(r["homeyConnected"])
