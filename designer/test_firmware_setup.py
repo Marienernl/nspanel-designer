@@ -116,5 +116,22 @@ class FirmwareTests(unittest.TestCase):
                 fw.create_configuration(dict(body,**changes))
             self.assertFalse(path.exists())
 
+    def test_api_key_reveal(self):
+        import base64
+        import json
+        import sys
+        from types import SimpleNamespace
+        key = base64.b64encode(bytes(range(32))).decode("ascii")
+        path = self.root / "firmware/secrets.yaml"
+        path.write_text(json.dumps({"api_encryption_key":key,"wifi_password":"private","ota_password":"private"}))
+        # Test the endpoint contract independent of whether ESPHome is installed.
+        with patch.dict(sys.modules, {"yaml":SimpleNamespace(safe_load=json.loads)}):
+            with self.assertRaises(ValueError):
+                fw.reveal_api_key({"confirmed":False})
+            self.assertEqual(fw.reveal_api_key({"confirmed":True}),{"apiKey":key})
+            path.write_text(json.dumps({"api_encryption_key":"invalid"}))
+            with self.assertRaises(ValueError):
+                fw.reveal_api_key({"confirmed":True})
+
 if __name__ == "__main__":
     unittest.main()
