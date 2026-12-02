@@ -1,4 +1,4 @@
-# NSPanel Designer v0.2.0-alpha
+# NSPanel Designer v0.3.0-alpha
 
 **Prerelease voor lokale softwaretests en begeleide fysieke praktijktests.**
 Geen stabiele release, geen Homey App Store-publicatie en geen bevestigde
@@ -19,7 +19,15 @@ compatibiliteit met een werkelijk NSPanel.
 - Windows-installatiestarter, Studio-starter, installatie-assistent en
   fysiek testverslag.
 
-## Nieuw sinds v0.1.0-alpha
+## Nieuw sinds v0.2.0-alpha
+
+- Rechtstreekse publicatie van klimaatwissels na begeleide TFT-overdracht en fysieke schermcontrole; handmatige import blijft een terugvalroute.
+- Directe selectie van Homey-tegels vanuit het grafische ontwerp.
+- Functionele koppelingen kopiëren naar een vrije bestaande tegel.
+- Tegels omkeerbaar verbergen, inclusief de bijbehorende touchzones in het gegenereerde TFT.
+- Feature freeze: acht bestaande functionele tegels blijven de grens. De experimentele generator uit PR38 is niet opgenomen.
+
+## Eerdere verbeteringen sinds v0.1.0-alpha
 
 - Visuele editor blijft actief bij het bekijken van het beschermde opstartscherm; geen verlies van de demosessie.
 - Eigen decoratieve kaarten en labels dupliceren, verwijderen en wijzigingen ongedaan maken.
@@ -54,8 +62,7 @@ te installeren. De app-ID en appversie van upstream zijn bewust behouden.
 - Projectwisseling gebruikt één actieve werkruimte per lokale server.
 - Previewgegevens zijn fictief; de grafische voorbeeldmodus is geen
   live of pixel-exacte render. De opgeslagen nxwright-preview is apart.
-- Windows-starters zijn geschreven voor Windows en nog niet handmatig
-  uitgevoerd op een echte Windows-installatie.
+- De Windows-starter is eerder door een gebruiker geprobeerd; de bijgewerkte Python 3.13-installatie en volledige installatieketen zijn nog niet bevestigd.
 - Directe desktopafhankelijkheden zijn vastgelegd; geen volledig
   reproduceerbare lock van alle transitive afhankelijkheden en tools.
 
