@@ -53,7 +53,7 @@ Pas gewijzigde tegels, ruimtes en schermbeveiliging eerst toe en bewaar eventuel
 
 Homey controleert de revisie van de volledige bestaande configuratie en valideert de koppelingen opnieuw. Alleen het ontwerpmanifest wordt vervangen; onderliggende tegels, agenda, fysieke knoppen en overige instellingen blijven behouden. Een gelijktijdige wijziging wordt geweigerd. Als het ontwerp intussen in Homey is aangepast, bewaar het lokale project en laad in een nieuwe sessie eerst het actuele ontwerp.
 
-Voor wijzigingen aan de grafische indeling of het toevoegen/verwijderen van de klimaatuitbreiding gebruik je **Installeren**. Studio kan niet zelfstandig controleren welk TFT-bestand daadwerkelijk op het paneel staat. Publicatie bevestigt opslag in Homey, niet de werking op een fysiek paneel. De handmatige import blijft beschikbaar.
+Voor wijzigingen aan de grafische indeling of het toevoegen/verwijderen van de klimaatuitbreiding gebruik je **Installeren**. Na de bevestigde TFT-overdracht kun je ook de gewijzigde klimaatvariant rechtstreeks publiceren. De bevestiging geldt voor het exacte ontwerp in dezelfde Studio-sessie.  Studio kan niet zelfstandig controleren welk TFT-bestand daadwerkelijk op het paneel staat. Publicatie bevestigt opslag in Homey, niet de werking op een fysiek paneel. De handmatige import blijft beschikbaar.
 
 ### Terugvalroute: handmatige uitwisseling (alleen indien nodig)
 
