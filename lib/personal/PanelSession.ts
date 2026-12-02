@@ -18,7 +18,7 @@ export class PanelSession {
  this.profile=profile;this.devices=devices;this.index=0;this.rotate();
  }
  private rotate(){this.token=this.visible&&this.known?randomInt(1,1000000000):0;}
- setPage(page:string){this.visible=page==='moods';this.rotate();}
+ setPage(page:string){const visible=page==='moods';if(visible===this.visible)return;this.visible=visible;this.rotate();}
  disconnect(){this.visible=false;this.known=false;this.token=0;}
  private list(){return this.profile?rows(this.profile,this.devices,this.group):[];}
  props(values:ReadonlyMap<string,unknown>):Record<string,string>{
@@ -39,6 +39,13 @@ export class PanelSession {
  let cap:string,value:unknown;
  if(action==='toggle'){cap='onoff';const old=homey.getCapability(row.id,cap);if(typeof old!=='boolean')return true;value=!old;}
  else if(['up','down','idle'].includes(action)){cap='windowcoverings_state';value=action;}
+ else if(['plus','minus'].includes(action)){
+ cap=this.group==='lights'?'dim':'target_temperature';
+ const m=row.device.capabilitiesObj?.[cap],old=homey.getCapability(row.id,cap);
+ if(typeof old!=='number'||!m||typeof m.min!=='number'||typeof m.max!=='number'||typeof m.step!=='number'||m.step<=0)return true;
+ const step=m.step;const index=Math.round((old-m.min)/step)+(action==='plus'?1:-1);
+ value=Math.round(Math.max(m.min,Math.min(m.max,m.min+index*step))*1000000)/1000000;
+ }
  else return true;
  this.busy=true;
  try{await writeSelected(this.profile,this.devices,this.group,row.id,cap,value,homey);}
