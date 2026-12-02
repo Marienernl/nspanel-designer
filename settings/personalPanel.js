@@ -31,8 +31,8 @@
   }
   function candidates(devices,role){
     if(!['thermostat','airco','light','media','shutter'].includes(role))return [];
-    return Object.entries(devices||{}).filter(([id,d])=>d&&typeof d.name==='string'&&d.driverId!=='nspanel'&&roles(d).includes(role))
-      .map(([id,d])=>({id,name:d.name,zone:typeof d.zoneName==='string'?d.zoneName:'',role}))
+    return Object.entries(devices||{}).filter(([id,d])=>d&&typeof d.name==='string'&&d.driverId!=='nspanel'&&!String(d.driverId).endsWith(':nspanel')&&roles(d).includes(role))
+      .map(([id,d])=>({id,name:d.name,zone:typeof d.zoneName==='string'?d.zoneName:'',zoneId:typeof d.zoneId==='string'?d.zoneId:'',role}))
       .sort((a,b)=>a.zone.localeCompare(b.zone,'nl')||a.name.localeCompare(b.name,'nl')||a.id.localeCompare(b.id));
   }
   function controls(d,role){
@@ -50,5 +50,41 @@
     }
     return result;
   }
-  return Object.freeze({screens,candidates,controls});
+  // A bounded, per-panel profile. The main thermostat and central player remain
+  // in the existing home/media config; this contains only the additional choices.
+  const groups=Object.freeze({climate:'thermostat',airco:'airco',lights:'light',shutters:'shutter'});
+  const MAX_DEVICES=32;
+  const validId=id=>typeof id==='string'&&id.length>0&&id.length<=200&&id.trim()===id&&!/[\x00-\x1f\x7f]/.test(id)&&!['__proto__','constructor','prototype'].includes(id);
+  function parseProfile(raw){
+    if(raw===null)return null;
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1)throw Error('Ongeldige paneelindeling');
+    if(Object.keys(raw).some(k=>!['version','livingZoneId',...Object.keys(groups)].includes(k)))throw Error('Onbekende instelling in paneelindeling');
+    if(raw.livingZoneId!==null&&!validId(raw.livingZoneId))throw Error('Ongeldige woonkamerzone');
+    const result={version:1,livingZoneId:raw.livingZoneId};
+    for(const key of Object.keys(groups)){
+      const ids=raw[key];
+      if(!Array.isArray(ids)||ids.length>MAX_DEVICES||!ids.every(validId)||new Set(ids).size!==ids.length)throw Error('Ongeldige apparaatselectie: '+key);
+      result[key]=[...ids];
+    }
+    return result;
+  }
+  function emptyProfile(){return {version:1,livingZoneId:null,climate:[],airco:[],lights:[],shutters:[]};}
+  function validateProfile(raw,devices,previous=null){
+    const p=parseProfile(raw);if(!p)return null;
+    const old=previous?parseProfile(previous):emptyProfile();
+    // Existing missing devices can be retained or removed, never silently remapped.
+    for(const [key,role] of Object.entries(groups)){
+      const available=new Set(candidates(devices,role).map(d=>d.id));
+      for(const id of p[key])if(!old[key].includes(id)&&!available.has(id))throw Error('Apparaat niet beschikbaar voor '+key+': '+id);
+    }
+    if(p.livingZoneId!==null&&p.livingZoneId!==old.livingZoneId&&!Object.values(devices||{}).some(d=>d?.zoneId===p.livingZoneId))throw Error('Woonkamerzone niet beschikbaar');
+    return p;
+  }
+  function selectedDevices(profile,devices,key){
+    const p=parseProfile(profile);
+    if(!p||!Object.hasOwnProperty.call(groups,key))return [];
+    const byId=new Map(candidates(devices,groups[key]).map(d=>[d.id,d]));
+    return p[key].map(id=>byId.get(id)||{id,name:'Niet beschikbaar',zone:'',zoneId:'',role:groups[key],unavailable:true});
+  }
+  return Object.freeze({screens,candidates,controls,groups,MAX_DEVICES,parseProfile,emptyProfile,validateProfile,selectedDevices});
 });
