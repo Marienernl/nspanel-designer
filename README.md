@@ -26,11 +26,11 @@ Studio runs locally in your browser at [http://127.0.0.1:8765/studio](http://127
 
 | Feature | Description |
 | --- | --- |
-| Visual Studio | Move and resize existing Nextion components and artwork layers, with alignment guides, undo/redo and an EU safe-area guide. |
+| Visual Studio | Edit artwork and linked touchzones together; add, duplicate and delete decorative cards and labels. Studio generates the display images from the design. |
 | Homey components | Configure the eight existing Moods tiles with device values, switches, Flows, stateless buttons, fixed numeric values and enum choices. |
 | Climate | Configure up to eight thermostats on the existing climate page, using the optional room-aware TFT. |
 | Screensaver | Configure clock and date, brightness, timeout, dark screen or disabled mode using the original screen settings. |
-| Preview | Explore the existing screens with simulated values and preview the saved Nextion source. |
+| Preview | Preview generated artwork from the current draft with simulated Homey values, including the protected boot screen, without changing saved files. |
 | Guided installation | Prepare local Wi-Fi credentials, compile and install firmware, discover ESPHome devices and transfer a matching TFT with explicit checks. |
 | Projects and export | Save local project copies, build HMI/TFT files, export validated manifests and prepare installation ZIPs. |
 
