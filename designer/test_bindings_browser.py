@@ -15,8 +15,8 @@ catalog_devices = {
                    "measure_temperature":{"title":"Temperature","type":"number","units":"°C"},
                    "target_temperature":{"title":"Target","type":"number","units":"°C","setable":True,"min":5,"max":30,"step":0.5}}},
     "bed": {"id":"bed","name":"Sonoff TRV","zoneName":"Bedroom","driverId":"trv","capabilities":["measure_temperature","target_temperature","alarm_heat"],"capabilitiesObj":{"measure_temperature":{"title":"Temperature","type":"number","units":"°C"},"target_temperature":{"title":"Target","type":"number","units":"°C","setable":True,"min":7,"max":25,"step":1},"alarm_heat":{"title":"Heat demand","type":"boolean"}}},
-    "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","driverId":"light","capabilities":["onoff","dim","mode","pulse"],"capabilitiesObj":{
-        "onoff":{"title":"Switch","type":"boolean","units":"","setable":True},"dim":{"title":"Dim","type":"number","units":"","getable":True,"setable":True,"min":0,"max":1,"step":0.05,"uiComponent":"slider"},
+    "lamp": {"id":"lamp","name":"Hue","zoneName":"Kitchen","zoneId":"kitchen","driverId":"light","capabilities":["onoff","dim","mode","pulse"],"capabilitiesObj":{
+        "onoff":{"title":"Switch","type":"boolean","units":"","getable":True,"setable":True},"dim":{"title":"Dim","type":"number","units":"","getable":True,"setable":True,"min":0,"max":1,"step":0.05,"uiComponent":"slider"},
         "mode":{"title":"Mode","type":"enum","getable":True,"setable":True,"uiComponent":"picker","values":[{"id":"eco","title":"Eco"},{"id":"comfort","title":"Comfort"}]},
         "pulse":{"title":"Pulse","type":"boolean","getable":False,"setable":True,"uiComponent":"button"}}}
 }
@@ -90,6 +90,15 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e: errors.append(str(e)))
     settings.goto(origin+"/settings/")
     settings.locator("#form").wait_for()
+    settings.locator('nav button[data-tab=personal]').click()
+    settings.locator("#personal-zone").select_option("kitchen")
+    settings.get_by_label("Kitchen · Hue",exact=True).check()
+    settings.locator("#save").click()
+    saved=settings.evaluate("window.savedConfig")
+    assert saved["personal"]["lights"]==["lamp"] and saved["personal"]["livingZoneId"]=="kitchen"
+    settings.locator('nav button[data-tab=home]').click()
+    settings.locator('nav button[data-tab=personal]').click()
+    assert settings.get_by_label("Kitchen · Hue",exact=True).is_checked()
     settings.locator('nav button[data-tab=moods]').click()
     settings.locator("#export-catalog").click()
     raw=settings.locator("#binding-data").input_value()
