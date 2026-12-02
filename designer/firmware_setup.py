@@ -34,13 +34,13 @@ def report():
 
 
 class FirmwareBuild:
-    """Compile the existing firmware locally, never upload or expose compiler logs."""
+    """Compile and upload locally; never expose compiler logs or credentials."""
     def __init__(self, base_work):
         self.base_work = Path(base_work)
         self.process = None
         self.fingerprint = None
         self.operation = "compile"
-        self.verified = False
+        self.outcome = None
         self.marker = self.base_work / "firmware-build-pending"
 
     def active(self):
@@ -60,13 +60,14 @@ class FirmwareBuild:
     def start(self):
         import subprocess
         import sys
+        self.status()
         if self.active() or self.marker.exists():
             raise ValueError("Er loopt al een build of een eerdere build is onderbroken.")
         if not version("esphome"):
             raise ValueError("Installeer ESPHome eerst in dezelfde Python-omgeving als Studio.")
         self.fingerprint = self.source_fingerprint()
         self.operation = "compile"
-        self.verified = False
+        self.outcome = None
         self.base_work.mkdir(parents=True, exist_ok=True)
         with self.marker.open("x", encoding="utf-8") as marker:
             marker.write("pending")
@@ -76,6 +77,7 @@ class FirmwareBuild:
                 cwd=ROOT / "firmware", stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
+            self.process = None
             self.marker.unlink(missing_ok=True)
             raise ValueError("ESPHome kon niet worden gestart.") from None
         return self.status()
@@ -88,7 +90,7 @@ class FirmwareBuild:
                 state = "installing" if self.operation == "upload" else "compiling"
             else:
                 if self.operation == "upload":
-                    return {"state": "verified" if self.verified else ("verify_firmware" if code == 0 else "recovery_required"), "active": False, "hardwareVerified": False}
+                    return {"state": self.outcome or ("verify_firmware" if code == 0 else "recovery_required"), "active": False, "hardwareVerified": False}
                 self.marker.unlink(missing_ok=True)
                 if code != 0:
                     state = "failed"
@@ -99,11 +101,15 @@ class FirmwareBuild:
                         state = "source_changed"
         elif self.marker.exists():
             state = "interrupted"
+            return {"state": state, "active": False, "hardwareVerified": False,
+                    "interruptedUpload": self.marker.read_text(encoding="utf-8") != "pending"}
         return {"state": state, "active": state in ("compiling", "installing"), "hardwareVerified": False}
 
-    def acknowledge_interrupted(self):
+    def acknowledge_interrupted(self, recovery_confirmed=False):
         if self.process is not None or not self.marker.exists():
             raise ValueError("Er is geen onderbroken build om te bevestigen.")
+        if self.marker.read_text(encoding="utf-8") != "pending" and recovery_confirmed is not True:
+            raise ValueError("Bevestig ook dat het paneel veilig is hersteld.")
         self.marker.unlink()
         return self.status()
 
@@ -135,7 +141,7 @@ class FirmwareBuild:
         with self.marker.open("x", encoding="utf-8") as marker:
             marker.write("upload")
         self.operation = "upload"
-        self.verified = False
+        self.outcome = None
         self.process = None
         try:
             self.process = subprocess.Popen(
@@ -152,6 +158,6 @@ class FirmwareBuild:
             raise ValueError("Controleer eerst de gestopte installatie en het fysieke paneel.")
         if state == "recovery_required" and outcome != "recovered":
             raise ValueError("Volg eerst de herstelprocedure.")
-        self.verified = True
+        self.outcome = "verified" if outcome == "checked" else "recovered"
         self.marker.unlink(missing_ok=True)
         return self.status()
