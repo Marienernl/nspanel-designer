@@ -70,7 +70,7 @@ export class HomeThermostat {
     if(ev.type!=='touch'||ev.page!=='home'||!['personal_ready','personal_plus','personal_minus'].includes(ev.action))return null;
     const wasKnown=this.known;
     this.known=true;
-    if(this.visible&&!this.token)this.rotate();
+    if(this.visible&&(ev.action==='personal_ready'||!this.token))this.rotate();
     // A first touch after reconnect can recover the handshake, never write.
     if(ev.action==='personal_ready'||!wasKnown||!this.visible||!this.token||ev.component!==String(this.token)||this.busy)return {refresh:true};
     const t=this.info,id=this.id;
