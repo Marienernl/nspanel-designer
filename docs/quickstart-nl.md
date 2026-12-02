@@ -1,4 +1,4 @@
-# NSPanel Designer v0.1.0-alpha: snelstart
+# NSPanel Designer v0.2.0-alpha: snelstart
 
 **Testversie voor de originele Sonoff NSPanel EU (480 × 320).**
 De lokale software kan zonder paneel worden gebruikt. Fysieke compatibiliteit,
@@ -7,7 +7,7 @@ Niet bedoeld voor productiegebruik of onbeheerde installatie.
 
 ## 1. Download en start
 
-Gebruik na publicatie de bron-ZIP van de GitHub-prerelease v0.1.0-alpha.
+Gebruik na publicatie de bron-ZIP van de GitHub-prerelease v0.2.0-alpha.
 Een CI-bronpakket is een testmomentopname; controleer SOURCE-COMMIT.txt
 en SHA256SUMS.txt als deze bij het pakket zijn geleverd. Het pakket bevat
 broncode en bestaande beeldbestanden, geen voorgeconfigureerde app,
@@ -18,12 +18,11 @@ Pak het ZIP-bestand uit in een eigen map. Installeer eerst Git, Python
 Open in de uitgepakte map:
 
 1. `designer/setup-windows.cmd`: bevestig met J om de lokale
-   designerpakketten en Chromium te installeren. Internet is nodig.
+   designerpakketten en Chromium te installeren. Kies ook ESPHome als je firmware wilt installeren. Internet is nodig.
 2. `designer/start-windows.cmd`: start de lokale Studio.
 3. Als de browser niet automatisch opent, ga naar http://127.0.0.1:8765/studio.
 
-De titelbalk toont v0.1.0-alpha. Klik op Installatiehulp voor de lokale
-softwarecontrole. Bij een installatieprobleem: volg de
+De titelbalk toont v0.2.0-alpha. Klik op Aan de slag voor de lokale softwarecontrole. Kies Paneel voorbereiden voor firmware en wifi. Bij een installatieprobleem: volg de
 [handmatige instructies](../designer/README.md).
 De desktopversie is ook op te vragen zonder geïnstalleerde designerpakketten:
 
@@ -69,7 +68,7 @@ Gebruik de installatie-assistent en [offline preflight](install-preflight-nl.md)
 voor een nieuwe ontwerp-ZIP. Alleen het manifest van een standaardontwerp
 importeren vereist niet altijd een nieuwe TFT; gewijzigde grafische
 elementen en de kameruitbreiding vereisen wel het passende TFT.
-De bestaande TFT-upload en Homey-import blijven handmatig.
+Studio ondersteunt een expliciet bevestigde TFT-overdracht en publicatie naar de bijgewerkte Homey-app. De handmatige routes blijven beschikbaar. Controleer het scherm fysiek voordat je instellingen activeert.
 
 ## 4. Rapporteer wat echt werkt
 
