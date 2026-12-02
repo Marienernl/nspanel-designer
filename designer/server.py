@@ -373,7 +373,10 @@ def serve(designer, port, open_studio=False):
                     if self.path == "/api/homey/panels":
                         return self.reply({"panels": client.panels(client.devices())})
                     if self.path == "/api/homey/publish":
-                        return self.reply(client.publish(body.get("panelId"), body.get("manifest"), body.get("revision")))
+                        from design_bundle import validate_manifest
+                        manifest = validate_manifest(body.get("manifest"))
+                        confirmed = uploader.confirmed_variant(manifest, designer.source)
+                        return self.reply(client.publish(body.get("panelId"), manifest, body.get("revision"), confirmed))
                     return self.reply(client.catalog(body.get("panelId")))
                 if self.path == "/api/artwork/preview":
                     return self.reply(get_artwork().preview(body["page"], body["revision"], body["operations"], body["variant"]), "image/png")
