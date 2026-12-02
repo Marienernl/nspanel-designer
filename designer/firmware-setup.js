@@ -7,8 +7,18 @@
  const target=()=>$("firmware-route").value==="new"?$("firmware-port").value:$("firmware-ip").value.trim();
  const checks=()=>Object.fromEntries([...document.querySelectorAll("[data-fw-check]")].map(e=>[e.dataset.fwCheck,e.checked]));
  const locked=()=>["installing","verify_firmware","recovery_required","interrupted"].includes(buildState);
+ const clearKey=()=>{$("firmware-api-key").value="";$("firmware-key-visible").hidden=true;$("firmware-key-status").textContent="";};
+ const clearCredentials=()=>{$("firmware-wifi-password").value="";clearKey();};
  function render(){
   const serial=$("firmware-route").value==="new";
+  const configured=report?.configurationPresent===true,configBusy=working||locked()||buildState==="compiling";
+  $("firmware-config-fields").hidden=!report||!serial||configured;
+  $("firmware-config-fields").inert=configBusy;
+  $("firmware-config-save").disabled=configBusy||!report?.sourcePresent||!$("firmware-ssid").value||$("firmware-wifi-password").value.length<8;
+  $("firmware-key-controls").hidden=!configured;
+  $("firmware-key-show").disabled=configBusy;
+  if(!configured)clearKey();
+  $("firmware-config-status").textContent=configured?"Lokale configuratie aanwezig. Deze wordt niet overschreven.":report&&!serial?"Kopieer de oorspronkelijke secrets.yaml naar de firmwaremap en controleer opnieuw.":"";
   $("firmware-serial").hidden=!serial;$("firmware-ota").hidden=serial;$("firmware-ip-field").hidden=serial;
   $("firmware-install").disabled=working||buildState!=="compiled"||!report||!target()||target()!==$("firmware-confirm-target").value.trim()||!Object.values(checks()).every(Boolean);
   $("firmware-install-fields").inert=working||locked();$("firmware-route").disabled=working||locked();$("firmware-port").disabled=working||locked();
@@ -21,9 +31,24 @@
   if(!report.esphome||(serial&&!report.serialAvailable)){next.textContent="Installeer ESPHome en pyserial in dezelfde lokale Python-omgeving als Studio. Controleer daarna opnieuw.";return;}
   if(!report.sourcePresent){next.textContent="De oorspronkelijke firmwarebestanden ontbreken. Herstel de bronbestanden.";return;}
   if(serial&&!$("firmware-port").value){next.textContent="Selecteer de juiste USB-adapterpoort nadat het paneel veilig is voorbereid.";return;}
-  if(!report.configurationPresent){next.textContent="Maak lokaal een secrets.yaml op basis van het meegeleverde voorbeeld. Bewaar dit bestand privé.";return;}
+  if(!report.configurationPresent){next.textContent=serial?"Maak de wifi-configuratie hierboven aan.":"Gebruik de oorspronkelijke secrets.yaml. Bewaar dit bestand privé.";return;}
   next.textContent=serial?"Software en geselecteerde poort zijn aanwezig. Volg de seriële installatiehandleiding; de hardware is nog niet gecontroleerd.":"De firmwarebestanden zijn aanwezig. Controleer bestaande firmware, OTA-wachtwoord en herstelmogelijkheid voordat je de handleiding volgt.";
  }
+ $("firmware-ssid").oninput=render;$("firmware-wifi-password").oninput=render;
+ $("firmware-config-save").onclick=async()=>{
+  if($("firmware-config-save").disabled||!confirm("Nieuwe lokale wifi-configuratie en sleutels aanmaken? Een bestaand bestand wordt niet overschreven."))return;
+  const body={route:"new",confirmed:true,ssid:$("firmware-ssid").value,password:$("firmware-wifi-password").value};
+  working=true;render();
+  try{const data=await buildRequest("configure",body);if(!data.created)throw Error("Configuratie niet aangemaakt.");report.configurationPresent=true;$("firmware-ssid").value="";}
+  catch(e){$("firmware-next").textContent=e.message;}
+  finally{body.password="";clearCredentials();working=false;render();}
+ };
+ $("firmware-key-show").onclick=async()=>{
+  if($("firmware-key-show").disabled||!confirm("De lokale ESPHome API-sleutel zichtbaar maken voor de Homey-koppeling? Deel deze alleen met je eigen Homey."))return;
+  working=true;render();try{const data=await buildRequest("api-key",{confirmed:true});$("firmware-api-key").value=data.apiKey;$("firmware-key-visible").hidden=false;}catch(e){$("firmware-key-status").textContent=e.message;}finally{working=false;render();}
+ };
+ $("firmware-key-copy").onclick=async()=>{try{await navigator.clipboard.writeText($("firmware-api-key").value);$("firmware-key-status").textContent="API-sleutel gekopieerd. Verwijder deze na gebruik uit je klembord.";}catch(e){$("firmware-api-key").select();$("firmware-key-status").textContent="Selecteer en kopieer de sleutel handmatig.";}};
+ $("firmware-key-hide").onclick=clearKey;dialog.addEventListener("close",clearCredentials);
  async function check(){
   if(working)return;working=true;report=null;render();
   $("firmware-checks").textContent="Lokale software en seriële poorten controleren…";
@@ -69,6 +94,6 @@
  $("firmware-close").onclick=()=>{if(!working&&!locked())dialog.close();};
  dialog.addEventListener("cancel",e=>{if(working||locked())e.preventDefault();});
  const resetTarget=()=>{$("firmware-confirm-target").value="";for(const el of document.querySelectorAll("[data-fw-check]"))el.checked=false;render();};
- $("firmware-route").onchange=resetTarget;$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=resetTarget;$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
+ $("firmware-route").onchange=()=>{clearCredentials();resetTarget();};$("firmware-port").onchange=resetTarget;$("firmware-ip").oninput=resetTarget;$("firmware-confirm-target").oninput=render;for(const e of document.querySelectorAll("[data-fw-check]"))e.onchange=render;$("firmware-recheck").onclick=check;
  $("firmware-homey").onclick=()=>{if(!working&&!locked()){dialog.close();window.Studio?.setWorkspace("manage");}};
 })();
