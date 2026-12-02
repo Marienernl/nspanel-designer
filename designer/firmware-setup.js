@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
  const $=id=>document.getElementById(id),dialog=$("firmware-dialog");
- let report=null,working=false,buildState="idle",pollTimer=null;
+ let report=null,working=false,buildState="idle",pollTimer=null,interruptedUpload=false;
  const token=document.querySelector('meta[name="designer-token"]').content;
  const runtime=()=>$("runtime").contentWindow?.StudioRuntime;
  const target=()=>$("firmware-route").value==="new"?$("firmware-port").value:$("firmware-ip").value.trim();
@@ -36,7 +36,7 @@
    for(const [ok,label] of [[data.esphomeCommand,"ESPHome-opdracht"],[data.serialAvailable,"Seriële poorten uitleesbaar"],[data.sourcePresent,"Firmwarebron aanwezig"],[data.configurationPresent,"Lokale secrets.yaml aanwezig"]]){
     const row=document.createElement("p");row.textContent=(ok?"✓ ":"○ ")+label;box.append(row);
    }
-   for(const p of data.ports??[])$("firmware-port").add(new Option(p.device+" · "+p.description,p.device));
+   for(const p of (data.ports??[]).filter(p=>p.usb))$("firmware-port").add(new Option(p.device+" · "+p.description,p.device));
    if(!data.ports?.length){const row=document.createElement("p");row.textContent="Geen seriële poorten gedetecteerd.";box.append(row);}
   }catch(e){$("firmware-checks").textContent=e.message;}
   finally{working=false;render();}
@@ -46,7 +46,7 @@
   const data=await response.json();if(!response.ok)throw Error(data.error||"Firmwarebuild mislukt.");return data;
  }
  function showBuild(data){
-  buildState=data.state;clearTimeout(pollTimer);
+  buildState=data.state;interruptedUpload=data.interruptedUpload===true;clearTimeout(pollTimer);
   const messages={idle:"Nog geen build gestart.",compiling:"ESPHome compileert de firmware. Er wordt niets geïnstalleerd.",compiled:"Firmware gecompileerd. Nog niet geïnstalleerd.",failed:"Compilatie mislukt. Controleer de lokale ESPHome-configuratie met de handleiding.",source_changed:"Configuratie gewijzigd tijdens of na compilatie. Bouw opnieuw.",interrupted:"Eerdere firmwarebewerking onderbroken. Controleer het proces en volg zo nodig de herstelhandleiding.",installing:"Firmware wordt geïnstalleerd. Laat de verbinding en voeding intact.",verify_firmware:"Installatieproces beëindigd. Controleer het echte paneel.",recovery_required:"Installatie mislukt. Volg de herstelhandleiding.",verified:"Fysieke controle door gebruiker bevestigd.",recovered:"Herstel door gebruiker bevestigd. Compileer opnieuw voor een nieuwe installatie."};
   $("firmware-build-state").textContent=messages[buildState]||"Onbekende buildstatus.";
   $("firmware-build-recover").hidden=buildState!=="interrupted";render();
@@ -64,7 +64,7 @@
  async function acknowledge(outcome){if(working||!confirm("Heb je het fysieke paneel en de herstelstatus gecontroleerd?"))return;working=true;render();try{showBuild(await buildRequest("install/acknowledge",{outcome}));}catch(e){$("firmware-build-state").textContent=e.message;}finally{working=false;render();}}
  $("firmware-installed").onclick=()=>acknowledge("checked");$("firmware-recovered").onclick=()=>acknowledge("recovered");
  $("firmware-build-refresh").onclick=refreshBuild;
- $("firmware-build-recover").onclick=async()=>{if(confirm("Heb je gecontroleerd dat het eerdere ESPHome-compileerproces werkelijk gestopt is?"))try{showBuild(await buildRequest("build/acknowledge",{confirmed:true}));}catch(e){$("firmware-build-state").textContent=e.message;}};
+ $("firmware-build-recover").onclick=async()=>{if(confirm(interruptedUpload?"Is het eerdere ESPHome-proces gestopt en is het paneel veilig hersteld?":"Is het eerdere ESPHome-compileerproces werkelijk gestopt?"))try{showBuild(await buildRequest("build/acknowledge",{confirmed:true,recoveryConfirmed:interruptedUpload}));}catch(e){$("firmware-build-state").textContent=e.message;}};
  $("open-firmware").onclick=()=>{if(runtime()?.isBusy()||$("setup-dialog").open||$("geometry").contentWindow?.StudioGeometry?.status().busy)return;dialog.showModal();check();refreshBuild();};
  $("firmware-close").onclick=()=>{if(!working&&!locked())dialog.close();};
  dialog.addEventListener("cancel",e=>{if(working||locked())e.preventDefault();});
