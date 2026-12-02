@@ -9,6 +9,7 @@
   <script type="text/javascript" src="preview.js"></script>
   <script type="text/javascript" src="componentLibrary.js"></script>
   <script type="text/javascript" src="designManifest.js"></script>
+  <script type="text/javascript" src="personalPanel.js"></script>
   <style>
     @font-face { font-family: 'MDI'; src: url('mdi.woff2') format('woff2'); }
     @font-face { font-family: 'HomeyIcons'; src: url('homey-icons.woff2') format('woff2'); }
@@ -73,6 +74,7 @@
 
   <div id="form" hidden>
     <nav class="tabs">
+      <button data-tab="personal">Mijn paneel (concept)</button>
       <button data-tab="home" class="active" data-i18n="settings.tabHome"></button>
       <button data-tab="moods" data-i18n="settings.tabMoods"></button>
       <button data-tab="media" data-i18n="settings.tabMedia"></button>
@@ -80,6 +82,13 @@
       <button data-tab="screen" data-i18n="settings.tabScreen"></button>
     </nav>
 
+    <section data-tab="personal">
+      <h2>Mijn paneel</h2>
+      <p class="hint">Voorbereiding van de vaste woningindeling. De thermostaat- en muziekkeuze gebruiken de bestaande paneelinstellingen. De overige apparaten zijn alleen kandidaten; de nieuwe schermbediening is nog niet beschikbaar.</p>
+      <fieldset class="homey-form-fieldset"><legend class="homey-form-legend">Woonkamerthermostaat</legend><select id="personal-thermostat" class="homey-form-select"></select></fieldset>
+      <fieldset class="homey-form-fieldset"><legend class="homey-form-legend">Centrale muziekbron</legend><select id="personal-media" class="homey-form-select"></select><p class="hint">Een nieuwe keuze vervangt de bestaande lijst van mediaspelers. Opslaan onderaan past de wijziging toe.</p></fieldset>
+      <div id="personal-candidates"></div>
+    </section>
     <section data-tab="home" class="active">
       <div class="pv-wrap"><div class="pv" id="pv-home"></div></div>
       <p class="hint" data-i18n="settings.previewHint"></p>
@@ -485,7 +494,51 @@
       el.parentElement.style.height = `${Math.round(layout.H * scale)}px`;
     }
 
+    function renderPersonal() {
+      if (!window.PersonalPanel || !cfg) return;
+      const panel = window.PersonalPanel;
+      const select = (id, role, current, onChange, filter = () => true) => {
+        const el = $(id);
+        const choices = panel.candidates(devices, role).filter(filter);
+        el.replaceChildren(new Option('Geen keuze', ''));
+        for (const d of choices) el.add(new Option([d.zone,d.name].filter(Boolean).join(' · '), d.id));
+        if (current && !choices.some(d => d.id === current)) el.add(new Option('Bestaande keuze behouden', current));
+        el.value = current || '';
+        el.onchange = () => onChange(el.value);
+      };
+      select('personal-thermostat','thermostat',cfg.home.thermostat?.deviceId,id => {
+        cfg.home.thermostat = id ? {deviceId:id} : null;
+        renderAll();
+      });
+      const selectedMedia = cfg.media.players.length === 1 ? cfg.media.players[0] : '';
+      select('personal-media','media',selectedMedia,id => {
+        if (!id) { renderPersonal(); return; }
+        cfg.media.players = [id];
+        renderAll();
+      },d => devices[d.id]?.capabilities?.includes('speaker_playing'));
+      const media = $('personal-media');
+      if (cfg.media.players.length > 1) {
+        media.add(new Option('Bestaande spelers behouden', ''));
+        media.selectedIndex = media.options.length - 1;
+      }
+      const root = $('personal-candidates');
+      root.replaceChildren();
+      for (const [role,label] of [['thermostat','Klimaat'],['airco','Airco (controleer MHI-app)'],['light','Verlichting / schakelbare apparaten'],['shutter','Rolluiken']]) {
+        const h=document.createElement('h3');h.textContent=label;root.append(h);
+        const list=document.createElement('ul');
+        const choices=panel.candidates(devices,role);
+        for(const d of choices){
+          const li=document.createElement('li');
+          li.textContent=[d.zone,d.name].filter(Boolean).join(' · ');
+          list.append(li);
+        }
+        if(!choices.length){const li=document.createElement('li');li.textContent='Geen passende apparaten gevonden';list.append(li);}
+        root.append(list);
+      }
+    }
+
     function renderAll() {
+      renderPersonal();
       $('design-state').textContent = cfg.design ? cfg.design.name + ' · ' + cfg.design.components.length + ' ' + tr('designSlots') + (cfg.design.climate ? ' · ' + cfg.design.climate.rooms.length + ' ' + tr('designRooms') : '') : tr('designLegacy');
       $('design-disable').disabled = !cfg.design;
       renderThermostat();
@@ -583,6 +636,7 @@
       document.querySelectorAll('.tabs button').forEach((b) => {
         b.onclick = () => {
           document.querySelectorAll('.tabs button, section[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === b.dataset.tab));
+          if (b.dataset.tab === 'personal') renderPersonal();
           renderPreview('home');
           renderPreview('moods');
         };

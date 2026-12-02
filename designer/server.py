@@ -191,7 +191,7 @@ class Designer:
                 "hmi": "/download/" + ORIGINAL.name, "tft": "/download/" + FIRMWARE.name}
 
 
-def serve(designer, port, open_studio=False):
+def serve(designer, port, open_studio=False, open_personal=False):
     token = secrets.token_urlsafe(24)
     artwork = None
     base_work = designer.work
@@ -234,6 +234,10 @@ def serve(designer, port, open_studio=False):
             try:
                 url = urlsplit(self.path)
                 q = parse_qs(url.query)
+                if url.path == "/personal":
+                    return self.reply((Path(__file__).parent / "personal.html").read_bytes(), "text/html; charset=utf-8")
+                if url.path == "/personal-panel.js":
+                    return self.reply((ROOT / "settings/personalPanel.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/studio":
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
                     from setup_check import VERSION
@@ -430,9 +434,10 @@ def serve(designer, port, open_studio=False):
 
     server = HTTPServer(("127.0.0.1", port), Handler)
     print(f"NSPanel Designer: http://127.0.0.1:{port} | source: {designer.source}", flush=True)
-    if open_studio:
+    if open_studio or open_personal:
         import webbrowser
-        webbrowser.open(f"http://127.0.0.1:{port}/studio")
+        page = "personal" if open_personal else "studio"
+        webbrowser.open(f"http://127.0.0.1:{port}/{page}")
     server.serve_forever()
 
 
@@ -440,6 +445,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", type=Path, default=ROOT / ".designer")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--studio", action="store_true", help="Open Studio in the default browser")
+    launch = parser.add_mutually_exclusive_group()
+    launch.add_argument("--studio", action="store_true", help="Open Studio in the default browser")
+    launch.add_argument("--personal", action="store_true", help="Open the personal panel concept in the default browser")
     args = parser.parse_args()
-    serve(Designer(args.work), args.port, args.studio)
+    serve(Designer(args.work), args.port, args.studio, args.personal)
