@@ -99,6 +99,8 @@ with sync_playwright() as pw:
     settings.locator('nav button[data-tab=home]').click()
     settings.locator('nav button[data-tab=personal]').click()
     assert settings.get_by_label("Kitchen · Hue",exact=True).is_checked()
+    # Keep the existing unsaved-import assertions independent of the preceding save.
+    settings.evaluate("window.savedConfig = null")
     settings.locator('nav button[data-tab=moods]').click()
     settings.locator("#export-catalog").click()
     raw=settings.locator("#binding-data").input_value()
