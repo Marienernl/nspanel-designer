@@ -1,4 +1,4 @@
-# NSPanel Designer v0.2.0-alpha: snelstart
+# NSPanel Designer v0.3.0-alpha: snelstart
 
 **Testversie voor de originele Sonoff NSPanel EU (480 × 320).**
 De lokale software kan zonder paneel worden gebruikt. Fysieke compatibiliteit,
@@ -7,7 +7,7 @@ Niet bedoeld voor productiegebruik of onbeheerde installatie.
 
 ## 1. Download en start
 
-Gebruik na publicatie de bron-ZIP van de GitHub-prerelease v0.2.0-alpha.
+Gebruik na publicatie de bron-ZIP van de GitHub-prerelease v0.3.0-alpha.
 Een CI-bronpakket is een testmomentopname; controleer SOURCE-COMMIT.txt
 en SHA256SUMS.txt als deze bij het pakket zijn geleverd. Het pakket bevat
 broncode en bestaande beeldbestanden, geen voorgeconfigureerde app,
@@ -22,7 +22,7 @@ Open in de uitgepakte map:
 2. `designer/start-windows.cmd`: start de lokale Studio.
 3. Als de browser niet automatisch opent, ga naar http://127.0.0.1:8765/studio.
 
-De titelbalk toont v0.2.0-alpha. Klik op Aan de slag voor de lokale softwarecontrole. Kies Paneel voorbereiden voor firmware en wifi. Bij een installatieprobleem: raadpleeg de [technische handleiding](../designer/README.md).
+De titelbalk toont v0.3.0-alpha. Klik op Aan de slag voor de lokale softwarecontrole. Kies Paneel voorbereiden voor firmware en wifi. Bij een installatieprobleem: raadpleeg de [technische handleiding](../designer/README.md).
 
 ## 2. Ontwerpen zonder fysieke hardware
 
