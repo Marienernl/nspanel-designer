@@ -24,6 +24,8 @@ class StudioUpload:
         self.folder = None
         self.outcome = None
         self.transfer_id = None
+        self.confirmed_display = None
+        self.transfer_target = None
         self.marker = self.base_work / "tft-transfer-pending.json"
 
     def pending(self):
@@ -54,6 +56,7 @@ class StudioUpload:
         if self.active():
             raise ValueError("Een TFT-overdracht is bezig.")
         self.stage = None
+        self.confirmed_display = None
 
     def prepare(self, raw, source):
         self.discard()
@@ -117,8 +120,21 @@ class StudioUpload:
             raise
         self.folder, self.process, self.outcome = folder, process, None
         self.transfer_id = stage["id"]
+        self.confirmed_display = None
+        self.transfer_target = {k: stage[k] for k in ("manifest", "source")}
+        self.transfer_target["sha256"] = sha(stage["display"])
         self.stage = None  # one-shot; no retry
         return self.status()
+
+    def confirmed_variant(self, manifest, source):
+        """Only a successful, explicitly checked transfer of this exact draft authorizes a variant change."""
+        checked = self.confirmed_display
+        if not checked or self.blocks_publication(manifest.get("panelId")):
+            return None
+        if checked["manifest"] != manifest or checked["source"] != source_digest(source):
+            return None
+        return {"variant": "rooms" if manifest.get("climate") else "standard",
+                "sha256": checked["sha256"], "userChecked": True}
 
     def status(self):
         if self.process is None:
@@ -181,5 +197,6 @@ class StudioUpload:
             raise ValueError("Deze overdracht is al afgesloten.")
         self.record_verification(outcome)
         self.outcome = outcome
+        self.confirmed_display = self.transfer_target if outcome == "display_checked" else None
         self.marker.unlink(missing_ok=True)
         return self.status()
