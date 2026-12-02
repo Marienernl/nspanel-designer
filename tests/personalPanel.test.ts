@@ -20,8 +20,34 @@ describe('personal panel fixed screens',()=>{
     expect(panel.controls(d,'airco').map((x:any)=>x.id)).not.toContain('measure_temperature');
   });
   test('no hidden legacy screens and no panel device as a target',()=>{
-    expect(panel.screens.map((x:any)=>x.id)).toEqual(['home','climate','airco','lights','music','shutters','shutter','screensaver']);
+    expect(panel.screens.map((x:any)=>x.id)).toEqual(['home','climate','lights','music','shutters','screensaver']);
     expect(panel.candidates({panel:{...device('NSPanel',{onoff:bool}),driverId:'nspanel'}},'light')).toEqual([]);
     expect(panel.candidates({},'unknown')).toEqual([]);
+  });
+});
+
+describe('personal profile',()=>{
+  test('select only explicit available devices and preserve missing saved choices',()=>{
+    const devices={lamp:{...device('Lamp',{onoff:bool}),zoneId:'living'},other:device('Sensor',{measure_temperature:num})};
+    const p={...panel.emptyProfile(),livingZoneId:'living',lights:['lamp']};
+    expect(panel.validateProfile(p,devices)).toEqual(p);
+    expect(()=>panel.validateProfile({...p,lights:['other']},devices)).toThrow('Apparaat niet beschikbaar');
+    expect(()=>panel.validateProfile({...p,livingZoneId:'missing'},devices)).toThrow('Woonkamerzone');
+    expect(panel.validateProfile(p,{},p)).toEqual(p);
+    expect(panel.selectedDevices(p,{},'lights')).toEqual([{id:'lamp',name:'Niet beschikbaar',zone:'',zoneId:'',role:'light',unavailable:true}]);
+  });
+  test('reject malformed or duplicate selections and extra arbitrary fields',()=>{
+    for(const bad of [{...panel.emptyProfile(),lights:['a','a']},{...panel.emptyProfile(),lights:Array.from({length:33},(_,i)=>'id'+i)},{...panel.emptyProfile(),lights:['__proto__']},{...panel.emptyProfile(),command:'on'}]){
+      expect(()=>panel.parseProfile(bad)).toThrow();
+    }
+  });
+  test('heating colour requires an explicit readable boolean signal',()=>{
+    const devices={heat:device('Ketel',{alarm_heat:{type:'boolean',getable:true,setable:false}})};
+    const p={...panel.emptyProfile(),heating:{deviceId:'heat',capability:'alarm_heat'}};
+    expect(panel.validateProfile(p,devices)).toEqual(p);
+    expect(()=>panel.validateProfile({...p,heating:{deviceId:'heat',capability:'missing'}},devices)).toThrow('Verwarmingssignaal');
+  });
+  test('exclude namespaced NSPanel driver',()=>{
+    expect(panel.candidates({panel:{...device('NSPanel',{onoff:bool}),driverId:'homey:app:be.titansofindustry.nspanel:nspanel'}},'light')).toEqual([]);
   });
 });

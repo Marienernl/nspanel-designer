@@ -25,9 +25,32 @@ export interface ValueBinding {
 export interface CalendarConfig { url: string; daysAhead: number }
 export interface ScreenConfig { screensaverMinutes: number; screensaverBrightness: number }
 
+export interface PersonalProfile {
+  version: 1;
+  livingZoneId: string | null;
+  heating: CapabilityRef | null;
+  climate: string[];
+  airco: string[];
+  lights: string[];
+  shutters: string[];
+}
+
+// The same strict parser is used by Homey settings and the local Designer.
+const personalContract: {
+  parseProfile(raw: unknown): PersonalProfile | null;
+  validateProfile(raw: unknown, devices: Record<string, unknown>, previous?: PersonalProfile | null): PersonalProfile | null;
+} = require('../settings/personalPanel.js');
+export const parsePersonalProfile = (raw: unknown): PersonalProfile | null => personalContract.parseProfile(raw);
+export const validatePersonalProfile = (raw: unknown, devices: Record<string, unknown>, previous?: PersonalProfile | null): PersonalProfile | null =>
+  personalContract.validateProfile(raw, devices, previous);
+function storedPersonal(raw: unknown): PersonalProfile | null {
+  try { return parsePersonalProfile(raw); } catch { return null; }
+}
+
 export interface DashboardConfig {
   version: 1;
   design?: DesignManifest | null;
+  personal?: PersonalProfile | null;
   home: {
     thermostat: { deviceId: string } | null;
     chips: Array<ChipConfig | null>;
@@ -116,6 +139,7 @@ export function normalizeConfig(raw: unknown): DashboardConfig {
   return {
     version: 1,
     ...(r.design !== undefined ? { design: storedDesign(r.design) } : {}),
+    ...(r.personal !== undefined ? { personal: storedPersonal(r.personal) } : {}),
     home: {
       thermostat: thermostatId ? { deviceId: thermostatId } : null,
       chips: slots(home.chips, CHIP_SLOTS, parseChip),
@@ -169,6 +193,21 @@ export function watchedCapabilities(config: DashboardConfig): CapabilityRef[] {
   const t = config.home.thermostat;
   if (t) {
     refs.push({ deviceId: t.deviceId, capability: 'measure_temperature' }, { deviceId: t.deviceId, capability: 'target_temperature' });
+  }
+  // Personal selections use the same event-driven subscriptions as legacy tiles.
+  const groups = {
+    climate: ['measure_temperature','target_temperature'],
+    airco: ['measure_temperature','target_temperature','onoff','thermostat_mode','fan_speed'],
+    lights: ['onoff','dim'],
+    shutters: ['windowcoverings_state','windowcoverings_set'],
+  } as const;
+  if (config.personal) {
+    for (const group of Object.keys(groups) as Array<keyof typeof groups>) {
+      for (const deviceId of config.personal[group]) {
+        for (const capability of groups[group]) refs.push({deviceId,capability});
+      }
+    }
+    if (config.personal.heating) refs.push(config.personal.heating);
   }
   const seen = new Set<string>();
   return refs.filter((r) => {

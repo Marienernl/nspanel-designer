@@ -4,7 +4,7 @@ import type { DashboardConfig } from './lib/config';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-var-requires, global-require */
 const { createHash }: typeof import('crypto') = require('crypto');
-const { loadConfig, normalizeConfig }: typeof import('./lib/config') = require('./lib/config');
+const { loadConfig, normalizeConfig, parsePersonalProfile, validatePersonalProfile }: typeof import('./lib/config') = require('./lib/config');
 const { parseDesign, validateDesignTargets }: typeof import('./lib/design/DesignRuntime') = require('./lib/design/DesignRuntime');
 const homeyIcons: Record<string, string> = require('./lib/homeyIcons.json');
 const { fetchCalendar, parseUpcoming }: typeof import('./lib/sources/calendar') = require('./lib/sources/calendar');
@@ -37,7 +37,9 @@ async function listDevices(homey: any): Promise<Record<string, unknown>> {
         id,
         name: d.name,
         zoneName: zones[d.zone]?.name ?? '',
+        zoneId: typeof d.zone === 'string' ? d.zone : '',
         driverId: d.driverId,
+        class: typeof d.class === 'string' ? d.class : '',
         iconUrl: d.iconObj?.url ?? null,
         capabilities: d.capabilities ?? [],
         capabilitiesObj: Object.fromEntries(Object.entries(d.capabilitiesObj ?? {})
@@ -71,7 +73,7 @@ function panelConfig(device: any): DashboardConfig {
 function designState(config: DashboardConfig) {
   return {
     revision: createHash('sha256').update(JSON.stringify(config)).digest('hex'),
-    design: config.design ?? null, moods: config.moods, screen: config.screen,
+    design: config.design ?? null, moods: config.moods, screen: config.screen, personal: config.personal ?? null,
   };
 }
 
@@ -136,7 +138,12 @@ module.exports = {
         ]);
         validateDesignTargets(design, devices, flows);
       }
-      const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}) });
+      const hasPersonal = Object.prototype.hasOwnProperty.call(raw, 'personal');
+      const personal = hasPersonal ? parsePersonalProfile(raw.personal) : previous.personal;
+      if (hasPersonal && personal && JSON.stringify(personal) !== JSON.stringify(previous.personal)) {
+        validatePersonalProfile(personal, await listDevices(homey), previous.personal);
+      }
+      const config = normalizeConfig({ ...raw, ...(design !== undefined ? { design } : {}), ...(personal !== undefined ? { personal } : {}) });
       await device.setStoreValue('dashboardConfig', config);
       await device.onConfigUpdated();
       return config;

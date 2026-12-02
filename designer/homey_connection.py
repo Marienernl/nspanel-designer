@@ -92,6 +92,7 @@ class HomeyClient:
         # Do not expose calendar URLs or other unrelated config to Studio.
         return {"panelId": panel, "devices": devices, "flows": flows,
                 "moods": config["moods"], "screen": config.get("screen"), "design": config.get("design"),
+                "personal": config.get("personal"),
                 "revision": config.get("revision")}
 
     def publish(self, panel, manifest, revision, confirmed_display=None):

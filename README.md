@@ -34,6 +34,14 @@ Studio runs locally in your browser at [http://127.0.0.1:8765/studio](http://127
 | Guided installation | Prepare local Wi-Fi credentials, compile and install firmware, discover ESPHome devices and transfer a matching TFT with explicit checks. |
 | Projects and export | Save local project copies, build HMI/TFT files, export validated manifests and prepare installation ZIPs. |
 
+## Fixed household interface in development
+
+The current development branch also contains a separately built personal TFT with a central home thermostat and fixed navigation to room-based climate, lights, shutters and music. Climate combines selected TRVs and air conditioners by Homey room. An explicitly selected Homey heat-demand signal turns the complete home screen orange while heating is active.
+
+![Fixed household interface mockups](docs/mockups/personal-panel-overview.png)
+
+This variant compiles to a real HMI/TFT and has runtime tests, but it is not yet part of the guided Studio installation and has not been verified on physical hardware. See [the Dutch implementation and test guide](docs/personal-panel-nl.md).
+
 The Studio works with the original dashboard screens, including Home, Moods, Climate, Calendar, Media, Timer, Notifications and Screensaver. It is not yet a free-form editor for new functional pages.
 
 ![Original NSPanel dashboard screens with sample data](docs/screenshots.png)
