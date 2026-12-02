@@ -106,6 +106,14 @@ jobs:
             echo "Release already exists; no assets or tags will be overwritten."
             exit 0
           fi
+          remote_tag="$(git ls-remote --tags origin "refs/tags/$tag")"
+          if [[ -n "$remote_tag" ]]; then
+            git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$GITHUB_SHA" || {
+              echo "Existing tag points to another commit; refusing publication."
+              exit 1
+            }
+          fi
           gh release create "$tag" "nspanel-designer-$version.zip" SOURCE-COMMIT.txt SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --title "NSPanel Designer $tag" \
             --notes-file ../../docs/release-notes-alpha.md
