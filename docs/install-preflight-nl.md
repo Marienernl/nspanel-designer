@@ -13,7 +13,7 @@ Een nieuwe grafische wijziging of een andere catalogus maakt een eerder
 installatieplan ongeldig. Controleer het ontwerp dan opnieuw. Bij een geslaagde
 overdracht controleer je eerst het echte scherm. Schakel daarna de Homey-app
 weer in en vernieuw de Homey-gegevens voordat je instellingen publiceert.
-Bij een wijziging van de klimaatvariant blijft handmatige manifestimport nodig.
+Bij een wijziging van de klimaatvariant publiceert Studio rechtstreeks na de bevestigde overdracht van het passende TFT. Na een herstart van Studio of een externe TFT-installatie blijft handmatige import de terugvalroute; de bevestiging geldt alleen binnen dezelfde sessie en voor exact hetzelfde ontwerp.
 Een gecontroleerd of overgeslagen scherm in deze wizard betekent niet dat
 Studio de fysieke werking zelfstandig heeft geverifieerd.
 
