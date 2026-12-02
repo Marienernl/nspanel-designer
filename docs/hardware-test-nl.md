@@ -13,82 +13,15 @@ Status: de softwaretests van de editor, ontwerplagen, HMI-import en TFT-compilat
 
 Bewaar je bestaande firmwareconfiguratie, eventuele herstelbestanden en de huidige OTA-instellingen. Ga er niet van uit dat een oude Sonoff-firmware automatisch teruggezet kan worden. Werk alleen aan een paneel waarvan herstel mogelijk is.
 
-## 2. Repository en software voorbereiden
+## 2. Studio voorbereiden
 
-Open PowerShell in de map waarin je het project wilt bewaren:
-
-```powershell
-git clone https://github.com/Marienernl/nspanel-designer.git
-cd nspanel-designer
-```
-
-Heb je het project al lokaal? Ga naar de bestaande repository, controleer met Git of je lokale wijzigingen hebt en haal de gemergde main op:
-
-```powershell
-git status
-git switch main
-git pull
-```
-
-Los lokale wijzigingen of conflicten op voordat je verdergaat. Installeer [Bun](https://bun.sh) als dat nog niet gebeurd is en open PowerShell opnieuw. Voer de volgende opdrachten uit vanuit de repository:
-
-```powershell
-bun install
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r designer/requirements.txt
-.\.venv\Scripts\python.exe -m playwright install chromium
-```
-
-ESPHome is alleen nodig voor de firmware-installatie en diagnose. Gebruik desgewenst een aparte virtuele omgeving om afhankelijkheidsconflicten te voorkomen:
-
-```powershell
-py -3 -m venv .designer/esphome-venv
-.\.designer\esphome-venv\Scripts\python.exe -m pip install "esphome>=2026.6"
-```
-
-Deze ESPHome-omgeving staat in de door Git genegeerde .designer-map. Commit nooit secrets of lokale buildbestanden.
+Download het alpha-bronpakket volgens de [snelstart](quickstart-nl.md). Installeer Git, Python 3.11+ en Bun indien nodig. Start designer/setup-windows.cmd, kies ook ESPHome en open daarna designer/start-windows.cmd. Gebruik dezelfde Python-omgeving voor de firmwarewizard. Commit nooit secrets of lokale buildbestanden.
 
 ## 3. Test A: originele firmware en TFT als referentie
 
-Sla de firmware-installatie over als het paneel al aantoonbaar Tims compatibele firmware draait. Zorg ook dan dat firmware/secrets.yaml de juiste bestaande API-sleutel bevat.
+Open **Paneel voorbereiden**. Kies nieuw paneel (USB) of bestaande ESPHome-firmware (OTA), controleer de software en volg de begeleide stappen. Bij een nieuw paneel maak je de wifi-configuratie in Studio aan; bij een bestaand paneel behoud je de oorspronkelijke secrets.yaml. Compileer en installeer alleen na de veiligheidsbevestigingen. Sla de firmware-installatie over als het paneel al aantoonbaar Tims compatibele firmware draait. Controleer het paneel en wacht minstens 60 seconden voordat je het TFT uploadt.
 
-Kopieer alleen als er nog geen secrets-bestand bestaat:
-
-```powershell
-if (!(Test-Path firmware/secrets.yaml)) {
-    Copy-Item firmware/secrets.example.yaml firmware/secrets.yaml
-}
-notepad firmware/secrets.yaml
-```
-
-Vul wifi_ssid, wifi_password, api_encryption_key en ota_password in. De API-sleutel is een base64-gecodeerde sleutel van 32 willekeurige bytes. Voor een nieuw paneel genereer je hem bijvoorbeeld met:
-
-```powershell
-.\.venv\Scripts\python.exe -c "import secrets,base64; print(base64.b64encode(secrets.token_bytes(32)).decode())"
-```
-
-Kies een sterk OTA-wachtwoord voor een nieuwe installatie. Bij een OTA-update moet ota_password overeenkomen met het wachtwoord van de huidige firmware. Hergebruik de API-sleutel als het paneel al in Homey is gekoppeld. Bewaar deze gegevens lokaal; firmware/secrets.yaml is genegeerd door Git. Zet eventueel een unieke naam in firmware/nspanel.yaml onder substitutions.
-
-Compileer eerst:
-
-```powershell
-.\.designer\esphome-venv\Scripts\esphome.exe compile firmware/nspanel.yaml
-```
-
-**Originele Sonoff-firmware:** volg de hierboven gelinkte Blackymas-hardwarehandleiding voor een veilige seriële installatie. Gebruik vervolgens Tims firmware in plaats van de Blackymas-firmware:
-
-```powershell
-.\.designer\esphome-venv\Scripts\esphome.exe run firmware/nspanel.yaml
-```
-
-Selecteer de juiste seriële poort. De eerste seriële installatie vereist de juiste bootmodus en programmeervoeding. Herstel de veilige, gesloten installatie na het flashen.
-
-**Bestaande ESPHome-firmware:** als het OTA-wachtwoord bekend is, kan de firmware via wifi worden bijgewerkt. Vervang het voorbeeld-IP door het echte IP van je paneel:
-
-```powershell
-$panel = "192.168.1.152"
-.\.designer\esphome-venv\Scripts\esphome.exe upload firmware/nspanel.yaml --device $panel
-```
+De specifieke A/B/C-referentietests gebruiken hieronder nog technische opdrachten: de normale Studio-uploader is bedoeld voor gecontroleerde ontwerpupdates, niet voor het rechtstreeks flashen van willekeurige referentiebestanden. Gebruik die opdrachten alleen voor deze basistests of herstel, nooit tegelijkertijd met Studio-overdracht.
 
 ### Upload Tims originele TFT
 
@@ -110,12 +43,12 @@ bun scripts/upload-tft.ts --panel $panel --host 192.168.1.100 --file tft/nextion
 De upload duurt volgens de upstream handleiding ongeveer 12 minuten bij 115200 baud. Laat de pc, het paneel en het netwerk ingeschakeld tijdens de upload. Het paneel herstart na voltooiing. Een gestopt uploadscript is op zichzelf geen bewijs dat de upload geslaagd is. Controleer het scherm en, in een tweede PowerShell-venster, de logs:
 
 ```powershell
-.\.designer\esphome-venv\Scripts\esphome.exe logs firmware/nspanel.yaml --device 192.168.1.152
+.\.venv\Scripts\esphome.exe logs firmware/nspanel.yaml --device 192.168.1.152
 ```
 
 ### Homey koppelen
 
-Installeer de originele Homey-app vanuit dezelfde repository als deze nog niet geïnstalleerd is:
+Installeer de bijgewerkte Homey-app vanuit dezelfde repository als deze nog niet geïnstalleerd is. Dit is nog een afzonderlijke handmatige stap. Installeer eerst de Homey-projectafhankelijkheden met bun install. Gebruik vervolgens:
 
 ```powershell
 bunx homey login
