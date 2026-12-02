@@ -25,3 +25,16 @@ describe('personal panel fixed screens',()=>{
     expect(panel.candidates({},'unknown')).toEqual([]);
   });
 });
+describe('device discovery regression',()=>{
+  test('read-only thermostat mode remains visible without offering a write',()=>{
+    const d=device('MHI',{onoff:bool,target_temperature:num,thermostat_mode:{type:'enum',getable:true,setable:false}});
+    expect(panel.candidates({mhi:d},'airco').map((x:any)=>x.id)).toEqual(['mhi']);
+    expect(panel.controls(d,'airco')).toContainEqual({id:'thermostat_mode',access:'read'});
+    expect(panel.controls(d,'airco')).not.toContainEqual({id:'thermostat_mode',access:'write'});
+  });
+  test('air conditioners and generic switches do not appear as lights',()=>{
+    const devices={lamp:{...device('Lamp',{onoff:bool}),class:'light'},airco:{...device('Airco',{onoff:bool,target_temperature:num}),class:'airconditioning'},switch:{...device('Switch',{onoff:bool}),class:'socket'}};
+    expect(panel.candidates(devices,'light').map((x:any)=>x.id)).toEqual(['lamp']);
+    expect(panel.candidates(devices,'airco').map((x:any)=>x.id)).toEqual(['airco']);
+  });
+});
