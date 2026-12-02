@@ -37,7 +37,7 @@
     if(guide.textContent!==guideText)guide.textContent=guideText;
     guide.hidden=!next||workspace==="install";
     $("geometry-heading").textContent=labels[screens.indexOf(page)];
-    $("geometry-mode").textContent=mode==="native"?"Geavanceerde editor":"Visueel ontwerpen";
+    $("geometry-mode").textContent=page==="boot"?"Opstartscherm · alleen bekijken":mode==="native"?"Geavanceerde editor":"Visueel ontwerpen";
     document.body.classList.toggle("no-context",!["moods","climate","screensaver"].includes(page));
     for(const [name,b] of navButtons){b.disabled=blocked;b.classList.toggle("active",name===page);if(name===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
     $("focus-preview").disabled=focusPreview?switching:blocked;
@@ -47,7 +47,7 @@
     $("project-list").disabled=switching||focusPreview;
     $("screen").disabled=blocked;
     $("native").disabled=focusPreview||(blocked&&!(failed&&mode==="artwork"));
-    $("artwork").disabled=focusPreview||blocked||page==="boot";
+    $("artwork").disabled=focusPreview||blocked;
     $("save-graphics").disabled=focusPreview||blocked||!state?.dirty;
     $("link").disabled=focusPreview||blocked||page!=="moods"||selectedSlot===null||!runtime();
     $("native").setAttribute("aria-pressed",String(mode==="native"));$("artwork").setAttribute("aria-pressed",String(mode==="artwork"));
@@ -69,7 +69,6 @@
   async function switchPage(next){
     if(!screens.includes(next)||next===page)return;
     if(!clean()||runtime()?.hasPendingForm()){if(runtime()?.hasPendingForm())notice("Pas de gewijzigde Homey-instellingen eerst toe of verwerp ze.",true);refresh();return;}
-    if(next==="boot"&&mode==="artwork"){page=next;showMode("native");return;}
     await geometry().load(next);
     if(page!==next)notice("Scherm kon niet worden geladen. Controleer de melding in de grafische editor.",true);
     refresh();
@@ -146,7 +145,7 @@
   window.addEventListener("keydown",e=>{if(e.key==="Escape"&&focusPreview)setFocusPreview(false);});
   $("screen").onchange=()=>switchPage($("screen").value);
   $("native").onclick=()=>{if(mode!=="native"&&(failed||clean()))showMode("native")};
-  $("artwork").onclick=()=>{if(mode!=="artwork"&&page!=="boot"&&clean())showMode("artwork")};
+  $("artwork").onclick=()=>{if(mode!=="artwork"&&clean())showMode("artwork")};
   $("save-graphics").onclick=async()=>{if(!geometry()?.status().busy)await geometry()?.save();refresh();};
   $("link").onclick=()=>{if(selectedSlot!==null&&runtime()?.selectSlot(selectedSlot))notice("Tegel "+selectedSlot+" geselecteerd bij Homey-koppelingen.");};
   window.addEventListener("beforeunload",e=>{const state=geometry()?.status();if(!switching&&(state?.dirty||runtime()?.hasDraft())){e.preventDefault();e.returnValue="";}});
