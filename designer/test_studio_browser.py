@@ -80,6 +80,11 @@ with tempfile.TemporaryDirectory() as work:
             def fw_key(route):
                 assert route.request.post_data_json == {"confirmed":True}
                 route.fulfill(json={"apiKey":"test-api-key"})
+            def fw_discover(route):
+                route.fulfill(json={"available":True,"devices":[{"name":"panel-test","address":"192.168.1.24","port":6053}]})
+            def fw_probe(route):
+                assert route.request.post_data_json == {"address":"192.168.1.24"}
+                route.fulfill(json={"address":"192.168.1.24","reachable":True,"identityVerified":False})
             def fw_check(route):
                 route.fulfill(json={"esphome":"test","esphomeCommand":True,"serialAvailable":True,"sourcePresent":True,"configurationPresent":configured["present"],"ports":[{"device":"COM7","description":"USB test","usb":True}]})
             def fw_build(route):
@@ -94,7 +99,7 @@ with tempfile.TemporaryDirectory() as work:
                 assert route.request.post_data_json["outcome"] == "checked"
                 fw_state.update(state="verified")
                 route.fulfill(json=fw_state)
-            for endpoint, handler in (("check",fw_check),("configure",fw_configure),("api-key",fw_key),("build/status",fw_status),("build/start",fw_build),("install",fw_install),("install/acknowledge",fw_ack)):
+            for endpoint, handler in (("check",fw_check),("configure",fw_configure),("api-key",fw_key),("discover",fw_discover),("probe",fw_probe),("build/status",fw_status),("build/start",fw_build),("install",fw_install),("install/acknowledge",fw_ack)):
                 page.route("**/api/firmware/"+endpoint,handler)
             page.locator("#open-firmware").click()
             expect(page.locator("#firmware-dialog")).to_be_visible()
@@ -103,6 +108,19 @@ with tempfile.TemporaryDirectory() as work:
             page.locator("#firmware-route").select_option("existing")
             expect(page.locator("#firmware-config-fields")).to_be_hidden()
             expect(page.locator("#firmware-ip")).to_be_visible()
+            page.locator("#firmware-discover").click()
+            expect(page.locator("#firmware-candidate")).to_be_visible()
+            page.locator("#firmware-candidate").select_option("192.168.1.24")
+            expect(page.locator("#firmware-ip")).to_have_value("192.168.1.24")
+            expect(page.locator("#firmware-use-tft")).to_be_disabled()
+            page.locator("#firmware-probe").click()
+            expect(page.locator("#firmware-network-status")).to_contain_text("Identiteit van het paneel is niet geverifieerd")
+            page.locator("#firmware-use-tft").click()
+            expect(page.locator("#firmware-network-status")).to_contain_text("IP-adres ingevuld voor TFT")
+            expect(page.frame_locator("#runtime").locator("#upload-panel-ip")).to_have_value("192.168.1.24")
+            expect(page.frame_locator("#runtime").locator("#upload-confirm-ip")).to_have_value("")
+            page.locator("#firmware-ip").fill("192.168.1.25")
+            expect(page.locator("#firmware-use-tft")).to_be_disabled()
             page.locator("#firmware-route").select_option("new")
             page.locator("#firmware-port").select_option("COM7")
             page.locator("#firmware-ssid").fill("Test wifi")
