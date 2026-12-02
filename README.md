@@ -13,8 +13,8 @@ NSPanel Designer is an independent fork of [Tim Broddin's original NSPanel for H
 **[Download NSPanel Designer v0.2.0-alpha](https://github.com/Marienernl/nspanel-designer/releases/tag/v0.2.0-alpha)**
 
 1. Download the `nspanel-designer-0.2.0-alpha.zip` asset and extract it to a folder.
-2. Install [Git](https://git-scm.com/), [Python 3.11+](https://www.python.org/downloads/windows/) (with the Windows Launcher) and [Bun](https://bun.sh/) if not already installed.
-3. Double-click `designer/setup-windows.cmd` and confirm the installation of the local Python packages and Chromium. Choose ESPHome if you need to install firmware.
+2. Install [Git](https://git-scm.com/), [Python 3.13 (64-bit)](https://www.python.org/downloads/windows/) (with the Windows Launcher) and [Bun](https://bun.sh/) if not already installed.
+3. Double-click `designer/setup-windows.cmd` and confirm the installation of the local Python packages and Chromium. Choose ESPHome if you need to install firmware. The Windows starter selects Python 3.13 explicitly, even when a newer Python is installed. If optional ESPHome setup fails, Studio can still be used for design.
 4. Double-click `designer/start-windows.cmd` to open Studio.
 5. Open **Aan de slag** to explore the demo without hardware, or **Paneel voorbereiden** for the guided firmware workflow.
 
