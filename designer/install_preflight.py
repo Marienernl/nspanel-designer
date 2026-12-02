@@ -56,7 +56,8 @@ def update_plan(manifest, previous, display_sha, installed_sha=None):
     return {"action": action, "displayChanged": display_changed,
             "settingsChanged": settings_changed,
             "climateVariantChanged": climate_changed,
-            "settingsMethod": ("manual" if climate_changed or display_changed is not False
+            "settingsMethod": ("after-confirmed-transfer" if display_changed is True
+                               else "manual" if climate_changed or display_changed is None
                                else "direct") if settings_changed else "none",
             "installedDisplaySha256": installed_sha,
             "hardwareVerified": False}

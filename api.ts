@@ -89,7 +89,13 @@ module.exports = {
       const previous = panelConfig(device);
       if (designState(previous).revision !== raw.expectedRevision) throw new Error('Homey settings changed; reload and review the current design first');
       // Adding or removing the room layout changes the required TFT variant.
-      if (Boolean(previous.design?.climate) !== Boolean(design.climate)) throw new Error('Climate display variant changed; use the manual installation workflow');
+      if (Boolean(previous.design?.climate) !== Boolean(design.climate)) {
+        const display = raw.confirmedDisplay as Record<string, unknown> | undefined;
+        if (!display || display.userChecked !== true || display.variant !== (design.climate ? 'rooms' : 'standard')
+          || typeof display.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(display.sha256)) {
+          throw new Error('Climate display variant changed; install and physically verify the matching TFT in Studio first');
+        }
+      }
       const [devices, flows] = await Promise.all([
         listDevices(homey),
         design.components.some(c => c.action.kind === 'flow') ? listFlows(homey) : Promise.resolve([]),

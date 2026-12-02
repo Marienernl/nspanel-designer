@@ -338,7 +338,7 @@ $("homey-publish").onclick=()=>{
  try{
    if(!homeySession||!liveRevision||remoteDesignConflict||!catalog||demo||livePanelId!==catalog.panelId||$("homey-panel").value!==catalog.panelId)throw Error("Verbind opnieuw en laad het juiste NSPanel.");
    manifest=currentManifest();
-   if(Boolean(catalog.design?.climate)!==Boolean(manifest.climate))throw Error("De klimaatindeling vereist een ander TFT-bestand. Gebruik Installeren.");
+   if(Boolean(catalog.design?.climate)!==Boolean(manifest.climate)&&!(installDisplayOutcome==="display_checked"&&installTarget&&JSON.stringify(installTarget)===JSON.stringify(manifest)))throw Error("Installeer en controleer eerst het passende TFT via Installeren.");
  }catch(e){$("homey-publish-status").textContent=e.message;return;}
  const target=$("homey-panel").selectedOptions[0]?.textContent||catalog.panelId;
  const occupied=manifest.components.filter(c=>catalog.slots[c.slot-1]).map(c=>c.slot);
@@ -448,7 +448,7 @@ function refreshInstallGuide(){
      }else{
        marks.settings="volgende";
        const climateChanged=Boolean(installRemoteDesign?.climate)!==Boolean(installTarget.climate);
-       choose(climateChanged?"Schakel Homey weer in. De klimaatvariant is gewijzigd: importeer de instellingen handmatig vanuit het installatiepakket.":"Schakel Homey indien nodig weer in, vernieuw de gegevens en publiceer de instellingen via Homey en projecten.","Naar Homey-instellingen",manage);
+       if(climateChanged&&installDisplayOutcome!=="display_checked"){choose("De klimaatvariant vereist een door Studio overgedragen en fysiek gecontroleerd TFT. Gebruik bij een reeds geïnstalleerd TFT de technische import als terugvalroute.","Naar Homey-instellingen",manage);}else{choose("Schakel Homey indien nodig weer in, vernieuw de gegevens en publiceer de instellingen via Homey en projecten.","Naar Homey-instellingen",manage);}
      }
    }
  }

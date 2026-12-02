@@ -94,12 +94,15 @@ class HomeyClient:
                 "moods": config["moods"], "screen": config.get("screen"), "design": config.get("design"),
                 "revision": config.get("revision")}
 
-    def publish(self, panel, manifest, revision):
+    def publish(self, panel, manifest, revision, confirmed_display=None):
         if not isinstance(panel, str) or not panel or len(panel) > 200 or not isinstance(manifest, dict) or manifest.get("panelId") != panel:
             raise ValueError("Ongeldig ontwerp of onjuist NSPanel.")
         if not isinstance(revision, str) or len(revision) != 64 or any(c not in "0123456789abcdef" for c in revision):
             raise ValueError("Vernieuw eerst de Homey-gegevens met de bijgewerkte app.")
-        result = self._request("PUT", "/design/" + quote(panel, safe=""), {"design": manifest, "expectedRevision": revision})
+        payload = {"design": manifest, "expectedRevision": revision}
+        if confirmed_display is not None:
+            payload["confirmedDisplay"] = confirmed_display
+        result = self._request("PUT", "/design/" + quote(panel, safe=""), payload)
         if not isinstance(result, dict) or not isinstance(result.get("revision"), str) or result.get("design") != manifest:
             raise ValueError("Homey bevestigt het ontwerp niet. Vernieuw de gegevens voordat je opnieuw publiceert.")
         return {"revision": result["revision"], "design": result["design"]}
