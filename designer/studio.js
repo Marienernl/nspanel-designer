@@ -56,7 +56,7 @@
     $("screen").value=page;
   }
   function showMode(next){
-    loading=true;failed=false;selectedSlot=null;mode=next;$("editor-options").open=next==="native";
+    loading=true;failed=false;selectedSlot=null;mode=next;$("editor-options").open=false;
     $("geometry").src=(mode==="native"?"/":"/artwork")+"?studio=1&page="+encodeURIComponent(page);
     refresh();
   }
