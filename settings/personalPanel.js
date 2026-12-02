@@ -23,8 +23,8 @@
     const target=writable(d,'target_temperature','number')&&readable(d,'target_temperature','number');
     if(target)out.push('thermostat');
     // Generic candidate only: the user must select the actual official MHI device.
-    if(target&&writable(d,'onoff','boolean')&&writable(d,'thermostat_mode','enum'))out.push('airco');
-    if(writable(d,'onoff','boolean')&&readable(d,'onoff','boolean'))out.push('light');
+    if((target||readable(d,'target_temperature','number'))&&(d.class==='airconditioning'||((readable(d,'onoff','boolean')||writable(d,'onoff','boolean'))&&(readable(d,'thermostat_mode','enum')||writable(d,'thermostat_mode','enum')))))out.push('airco');
+    if(!target&&(d.class==='light'||(!d.class&&writable(d,'onoff','boolean')))&&readable(d,'onoff','boolean'))out.push('light');
     if(writable(d,'speaker_playing','boolean')||writable(d,'speaker_next','boolean')||writable(d,'speaker_prev','boolean'))out.push('media');
     if(exact(d,'windowcoverings_state','up')&&exact(d,'windowcoverings_state','down'))out.push('shutter');
     return out;
@@ -40,8 +40,8 @@
     const result=[];
     const add=(id,type,access)=>{if((access==='read'?readable:writable)(d,id,type))result.push({id,access});};
     if(role==='thermostat'||role==='airco'){
-      add('measure_temperature','number','read');add('target_temperature','number','write');
-      if(role==='airco'){add('onoff','boolean','write');add('thermostat_mode','enum','write');}
+      add('measure_temperature','number','read');if(writable(d,'target_temperature','number'))add('target_temperature','number','write');else add('target_temperature','number','read');
+      if(role==='airco'){for(const [id,type] of [['onoff','boolean'],['thermostat_mode','enum'],['fan_speed','enum']]){if(writable(d,id,type))add(id,type,'write');else add(id,type,'read');}}
     }else if(role==='light'){add('onoff','boolean','write');add('dim','number','write');}
     else if(role==='media'){add('speaker_playing','boolean','write');add('speaker_next','boolean','write');add('speaker_prev','boolean','write');add('volume_set','number','write');add('speaker_track','string','read');add('speaker_artist','string','read');}
     else if(role==='shutter'){

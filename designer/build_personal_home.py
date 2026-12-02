@@ -27,7 +27,7 @@ from build_rooms import SEND
 DEFAULT = {"bg": "#101722", "tile": "#202c3b", "accent": "#f2b56b", "round": 14}
 HIDDEN_TEXT = ("date","wx_icon","wx_temp","wx_hilo","chips","in_lbl","in_cur",
                "in_tgt","nx_lbl","nx1_t","nx1","nx2","tmr")
-HIDDEN_TOUCH = ("tmr","nav_moods","nav_timer","nav_cal")
+HIDDEN_TOUCH = ("tmr","nav_timer","nav_cal")
 NEW_FIELDS = ("p_target","p_current","p_status","zz_pkey","zz_ptmp")
 
 
@@ -82,7 +82,7 @@ def artwork(style):
         d.line((x+23,135,x+47,135),fill=ink,width=3)
         if label=="+":
             d.line((x+35,123,x+35,147),fill=ink,width=3)
-    for x,label in ((14,"Klimaat"),(232,"Muziek")):
+    for x,label in ((14,"Apparaten"),(232,"Muziek")):
         d.rounded_rectangle((x,254,x+208,307),radius=style["round"],fill=style["tile"])
         d.text((x+104,280),label,font=font(18,"Medium"),fill=foreground(style["tile"]),anchor="mm")
     return im
@@ -120,6 +120,7 @@ def patch_home(designer,style):
     home["go_climate"].update(x=20,y=100,w=71,h=71)
     home["go_cal"].update(x=360,y=100,w=71,h=71)
     home["nav_climate"].update(x=14,y=254,w=209,h=54)
+    home["nav_moods"].update(x=14,y=254,w=209,h=54)
     home["nav_med"].update(x=232,y=254,w=209,h=54)
     ep=designer.source/page_nx_path("home")
     blocks=event_blocks(ep.read_text(encoding="utf-8"),str(ep))
@@ -132,7 +133,7 @@ def patch_home(designer,style):
         raise ValueError("Original home page load changed")
     ready=['csv.txt="home,personal_ready,"',*SEND]
     k=loads[0]
-    changes={k:[*code(k)[:-1],"zz_pkey.val=0",*[f"tsw {n},0" for n in HIDDEN_TOUCH],
+    changes={k:[*code(k)[:-1],"zz_pkey.val=0",*[f"tsw {n},0" for n in HIDDEN_TOUCH], "tsw nav_climate,0", "tsw nav_moods,1",
                 *[f"vis {n},0" for n in HIDDEN_TEXT],*ready,"sendme"]}
     for name,action in (("go_climate","personal_minus"),("go_cal","personal_plus")):
         k=(name,"up")
@@ -165,6 +166,50 @@ def patch_home(designer,style):
     return image
 
 
+
+def patch_devices(designer,style):
+    """Reuse the moods page ID for a native, token-gated device browser."""
+    path=designer.page_path("moods")
+    raw=tomllib.loads(path.read_text(encoding="utf-8"))
+    home=tomllib.loads(designer.page_path("home").read_text(encoding="utf-8"))
+    templates={c["name"]:c for c in home["component"]}
+    ep=designer.source/page_nx_path("moods")
+    blocks=event_blocks(ep.read_text(encoding="utf-8"),str(ep))
+    names={c["name"] for c in raw["component"]}
+    if "csv" not in names or "go_home" not in names:
+        raise ValueError("Unexpected moods page layout")
+    def field(name,x,y,w,h,label):
+        c=copy.deepcopy(templates["p_status"])
+        c.update(name=name,x=x,y=y,w=w,h=h,txt=label,sta=1,bco=rgb565(style["tile"]),pco=rgb565(foreground(style["tile"])))
+        c.pop("picc",None)
+        return c
+    fields=[("p_group",15,12,300,40,"Apparaten"),("p_count",320,12,119,40,"0/0"),
+            ("p_name",15,65,424,50," "),("p_state",15,120,424,48," ")]
+    buttons=[("p_groupbtn",15,180,136,54,"Categorie","group"),("p_next",159,180,136,54,"Volgende","next"),
+             ("p_toggle",303,180,136,54,"Aan/uit","toggle"),("p_minus",15,242,80,54,"-","minus"),
+             ("p_plus",101,242,80,54,"+","plus"),("p_up",187,242,80,54,"Omhoog","up"),
+             ("p_idle",273,242,80,54,"Stop","idle"),("p_down",359,242,80,54,"Omlaag","down")]
+    raw["component"].extend(field(*v) for v in fields)
+    raw["component"].extend(field(*v[:6]) for v in buttons)
+    for name in ("zz_pkey","zz_ptmp"):
+        raw["component"].append(copy.deepcopy(templates[name]))
+    def render(k,lines):
+        return f"on {k[0]}.{k[1]}:\n"+"\n".join("  "+line for line in lines)+"\n"
+    loads=[k for k,b in blocks.items() if k[0]=="moods" and any(s.strip()=="sendme" for _,s in b.code_lines())]
+    if len(loads)!=1: raise ValueError("Unexpected moods load event")
+    k=loads[0]
+    # Keep original components for stable IDs, but hide legacy visual controls.
+    state={i["name"]:i["attrs"] for i in designer.state("moods")["items"]}
+    hidden=[n for n in names if n not in ("moods","csv","go_home") and all(a in state.get(n,{}) for a in ("x","y","w","h"))]
+    load=[s for _,s in blocks[k].code_lines() if s.strip()!="sendme"]
+    load+=["zz_pkey.val=0",*[f"vis {n},0" for n in hidden],*[f"tsw {n},0" for n in hidden],
+           'csv.txt="moods,personal_ready,"',*SEND,"sendme"]
+    events=[render(key,load) if key==k else b.text() for key,b in blocks.items()]
+    for name,*_,action in buttons:
+        events.append(render((name,"up"),["covx zz_pkey.val,zz_ptmp.txt,0,0",f'csv.txt="moods,personal_{action},"+zz_ptmp.txt',*SEND]))
+    atomic(path,tomli_w.dumps(raw).encode("utf-8"))
+    atomic(ep,("\n".join(events)+"\n").encode("utf-8"))
+
 def build_personal_home(output,raw_style=None):
     output=Path(output).resolve()
     if output.is_relative_to(ROOT/"tft") or output.is_relative_to(ROOT/"firmware"):
@@ -173,6 +218,7 @@ def build_personal_home(output,raw_style=None):
     with tempfile.TemporaryDirectory(prefix="nspanel-personal-home-") as tmp:
         d=Designer(Path(tmp)/"work")
         image=patch_home(d,style)
+        patch_devices(d,style)
         log=cli("check",d.source)
         hmi,tft=Path(tmp)/"nspanel_personal_home.HMI",Path(tmp)/"nspanel_personal_home.tft"
         log+=cli("build",d.source,hmi)

@@ -193,6 +193,20 @@ export function watchedCapabilities(config: DashboardConfig): CapabilityRef[] {
   if (t) {
     refs.push({ deviceId: t.deviceId, capability: 'measure_temperature' }, { deviceId: t.deviceId, capability: 'target_temperature' });
   }
+  // Personal selections use the same event-driven subscriptions as legacy tiles.
+  const groups = {
+    climate: ['measure_temperature','target_temperature'],
+    airco: ['measure_temperature','target_temperature','onoff','thermostat_mode','fan_speed'],
+    lights: ['onoff','dim'],
+    shutters: ['windowcoverings_state','windowcoverings_set'],
+  } as const;
+  if (config.personal) {
+    for (const group of Object.keys(groups) as Array<keyof typeof groups>) {
+      for (const deviceId of config.personal[group]) {
+        for (const capability of groups[group]) refs.push({deviceId,capability});
+      }
+    }
+  }
   const seen = new Set<string>();
   return refs.filter((r) => {
     const k = capKey(r.deviceId, r.capability);
