@@ -234,6 +234,10 @@ def serve(designer, port, open_studio=False):
             try:
                 url = urlsplit(self.path)
                 q = parse_qs(url.query)
+                if url.path == "/personal":
+                    return self.reply((Path(__file__).parent / "personal.html").read_bytes(), "text/html; charset=utf-8")
+                if url.path == "/personal-panel.js":
+                    return self.reply((ROOT / "settings/personalPanel.js").read_bytes(), "text/javascript; charset=utf-8")
                 if url.path == "/studio":
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
                     from setup_check import VERSION
