@@ -136,7 +136,7 @@ class ArtworkTest(unittest.TestCase):
                     self.assertEqual(tab.locator(f'[data-id="{duplicate}"]').count(), 0)
                     tab.locator("#undo").click()
                     self.assertEqual(tab.locator(f'[data-id="{duplicate}"]').count(), 1)
-                    tab.locator(f'[data-id="{duplicate}"]').click()
+                    tab.locator(f'[data-layer-id="{duplicate}"]').click()
                     tab.keyboard.press("Delete")
                     self.assertEqual(tab.locator(f'[data-id="{duplicate}"]').count(), 0)
                     with tab.expect_response(lambda response: response.url.endswith("/api/artwork/save"), timeout=60000) as saving:
@@ -145,7 +145,7 @@ class ArtworkTest(unittest.TestCase):
                     tab.reload()
                     tab.locator("#pages button").first.wait_for()
                     self.assertEqual(tab.locator(f'[data-id="{own}"]').count(), 1)
-                    tab.locator(f'[data-id="{own}"]').click()
+                    tab.locator(f'[data-layer-id="{own}"]').click()
                     tab.locator("#remove").click()
                     with tab.expect_response(lambda response: response.url.endswith("/api/artwork/save"), timeout=60000) as saving:
                         tab.locator("#save").click()
