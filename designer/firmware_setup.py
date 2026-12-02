@@ -1,4 +1,4 @@
-"""Read-only local ESPHome readiness and serial-device enumeration."""
+"""Local ESPHome readiness, compile and explicitly confirmed installation."""
 import importlib.metadata
 import shutil
 from pathlib import Path
@@ -39,6 +39,8 @@ class FirmwareBuild:
         self.base_work = Path(base_work)
         self.process = None
         self.fingerprint = None
+        self.operation = "compile"
+        self.verified = False
         self.marker = self.base_work / "firmware-build-pending"
 
     def active(self):
@@ -63,6 +65,8 @@ class FirmwareBuild:
         if not version("esphome"):
             raise ValueError("Installeer ESPHome eerst in dezelfde Python-omgeving als Studio.")
         self.fingerprint = self.source_fingerprint()
+        self.operation = "compile"
+        self.verified = False
         self.base_work.mkdir(parents=True, exist_ok=True)
         with self.marker.open("x", encoding="utf-8") as marker:
             marker.write("pending")
@@ -81,8 +85,10 @@ class FirmwareBuild:
         if self.process is not None:
             code = self.process.poll()
             if code is None:
-                state = "compiling"
+                state = "installing" if self.operation == "upload" else "compiling"
             else:
+                if self.operation == "upload":
+                    return {"state": "verified" if self.verified else ("verify_firmware" if code == 0 else "recovery_required"), "active": False, "hardwareVerified": False}
                 self.marker.unlink(missing_ok=True)
                 if code != 0:
                     state = "failed"
@@ -93,10 +99,59 @@ class FirmwareBuild:
                         state = "source_changed"
         elif self.marker.exists():
             state = "interrupted"
-        return {"state": state, "active": state == "compiling", "hardwareVerified": False}
+        return {"state": state, "active": state in ("compiling", "installing"), "hardwareVerified": False}
 
     def acknowledge_interrupted(self):
         if self.process is not None or not self.marker.exists():
             raise ValueError("Er is geen onderbroken build om te bevestigen.")
         self.marker.unlink()
+        return self.status()
+
+
+    def install(self, body):
+        import subprocess
+        import sys
+        from tft_upload import local_ip
+        if self.status()["state"] != "compiled" or self.marker.exists():
+            raise ValueError("Compileer eerst de actuele firmware.")
+        route = body.get("route")
+        target = body.get("target")
+        if not isinstance(target, str) or body.get("confirmTarget") != target:
+            raise ValueError("Bevestig het exacte installatieadres of de seriële poort.")
+        checks = body.get("checks")
+        if not isinstance(checks, dict) or set(checks) != {"model", "safe", "backup", "paused"} or any(v is not True for v in checks.values()):
+            raise ValueError("Bevestig alle veiligheids- en herstelvoorwaarden.")
+        if route == "new":
+            if target not in {p["device"] for p in report()["ports"] if p["usb"]}:
+                raise ValueError("Selecteer een actuele USB-seriële poort.")
+        elif route == "existing":
+            target = local_ip(target)
+        else:
+            raise ValueError("Onbekende installatieroute.")
+        if target.startswith("-"):
+            raise ValueError("Ongeldige installatiebestemming.")
+        if self.source_fingerprint() != self.fingerprint:
+            raise ValueError("Configuratie gewijzigd. Compileer opnieuw.")
+        with self.marker.open("x", encoding="utf-8") as marker:
+            marker.write("upload")
+        self.operation = "upload"
+        self.verified = False
+        self.process = None
+        try:
+            self.process = subprocess.Popen(
+                [sys.executable, "-m", "esphome", "upload", "nspanel.yaml", "--device", target],
+                cwd=ROOT / "firmware", stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            raise ValueError("Upload kon niet worden gestart. Controleer het paneel en het proces.") from None
+        return self.status()
+
+    def acknowledge_install(self, outcome):
+        state = self.status()["state"]
+        if state not in ("verify_firmware", "recovery_required") or outcome not in ("checked", "recovered"):
+            raise ValueError("Controleer eerst de gestopte installatie en het fysieke paneel.")
+        if state == "recovery_required" and outcome != "recovered":
+            raise ValueError("Volg eerst de herstelprocedure.")
+        self.verified = True
+        self.marker.unlink(missing_ok=True)
         return self.status()
