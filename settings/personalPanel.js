@@ -24,7 +24,7 @@
     if(target)out.push('thermostat');
     // Generic candidate only: the user must select the actual official MHI device.
     if((target||readable(d,'target_temperature','number'))&&(d.class==='airconditioning'||((readable(d,'onoff','boolean')||writable(d,'onoff','boolean'))&&(readable(d,'thermostat_mode','enum')||writable(d,'thermostat_mode','enum')))))out.push('airco');
-    if(!target&&(d.class==='light'||(!d.class&&readable(d,'dim','number')))&&readable(d,'onoff','boolean'))out.push('light');
+    if(!target&&(d.class==='light'||(!d.class&&writable(d,'onoff','boolean')))&&readable(d,'onoff','boolean'))out.push('light');
     if(writable(d,'speaker_playing','boolean')||writable(d,'speaker_next','boolean')||writable(d,'speaker_prev','boolean'))out.push('media');
     if(exact(d,'windowcoverings_state','up')&&exact(d,'windowcoverings_state','down'))out.push('shutter');
     return out;
