@@ -132,3 +132,21 @@ de fysieke schermcontrole. Bij een fout volg je de herstelhandleiding en
 start je niet automatisch opnieuw. Het installeren van Homey-instellingen
 blijft een aparte actie; de Homey-app moet eerst opnieuw worden ingeschakeld.
 De experimentele Studio-uploader is nog niet fysiek getest.
+
+
+## Begeleide installatie in Studio
+
+Boven de installatieopties toont Studio de voortgang van vier stappen: actuele
+Homey-gegevens ophalen, de benodigde update bepalen, het scherm installeren en
+controleren, en de instellingen activeren. De knop **Volgende stap** verandert
+mee met de actuele situatie. Als het TFT-bestand overeenkomt met de opgegeven
+back-up, is een schermoverdracht niet nodig. Bij een onbekende back-up blijft de
+schermstatus onbekend; Studio doet geen aannames over de fysieke installatie.
+
+Een nieuwe grafische wijziging of een andere catalogus maakt een eerder
+installatieplan ongeldig. Controleer het ontwerp dan opnieuw. Bij een geslaagde
+overdracht controleer je eerst het echte scherm. Schakel daarna de Homey-app
+weer in en vernieuw de Homey-gegevens voordat je instellingen publiceert.
+Bij een wijziging van de klimaatvariant blijft handmatige manifestimport nodig.
+Een gecontroleerd of overgeslagen scherm in deze wizard betekent niet dat
+Studio de fysieke werking zelfstandig heeft geverifieerd.

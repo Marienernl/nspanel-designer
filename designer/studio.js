@@ -87,7 +87,7 @@
     geometryState(info){
       if(loading)return;
       if(info.page!==page){page=info.page;runtime()?.showPage(page);}
-      selectedSlot=info.slot??null;refresh();
+      selectedSlot=info.slot??null;if(info.dirty)runtime()?.invalidateInstallPlan();refresh();
     },
     runtimeReady(){runtime()?.showPage(page);runtime()?.setWorkspace(workspace);refresh();},
     runtimePreview(values){preview=values;geometry()?.preview(preview);},
@@ -95,6 +95,7 @@
     projectSaved(){loadProjects();},
     activeProjectId:()=>activeProject,
     runtimeState(){refresh();},
+    graphicsSaved(){const s=geometry()?.status();return !!s?.page&&!s.dirty&&!s.busy&&!switching&&!loading;},
     showTransfer(){setWorkspace("install",true);},
     setWorkspace(next){setWorkspace(next);}
   };
