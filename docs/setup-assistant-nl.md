@@ -4,12 +4,12 @@ Deze assistent is onderdeel van de lokale Studio. Aan de slag begeleidt ontwerpe
 
 ## 1. Studio installeren op Windows
 
-1. Download of clone deze repository. Installeer Git, Python 3.11 of hoger
+1. Download of clone deze repository. Installeer Git, Python 3.13 (64-bit)
    (inclusief Python Launcher) en Bun via de officiële distributies.
 2. Open `designer/setup-windows.cmd`. Lees de melding en bevestig met J
    wanneer je de lokale Python-omgeving, designerpakketten en Chromium
    wilt installeren of bijwerken. Voor downloads is internet vereist.
-   De starter biedt ESPHome en pyserial optioneel aan, installeert geen Homey-app en gebruikt geen paneelgegevens.
+   De Windows-starter gebruikt expliciet Python 3.13; nieuwere versies kunnen op Windows ontbrekende binaire ESPHome-afhankelijkheden hebben. De starter biedt ESPHome en pyserial optioneel aan, installeert geen Homey-app en gebruikt geen paneelgegevens.
 3. Open daarna `designer/start-windows.cmd` om Studio te starten.
    Deze starter installeert zelf niets. De Studio draait op de lokale
    computer; sluit het servervenster na gebruik.
