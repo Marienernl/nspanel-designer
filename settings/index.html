@@ -690,7 +690,7 @@
           const base = ComponentLibrary.catalog($('panel').value,devices,cfg.moods);
           const catalog = {format:'nspanel-design-catalog',version:1,panelId:base.panelId,
             devices:DesignManifest.catalogDevices(devices),
-            flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,screen:cfg.screen,design:cfg.design??null};
+            flows:flows.map(f=>({id:f.id,name:f.name,advanced:f.advanced===true})),slots:base.slots,screen:cfg.screen,design:cfg.design??null,personal:cfg.personal??null};
           return JSON.stringify(catalog,null,2);
       }
       $('design-catalog').onclick = () => {
