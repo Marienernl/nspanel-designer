@@ -1,0 +1,93 @@
+"""Firmware state regression tests. No real ESPHome process or hardware."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch, Mock
+import firmware_setup as fw
+
+class FirmwareTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        folder = self.root / "firmware"
+        folder.mkdir()
+        for name in ("nspanel.yaml", "nspanel_ui.h", "secrets.yaml"):
+            (folder / name).write_text("test", encoding="utf-8")
+        for p in (patch.object(fw, "ROOT", self.root), patch.object(fw, "version", return_value="test"), patch.object(fw, "report", return_value={"ports":[{"device":"COM7","usb":True},{"device":"COM8","usb":False}]})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.launch = patch("subprocess.Popen")
+        self.popen = self.launch.start()
+        self.addCleanup(self.launch.stop)
+        self.process = Mock()
+        self.process.poll.return_value = None
+        self.popen.return_value = self.process
+        self.job = fw.FirmwareBuild(self.root / "work")
+        self.body = {"route":"new","target":"COM7","confirmTarget":"COM7","checks":dict.fromkeys(("model","safe","backup","paused"), True)}
+
+    def compiled(self):
+        self.assertEqual(self.job.start()["state"], "compiling")
+        self.process.poll.return_value = 0
+        self.assertEqual(self.job.status()["state"], "compiled")
+
+    def test_compile_and_serial(self):
+        self.compiled()
+        self.assertIn("compile", self.popen.call_args.args[0])
+        self.process.poll.return_value = None
+        # The completed compile must retain its exit status independently of upload.
+        build = self.job.process
+        build.poll.return_value = 0
+        upload = Mock()
+        upload.poll.return_value = None
+        self.popen.return_value = upload
+        self.assertEqual(self.job.install(self.body)["state"], "installing")
+        self.assertEqual(self.popen.call_args.args[0][-2:], ["--device","COM7"])
+        with self.assertRaises(ValueError):
+            self.job.acknowledge_install("checked")
+        upload.poll.return_value = 0
+        self.assertEqual(self.job.status()["state"], "verify_firmware")
+        self.assertTrue(self.job.marker.exists())
+        self.assertEqual(self.job.acknowledge_install("checked")["state"], "verified")
+        self.assertFalse(self.job.marker.exists())
+
+    def test_refusals(self):
+        with self.assertRaises(ValueError):
+            self.job.install(self.body)
+        self.compiled()
+        for extra in ({"confirmTarget":"COM8"}, {"target":"COM8","confirmTarget":"COM8"}, {"checks":{}}, {"route":"existing","target":"8.8.8.8","confirmTarget":"8.8.8.8"}):
+            with self.assertRaises(ValueError):
+                self.job.install(dict(self.body, **extra))
+        (self.root / "firmware/secrets.yaml").write_text("changed")
+        self.assertEqual(self.job.status()["state"], "source_changed")
+        with self.assertRaises(ValueError):
+            self.job.install(self.body)
+        self.assertEqual(self.popen.call_count, 1)
+
+    def test_ota_failure_and_restart(self):
+        self.compiled()
+        upload = Mock()
+        upload.poll.return_value = 1
+        self.popen.return_value = upload
+        body = dict(self.body, route="existing", target="192.168.1.12", confirmTarget="192.168.1.12")
+        self.assertEqual(self.job.install(body)["state"], "recovery_required")
+        self.assertEqual(self.popen.call_args.args[0][-1], "192.168.1.12")
+        with self.assertRaises(ValueError):
+            self.job.acknowledge_install("checked")
+        restarted = fw.FirmwareBuild(self.root / "work")
+        self.assertTrue(restarted.status()["interruptedUpload"])
+        with self.assertRaises(ValueError):
+            restarted.acknowledge_interrupted()
+        self.assertEqual(restarted.acknowledge_interrupted(True)["state"], "idle")
+        self.assertEqual(self.job.acknowledge_install("recovered")["state"], "recovered")
+
+    def test_failed_compile(self):
+        self.job.start()
+        self.process.poll.return_value = 1
+        self.assertEqual(self.job.status()["state"], "failed")
+        self.assertFalse(self.job.marker.exists())
+        with self.assertRaises(ValueError):
+            self.job.install(self.body)
+
+if __name__ == "__main__":
+    unittest.main()
