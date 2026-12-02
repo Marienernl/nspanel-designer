@@ -236,6 +236,10 @@ def serve(designer, port, open_studio=False):
                     html = (Path(__file__).parent / "studio.html").read_text(encoding="utf-8")
                     from setup_check import VERSION
                     return self.reply(html.replace("__LOCAL_TOKEN__", token).replace("__DESIGNER_VERSION__", VERSION).encode(), "text/html; charset=utf-8")
+                if url.path == "/firmware-setup.js":
+                    return self.reply((Path(__file__).parent / "firmware-setup.js").read_bytes(), "text/javascript; charset=utf-8")
+                if url.path == "/guide/firmware":
+                    return self.reply((ROOT / "firmware" / "README.md").read_bytes(), "text/plain; charset=utf-8")
                 if url.path == "/api/setup/check":
                     from setup_check import report
                     return self.reply(report())
@@ -315,6 +319,9 @@ def serve(designer, port, open_studio=False):
                 if not 0 < int(self.headers.get("Content-Length", "0")) <= MAX_BODY:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/firmware/check":
+                    from firmware_setup import report
+                    return self.reply(report())
                 if self.path == "/api/tft/status":
                     return self.reply(uploader.status())
                 if self.path == "/api/tft/acknowledge":
