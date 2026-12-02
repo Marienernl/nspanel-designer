@@ -350,6 +350,7 @@ with tempfile.TemporaryDirectory() as work:
             assert json.loads(runtime.locator("#output").input_value()) == manifest
             page.locator("#open-design").click()
             # Switching editing engines preserves the runtime draft and reloads the same saved source.
+            page.locator("#editor-options summary").click()
             page.locator("#artwork").click()
             expect(page.locator("#screen")).to_be_enabled(timeout=60000)
             expect(page.locator("#screen")).to_have_value("moods")
