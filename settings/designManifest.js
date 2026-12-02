@@ -137,7 +137,7 @@ const DesignManifest = (() => {
         if(m.type==='enum')clean.values=enumOptions(m);
         caps.push([id,clean]);
       }
-      if(caps.length)list.push({id:d.id,name:typeof d.name==='string'?d.name.slice(0,200):d.id,zoneName:typeof d.zoneName==='string'?d.zoneName.slice(0,200):'',capabilities:caps.map(([id])=>id),capabilitiesObj:Object.fromEntries(caps)});
+      if(caps.length)list.push({id:d.id,name:typeof d.name==='string'?d.name.slice(0,200):d.id,zoneName:typeof d.zoneName==='string'?d.zoneName.slice(0,200):'',...(typeof d.zoneId==='string'&&d.zoneId.length<=200?{zoneId:d.zoneId}:{}),capabilities:caps.map(([id])=>id),capabilitiesObj:Object.fromEntries(caps)});
     }
     if(new Set(list.map(d=>d.id)).size!==list.length)fail('Duplicate device IDs');
     return list;
