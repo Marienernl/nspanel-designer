@@ -131,6 +131,40 @@ class ArtworkTest(unittest.TestCase):
                                  [line for _, line in restored_blocks[key].code_lines()])
             self.assertTrue(reopened.designer.build()["sha256"])
 
+    def test_extra_native_tiles(self):
+        from extra_tiles import append_tiles
+        from nxwright.source.page_source import page_nx_path
+        from nxwright.source.nx_files import event_blocks
+        with tempfile.TemporaryDirectory() as work:
+            d = Designer(work)
+            state = d.state("moods")
+            event_path = d.source / page_nx_path("moods")
+            before = event_path.read_bytes()
+            # Make room in a disposable snapshot by shrinking and moving
+            # the original native control pair (not the upstream source).
+            edits = []
+            for item in state["items"]:
+                if item["name"] in ("i01", "l01"):
+                    edits.append({"id": item["id"], "name": item["name"],
+                                  "attrs": {"x": 18, "y": 64 if item["name"] == "i01" else 80,
+                                            "w": 32, "h": 16}})
+            d.save("moods", state["revision"], edits)
+            tile = {"slot": 9, "x": 60, "y": 68, "w": 40, "h": 80}
+            for invalid in ({**tile, "slot": 1}, {**tile, "x": 450}, {**tile, "x": 18}):
+                with self.assertRaises(ValueError):
+                    append_tiles(d, [invalid])
+                self.assertEqual(event_path.read_bytes(), before)
+            original_items = d.state("moods")["items"]
+            append_tiles(d, [tile])
+            updated = d.state("moods")
+            self.assertEqual(updated["items"][:-2], original_items)
+            self.assertEqual([i["name"] for i in updated["items"][-2:]], ["i09", "l09"])
+            events = event_blocks(event_path.read_text(encoding="utf-8"), str(event_path))
+            original = event_blocks(before.decode("utf-8"), str(event_path))
+            for key, block in original.items():
+                self.assertEqual([s for _,s in block.code_lines()], [s for _,s in events[key].code_lines()])
+            self.assertTrue(d.build()["sha256"])
+
     def test_browser(self):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0))
