@@ -6,7 +6,7 @@ Homey credentials or panel connection are required to edit or build.
 
 ## Windows
 
-For the v0.2.0-alpha test version, see the [Dutch quickstart](../docs/quickstart-nl.md) and [release notes](../docs/release-notes-alpha.md).
+For the v0.3.0-alpha test version, see the [Dutch quickstart](../docs/quickstart-nl.md) and [release notes](../docs/release-notes-alpha.md).
 
 For guided setup, run `designer/setup-windows.cmd` after installing Git, Python 3.13 (64-bit) for Windows and Bun. Confirm the local dependency installation, then use `designer/start-windows.cmd`. In Studio, **Aan de slag** covers starting a design; **Homey en projecten** holds catalog and project actions; **Installeren** presents hardware and backup checks before installation preparation. See [setup assistant (Dutch)](../docs/setup-assistant-nl.md).
 
