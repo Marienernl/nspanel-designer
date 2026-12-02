@@ -161,3 +161,39 @@ class FirmwareBuild:
         self.outcome = "verified" if outcome == "checked" else "recovered"
         self.marker.unlink(missing_ok=True)
         return self.status()
+
+
+def create_configuration(body):
+    """Create a new secrets file exclusively; never read or replace existing credentials."""
+    import base64
+    import json
+    import os
+    import secrets
+    if not isinstance(body, dict) or body.get("route") != "new":
+        raise ValueError("Gebruik voor bestaande panelen de oorspronkelijke configuratie.")
+    if body.get("confirmed") is not True:
+        raise ValueError("Bevestig het aanmaken van een nieuwe configuratie.")
+    ssid, password = body.get("ssid"), body.get("password")
+    if not isinstance(ssid, str) or not 1 <= len(ssid.encode("utf-8")) <= 32 or any(ord(c) < 32 or ord(c) == 127 for c in ssid):
+        raise ValueError("Vul een geldige wifi-netwerknaam in (1 tot 32 bytes).")
+    if not isinstance(password, str) or not 8 <= len(password.encode("utf-8")) <= 63 or any(ord(c) < 32 or ord(c) == 127 for c in password):
+        raise ValueError("Vul een wifi-wachtwoord van 8 tot 63 bytes in.")
+    path = ROOT / "firmware" / "secrets.yaml"
+    values = {"wifi_ssid": ssid, "wifi_password": password,
+              "api_encryption_key": base64.b64encode(secrets.token_bytes(32)).decode("ascii"),
+              "ota_password": secrets.token_hex(24)}
+    data = "".join(key + ": " + json.dumps(value, ensure_ascii=False) + "\n" for key, value in values.items())
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        raise ValueError("Er bestaat al een lokale configuratie. Deze blijft ongewijzigd.") from None
+    except OSError:
+        raise ValueError("De lokale configuratie kon niet worden aangemaakt.") from None
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+    except OSError:
+        raise ValueError("Opslaan mislukt. Controleer het lokale secrets.yaml voordat je verdergaat.") from None
+    return {"configurationPresent": True, "created": True}
