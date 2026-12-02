@@ -197,3 +197,22 @@ def create_configuration(body):
     except OSError:
         raise ValueError("Opslaan mislukt. Controleer het lokale secrets.yaml voordat je verdergaat.") from None
     return {"configurationPresent": True, "created": True}
+
+
+def reveal_api_key(body):
+    """Read only the API encryption key after explicit local confirmation."""
+    import base64
+    if not isinstance(body, dict) or body.get("confirmed") is not True:
+        raise ValueError("Bevestig dat je de lokale API-sleutel wilt tonen.")
+    path = ROOT / "firmware" / "secrets.yaml"
+    try:
+        import yaml
+        if not path.is_file() or path.stat().st_size > 65536:
+            raise ValueError()
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        key = data.get("api_encryption_key") if isinstance(data, dict) else None
+        if not isinstance(key, str) or len(base64.b64decode(key, validate=True)) != 32:
+            raise ValueError()
+    except Exception:
+        raise ValueError("Geen geldige lokale API-sleutel gevonden. Controleer secrets.yaml en de ESPHome-installatie.") from None
+    return {"apiKey": key}
