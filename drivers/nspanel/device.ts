@@ -11,6 +11,7 @@ import {
 import homeyIcons from '../../lib/homeyIcons.json';
 import { ClimateRooms, ROOM_KEYS, validRoomInfo } from '../../lib/climate/ClimateRooms';
 import { DesignRuntime } from '../../lib/design/DesignRuntime';
+import { HomeThermostat, PERSONAL_HOME_KEYS } from '../../lib/personal/HomeThermostat';
 import { CoverLoader } from '../../lib/media/coverLoader';
 import { CoverSender } from '../../lib/media/coverSender';
 import { MediaSource, albumArt, deviceIconKey } from '../../lib/media/mediaSource';
@@ -66,6 +67,7 @@ class NSPanelDevice extends Homey.Device {
   private config!: DashboardConfig;
   private designRuntime = new DesignRuntime(null);
   private climateRooms = new ClimateRooms();
+  private personalHome = new HomeThermostat();
   private renderQueued = false;
   private weather: WeatherNow | null = null;
   private events: CalEvent[] | null = null;
@@ -91,6 +93,7 @@ class NSPanelDevice extends Homey.Device {
     this.config = this.readConfig();
     this.designRuntime = new DesignRuntime(this.config.design);
     this.configureClimateRooms();
+    this.personalHome.configure(this.config.home.thermostat?.deviceId??null);
     this.renderer = new PanelRenderer(
       (keys, values) => this.panel.call('set_props', { keys, values }),
       (fn, ms) => {
@@ -202,6 +205,8 @@ class NSPanelDevice extends Homey.Device {
   private connect(): void {
     this.panel?.stop();
     this.climateRooms.disconnect();
+    this.personalHome.disconnect();
+    this.renderer.remove(PERSONAL_HOME_KEYS);
     this.designRuntime.clearActionMetadata();
     this.renderer.remove(['climate.zz_room.val']);
     const s = this.getSettings();
@@ -221,6 +226,8 @@ class NSPanelDevice extends Homey.Device {
     });
     this.panel.on('disconnected', () => {
       this.climateRooms.disconnect();
+      this.personalHome.disconnect();
+      this.renderer.remove(PERSONAL_HOME_KEYS);
       this.designRuntime.clearActionMetadata();
       this.renderer.remove(['climate.zz_room.val']);
       this.setUnavailable('Disconnected from panel').catch(this.error);
@@ -321,6 +328,7 @@ class NSPanelDevice extends Homey.Device {
     const config=this.config;
     const primary=config.home.thermostat?.deviceId;
     this.thermostat=null;
+    this.personalHome.setInfo(null);
     if (!this.api) return;
     const ids=[...new Set([primary,...(config.design?.climate?.rooms.map(r=>r.deviceId)??[])].filter(Boolean))] as string[];
     await Promise.all(ids.map(async id=>{
@@ -330,7 +338,11 @@ class NSPanelDevice extends Homey.Device {
         if(config!==this.config)return;
         const opts=device.capabilitiesObj?.target_temperature??{};
         const info={name:device.name??'',zone:zone?.name??'',min:num(opts.min,5),max:num(opts.max,30),step:num(opts.step,0.5)};
-        if(id===primary)this.thermostat=info;
+        if(id===primary){
+          this.thermostat=info;
+          this.personalHome.setInfo(opts.setable===true&&opts.getable===true&&opts.type==='number'&&
+            [opts.min,opts.max,opts.step].every(v=>typeof v==='number'&&Number.isFinite(v))?{deviceId:id,min:opts.min,max:opts.max,step:opts.step}:null);
+        }
         // The enhanced protocol refuses uncertain limits or a non-writable target.
         this.climateRooms.setInfo(id,validRoomInfo({...info,writable:opts.setable===true&&
           [opts.min,opts.max,opts.step].every(v=>typeof v==='number'&&Number.isFinite(v))}));
@@ -385,6 +397,7 @@ class NSPanelDevice extends Homey.Device {
         timeZone,
         h24,
       }),
+      ...this.personalHome.props(values,lang),
       ...buildMoodsProps(this.config, tileStates, lang, pics, values),
       ...this.designRuntime.props(values, lang, pics, this.momentary),
       ...buildClimateProps({
@@ -454,6 +467,7 @@ class NSPanelDevice extends Homey.Device {
     if (name === 'Current page' && typeof value === 'string') {
       this.page = value;
       this.renderer.setVisiblePage(value);
+      if(this.personalHome.setPage(value))this.render();
     }
     if (name === 'Temperature' && typeof value === 'number') {
       this.panelTemperature = value;
@@ -475,6 +489,15 @@ class NSPanelDevice extends Homey.Device {
     if (ev.type === 'page') {
       this.page = ev.page;
       this.renderer.setVisiblePage(ev.page);
+      if(this.personalHome.setPage(ev.page))this.render();
+    }
+    if(ev.type==='touch'&&ev.page==='home'&&['personal_ready','personal_plus','personal_minus'].includes(ev.action)){
+      const config=this.config;
+      const result=await this.personalHome.handle(ev,this.homeyActions());
+      if(config!==this.config||!this.panel?.connected)return;
+      if(result?.refresh){this.renderer.forget(PERSONAL_HOME_KEYS);this.render();}
+      if(result?.error)await this.showNotification(t(this.lang(),'actionFailed'),result.error,5);
+      return;
     }
     const runtime = this.designRuntime;
     const roomResult = await this.climateRooms.handle(ev,this.homeyActions());
@@ -519,6 +542,7 @@ class NSPanelDevice extends Homey.Device {
     this.config = this.readConfig();
     this.designRuntime = new DesignRuntime(this.config.design);
     this.configureClimateRooms();
+    this.personalHome.configure(this.config.home.thermostat?.deviceId??null);
     this.momentary.clear();
     this.renderer.reset();
     this.render();

@@ -248,7 +248,7 @@ $("homey-disconnect").onclick=disconnectHomey;
 $("homey-panel").onchange=connectionButtons;
 function liveCatalog(raw){
  const base=L.catalog(raw.panelId,raw.devices,raw.moods);
- return {format:"nspanel-design-catalog",version:1,panelId:base.panelId,devices:M.catalogDevices(raw.devices),flows:raw.flows,slots:base.slots,screen:raw.screen,design:raw.design,revision:raw.revision};
+ return {format:"nspanel-design-catalog",version:1,panelId:base.panelId,devices:M.catalogDevices(raw.devices),flows:raw.flows,slots:base.slots,screen:raw.screen,design:raw.design,personal:raw.personal??null,revision:raw.revision};
 }
 $("homey-load").onclick=()=>runHomey(async()=>{
  if(!homeySession)return;

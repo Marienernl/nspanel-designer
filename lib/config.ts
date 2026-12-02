@@ -25,9 +25,31 @@ export interface ValueBinding {
 export interface CalendarConfig { url: string; daysAhead: number }
 export interface ScreenConfig { screensaverMinutes: number; screensaverBrightness: number }
 
+export interface PersonalProfile {
+  version: 1;
+  livingZoneId: string | null;
+  climate: string[];
+  airco: string[];
+  lights: string[];
+  shutters: string[];
+}
+
+// The same strict parser is used by Homey settings and the local Designer.
+const personalContract: {
+  parseProfile(raw: unknown): PersonalProfile | null;
+  validateProfile(raw: unknown, devices: Record<string, unknown>, previous?: PersonalProfile | null): PersonalProfile | null;
+} = require('../settings/personalPanel.js');
+export const parsePersonalProfile = (raw: unknown): PersonalProfile | null => personalContract.parseProfile(raw);
+export const validatePersonalProfile = (raw: unknown, devices: Record<string, unknown>, previous?: PersonalProfile | null): PersonalProfile | null =>
+  personalContract.validateProfile(raw, devices, previous);
+function storedPersonal(raw: unknown): PersonalProfile | null {
+  try { return parsePersonalProfile(raw); } catch { return null; }
+}
+
 export interface DashboardConfig {
   version: 1;
   design?: DesignManifest | null;
+  personal?: PersonalProfile | null;
   home: {
     thermostat: { deviceId: string } | null;
     chips: Array<ChipConfig | null>;
@@ -116,6 +138,7 @@ export function normalizeConfig(raw: unknown): DashboardConfig {
   return {
     version: 1,
     ...(r.design !== undefined ? { design: storedDesign(r.design) } : {}),
+    ...(r.personal !== undefined ? { personal: storedPersonal(r.personal) } : {}),
     home: {
       thermostat: thermostatId ? { deviceId: thermostatId } : null,
       chips: slots(home.chips, CHIP_SLOTS, parseChip),
