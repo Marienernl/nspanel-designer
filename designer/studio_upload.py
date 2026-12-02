@@ -6,6 +6,8 @@ import json
 import secrets
 import shutil
 import subprocess
+from subprocess import Popen
+from shutil import which
 import tempfile
 import zipfile
 from pathlib import Path
@@ -26,6 +28,16 @@ class StudioUpload:
 
     def pending(self):
         return self.marker.exists()
+
+    def blocks_publication(self, panel_id):
+        if not self.pending():
+            return False
+        try:
+            record = json.loads(self.marker.read_text(encoding="utf-8"))
+            target = record["panelId"]
+            return not isinstance(target, str) or not target or target == panel_id
+        except (OSError, ValueError, KeyError, TypeError):
+            return True  # Unknown target: fail closed until recovery is confirmed.
 
     def active(self):
         return self.process is not None and self.process.poll() is None
@@ -73,7 +85,7 @@ class StudioUpload:
         checks = body.get("checks")
         if not isinstance(checks, dict) or set(checks) != {"hardware", "backups", "paused", "uptime"} or any(v is not True for v in checks.values()):
             raise ValueError("Bevestig alle fysieke voorbereidingen.")
-        bun = shutil.which("bun")
+        bun = which("bun")
         if not bun or not (ROOT / "firmware" / "secrets.yaml").is_file():
             raise ValueError("Bun en de lokale firmware/secrets.yaml zijn vereist.")
         # Keep the stage on disk while the child is alive, even if Studio closes.
@@ -86,7 +98,7 @@ class StudioUpload:
             with self.marker.open("x", encoding="utf-8") as marker:
                 json.dump({"panelIp": panel, "panelId": stage["manifest"]["panelId"], "folder": folder.name}, marker)
             with (folder / "progress.jsonl").open("wb") as log:
-                process = subprocess.Popen([bun, str(ROOT / "designer" / "tft_transport.ts"), panel, host, str(display)],
+                process = Popen([bun, str(ROOT / "designer" / "tft_transport.ts"), panel, host, str(display)],
                                            cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         except FileExistsError:
             shutil.rmtree(folder, ignore_errors=True)
