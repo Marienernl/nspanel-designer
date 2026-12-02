@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0.."
 echo NSPanel Designer - lokale installatie
 echo.
-echo Deze starter installeert alleen lokale designer-afhankelijkheden.
+echo Deze starter installeert lokale designer-afhankelijkheden en optioneel ESPHome.
 echo Geen Homey-app, firmware, TFT of paneelinstellingen worden gewijzigd.
 echo Downloads vereisen internet. Git, Python 3.11+ en Bun moeten al aanwezig zijn.
 echo.
@@ -41,6 +41,11 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" -m playwright install chromium
 if errorlevel 1 goto failed
+choice /C JN /N /M "Ook ESPHome installeren voor firmware-installatie? [J/N] "
+if errorlevel 2 goto check
+".venv\Scripts\python.exe" -m pip install esphome pyserial
+if errorlevel 1 goto failed
+:check
 ".venv\Scripts\python.exe" designer\setup_check.py
 if errorlevel 1 goto failed
 echo.

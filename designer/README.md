@@ -6,7 +6,7 @@ Homey credentials or panel connection are required to edit or build.
 
 ## Windows
 
-For the v0.1.0-alpha test version, see the [Dutch quickstart](../docs/quickstart-nl.md) and [release notes](../docs/release-notes-alpha.md).
+For the v0.2.0-alpha test version, see the [Dutch quickstart](../docs/quickstart-nl.md) and [release notes](../docs/release-notes-alpha.md).
 
 For guided setup, run `designer/setup-windows.cmd` after installing Git, Python 3.11+ and Bun. Confirm the local dependency installation, then use `designer/start-windows.cmd`. In Studio, **Aan de slag** covers starting a design; **Homey en projecten** holds catalog and project actions; **Installeren** presents hardware and backup checks before installation preparation. See [setup assistant (Dutch)](../docs/setup-assistant-nl.md).
 
@@ -21,6 +21,10 @@ py -3 -m venv .venv
 
 Open http://127.0.0.1:8765/studio in Chrome or Edge if needed. On Linux/macOS, substitute
 `python3 -m venv .venv` and `.venv/bin/python`.
+
+## Guided firmware installation
+
+Choose **Paneel voorbereiden** in Studio. For firmware operations, install ESPHome in the same virtual environment (the Windows setup offers this separately). For existing panels, retain the original secrets.yaml and firmware recovery information. For new panels, the wizard can create the local Wi-Fi configuration once. Local ESPHome discovery and TCP reachability are not proof of panel identity. See [the setup guide](../docs/setup-assistant-nl.md).
 
 ## Artwork mode (optional dependencies)
 
@@ -114,8 +118,7 @@ Follow the [staged hardware test guide (Dutch, Windows)](../docs/hardware-test-n
 First confirm the original TFT works, then upload an unmodified nxwright
 roundtrip from a fresh workspace, then test an edited TFT. The compiler output
 is not byte-identical to the original. Use Tim's upload helper with the
-explicit file option so the original TFT is never overwritten. This editor
-deliberately never uploads firmware.
+explicit file option so the original TFT is never overwritten. The original manual route remains available. Studio now also offers explicit local ESPHome compilation, USB/OTA upload and a controlled TFT transfer. Do not mix the CLI and Studio upload workflows. Physical verification is mandatory.
 
 Keep backups of `.designer/source/` before larger edits. To start over, stop
 the server and rename both `.designer/source/` and `.designer/artwork/`; the next start extracts the original HMI.

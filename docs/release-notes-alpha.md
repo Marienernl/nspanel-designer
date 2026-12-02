@@ -1,4 +1,4 @@
-# NSPanel Designer v0.1.0-alpha
+# NSPanel Designer v0.2.0-alpha
 
 **Prerelease voor lokale softwaretests en begeleide fysieke praktijktests.**
 Geen stabiele release, geen Homey App Store-publicatie en geen bevestigde
@@ -19,12 +19,20 @@ compatibiliteit met een werkelijk NSPanel.
 - Windows-installatiestarter, Studio-starter, installatie-assistent en
   fysiek testverslag.
 
+## Nieuw sinds v0.1.0-alpha
+
+- Rechtstreekse Homey-koppeling met revisiecontrole bij publicatie.
+- Installatieplan met vergelijking van TFT en manifest.
+- Lokale TFT-overdracht met expliciete bevestiging en herstelcontrole.
+- Firmwarewizard voor lokale compilatie en USB/OTA-installatie.
+- Wifi-configuratie met nieuwe API- en OTA-sleutels zonder overschrijven van bestaande geheimen.
+- Lokale ESPHome-detectie, TCP-controle en expliciete overdracht van IP-adres naar TFT-installatie.
+
 ## Installatie
 
 Volg [de snelstart](quickstart-nl.md). De bron-ZIP bevat de bestaande Homey-app,
 firmware en TFT plus de lokale desktopsoftware. Git, Python en Bun worden
-niet gebundeld. Er wordt geen automatisch flashprogramma of kant-en-klare
-Homey-app-installatie geleverd. Internet is nodig om afhankelijkheden
+niet gebundeld. De Studio ondersteunt begeleide firmware- en TFT-installatie; de Homey-app moet apart worden geïnstalleerd. De Windows-starter biedt ESPHome optioneel aan. Internet is nodig om afhankelijkheden
 te installeren. De app-ID en appversie van upstream zijn bewust behouden.
 
 ## Bekende beperkingen
@@ -38,7 +46,7 @@ te installeren. De app-ID en appversie van upstream zijn bewust behouden.
   gebeurtenisgestuurde Homey-abonnementen blijven leidend.
 - Donker scherm op 0% en eerste aanraking moeten fysiek worden getest.
 - Geen willekeurige nieuwe functionele schermen, sleepbare sliders,
-  automatische firmware/TFT-installatie of volledige automatische back-up.
+  onbeheerde firmware/TFT-installatie of volledige automatische back-up.
 - Projectwisseling gebruikt één actieve werkruimte per lokale server.
 - Previewgegevens zijn fictief; de grafische voorbeeldmodus is geen
   live of pixel-exacte render. De opgeslagen nxwright-preview is apart.
@@ -51,6 +59,10 @@ De automatische controles en fysieke teststatus staan los van elkaar.
 De eerste fysieke test begint altijd met de originele implementatie,
 dan de ongewijzigde compilatie en dan een kleine wijziging.
 Zie [hardwarehandleiding](hardware-test-nl.md).
+
+## Openstaande validatie
+
+Geen echte ESPHome-compilatie, USB/OTA-flash, TFT-overdracht, mDNS-detectie of Homey-verbinding op fysieke hardware is bevestigd. Windows-installatie, schermreactiesnelheid en herstel moeten praktisch worden getest. De eerste test is beperkt tot één paneel; firmwareconfiguraties en unieke apparaatnamen per paneel worden nog niet automatisch beheerd. ESPHome en zijn transitive dependencies zijn niet volledig vastgezet.
 
 ## Credits
 

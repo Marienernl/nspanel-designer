@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as work:
             geom = page.frame_locator("#geometry")
             runtime = page.frame_locator("#runtime")
             expect(page.locator("#screen")).to_be_enabled(timeout=30000)
-            expect(page.locator("header .subtitle")).to_contain_text("v0.1.0-alpha")
+            expect(page.locator("header .subtitle")).to_contain_text("v" + Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip())
             expect(page.locator("#artwork")).to_have_attribute("aria-pressed", "true")
             assert geom.locator("#resource-details").evaluate("el => el.open") is False
             expect(geom.locator("#variant")).to_be_hidden()

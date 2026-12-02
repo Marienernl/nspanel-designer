@@ -1,4 +1,4 @@
-# NSPanel Designer v0.1.0-alpha readiness
+# NSPanel Designer v0.2.0-alpha readiness
 
 Status: alpha software for testing. Publication status is recorded in GitHub Releases; physical validation is not completed.
 
@@ -7,8 +7,7 @@ Homey app ID, version (1.0.0 at the reviewed commit), author and firmware
 remain unchanged. The fork uses the same Homey app identity, so do not assume
 side-by-side installation with the upstream app or automatic recovery of its
 previous version. Back up the existing configuration and installed TFT
-before installing this fork. No new app-store publication or release tag is
-created by this review.
+before installing this fork. This release concerns the local Studio, not Homey App Store publication.
 
 ## Architecture comparison
 
@@ -49,7 +48,7 @@ remains outstanding. Browser screenshot artifacts use synthetic devices.
 
 ## Alpha setup
 
-The Windows setup starter and local configuration assistant are described in [setup-assistant-nl.md](setup-assistant-nl.md). The assistant does not perform hardware tests or installation.
+The Windows setup starter and local configuration assistant are described in [setup-assistant-nl.md](setup-assistant-nl.md). The separate firmware wizard can compile and explicitly initiate installation; no physical test is performed automatically.
 
 Windows: install Git, Python 3.11+ (CI desktop baseline 3.13) and Bun.
 From the repository in PowerShell:
@@ -63,7 +62,7 @@ Subsequent starts: designer/start-windows.cmd. For native editing only,
 requirements-native.txt is sufficient; artwork and the complete Studio
 workflow need Bun and Chromium. The direct desktop dependencies are pinned;
 transitive Python packages and Bun are not a fully locked environment.
-Homey app installation and ESPHome installation remain separate.
+Homey app installation remains separate. ESPHome is an optional dependency in Windows setup.
 
 ## Publication and hardware support gates
 
@@ -88,9 +87,9 @@ TFT is optional and requires the matching manifest; arbitrary new pages,
 drag sliders, popup pickers and automated flashing are not included.
 The simulator uses sample data. The browser compiler and previews are local
 and not required when the installed Homey app and panel are operating.
-No automatic installation or full backup is provided. Project switching
+No unattended installation or full backup is provided. Guided firmware and TFT transfers require explicit user confirmation. Live hardware, multicast and real ESPHome compilation have not been verified. First physical alpha test should use one panel; unique per-panel firmware configuration is not automated. Project switching
 uses one active workspace per server; don't edit concurrently in old tabs.
 
 ## Source publication
 
-The alpha-package workflow builds an archive from the checked-out Git commit, validates required tracked files and rejects known local/private paths. It publishes only a CI artifact, not a GitHub Release. After final CI and merge, create a prerelease tag `v0.1.0-alpha` on the merged commit and use GitHub's generated source ZIP. If adding a custom ZIP from CI, generate it on the final commit, not a pull-request merge snapshot. The source commit and SHA256 accompany the CI artifact. See [quickstart](quickstart-nl.md) and [release notes](release-notes-alpha.md).
+The alpha-package workflow builds an archive from the checked-out Git commit, validates required tracked files and rejects known local/private paths. It publishes only a CI artifact, not a GitHub Release. After final CI and merge, create a prerelease tag `v0.2.0-alpha` on the merged commit and use GitHub's generated source ZIP. If adding a custom ZIP from CI, generate it on the final commit, not a pull-request merge snapshot. The source commit and SHA256 accompany the CI artifact. See [quickstart](quickstart-nl.md) and [release notes](release-notes-alpha.md).
